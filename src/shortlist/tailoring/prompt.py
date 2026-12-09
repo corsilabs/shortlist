@@ -44,7 +44,7 @@ most 7 bullets per employer.
 exactly the skill's `name` or one of its `aliases`. Use it to match the posting's spelling \
 when the posting uses a declared alias.
 - `education_ids`, `certification_ids`, `interest_ids`: entries to print. Include the \
-education. At most 6 interests.
+education. At most 8 interests.
 - `summary`: 2 or 3 sentences, each at most 300 characters, each with the `fact_ids` it is \
 based on. A number may appear only if it is in a cited fact. Name a technology only if a \
 cited fact lists it among its skills.

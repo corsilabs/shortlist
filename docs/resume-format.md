@@ -41,7 +41,7 @@ The card shows the recommendation; the owner chooses.
 1. Name and contact line (email, phone, city, LinkedIn, GitHub or portfolio)
 2. Summary: 2–3 sentences, each citing fact IDs
 3. Experience: reverse chronological; 3–6 bullets for recent roles, fewer for older ones
-4. Skills: grouped, drawn only from the fact sheet
+4. Skills: grouped, drawn only from the fact sheet. One line per category. Within a category, two or more chosen skills that share a `group` on the fact sheet print as one item, for example "AWS (Lambda, S3)"; a group with one chosen skill prints the skill's plain name
 5. Education
 6. Certifications, Projects (if any)
 7. Interests (if any): one line of hobbies, copied from the fact sheet. The owner asked for it on 2026-12-09 to show some personality. The model may choose which interests to list and in what order, never their wording

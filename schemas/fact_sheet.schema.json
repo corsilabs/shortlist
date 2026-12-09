@@ -87,6 +87,8 @@
           "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other accurate names a posting may use. The model may display one of these instead of name." },
           "category": { "type": "string", "description": "Group heading in the Skills section, e.g. Cloud, Languages" },
           "level": { "enum": ["working", "proficient", "expert"] },
+          "group": { "type": "string", "minLength": 1, "maxLength": 30, "description": "Skills in one category that share a group print together, as in \"AWS (Lambda, S3)\". Optional." },
+          "group_label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "How this skill reads inside its group, e.g. Lambda. Defaults to name." },
           "must_include": { "type": "boolean", "description": "true = the owner wants this on every resume. Hard check 13 rejects a draft that leaves it out." },
           "first_used": { "$ref": "#/$defs/yearMonth" },
           "last_used": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "const": "present" }] }

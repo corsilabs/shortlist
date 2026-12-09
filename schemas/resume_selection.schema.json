@@ -77,7 +77,7 @@
     "interest_ids": {
       "type": "array",
       "description": "Interests to print, in order. Code copies the wording from the fact sheet.",
-      "maxItems": 6,
+      "maxItems": 8,
       "items": { "$ref": "#/$defs/slug" }
     },
     "gaps": {

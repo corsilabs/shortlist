@@ -141,12 +141,33 @@ def _bullet_texts(bullets: Sequence[Bullet], index: FactSheetIndex) -> tuple[str
 
 
 def _skill_groups(selection: Selection, index: FactSheetIndex) -> tuple[RenderSkillGroup, ...]:
-    """Group skills by category, keeping the model's order within and across groups."""
-    groups: dict[str, list[str]] = {}
-    for chosen in selection.skills:
-        skill = index.skills[chosen.skill_id]
-        groups.setdefault(skill.category, []).append(chosen.display_as or skill.name)
+    """Group skills by category, keeping the model's order within and across categories.
+
+    Within a category, two or more chosen skills that share a ``group`` print as
+    one item, "AWS (Lambda, S3)", where the first of them was chosen. A group with
+    a single chosen skill prints that skill's plain name: "AWS (Lambda)" would say
+    less in more space. The group name and labels come from the fact sheet.
+    """
+    chosen = [(index.skills[pick.skill_id], pick.display_as) for pick in selection.skills]
+    members: dict[tuple[str, str], list[str]] = {}
+    for skill, _ in chosen:
+        if skill.group:
+            members.setdefault((skill.category, skill.group), []).append(
+                skill.group_label or skill.name
+            )
+
+    categories: dict[str, list[str]] = {}
+    printed: set[tuple[str, str]] = set()
+    for skill, display_as in chosen:
+        items = categories.setdefault(skill.category, [])
+        key = (skill.category, skill.group or "")
+        labels = members.get(key, [])
+        if len(labels) < 2:
+            items.append(display_as or skill.name)
+        elif key not in printed:
+            printed.add(key)
+            items.append(f"{skill.group} ({', '.join(labels)})")
     return tuple(
         RenderSkillGroup(category=category, items=tuple(items))
-        for category, items in groups.items()
+        for category, items in categories.items()
     )

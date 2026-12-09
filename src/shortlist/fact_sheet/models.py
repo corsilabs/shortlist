@@ -82,6 +82,8 @@ class Skill(_Model):
     first_used: YearMonth | None = None
     last_used: EndDate | None = None
     must_include: bool = False
+    group: str | None = None
+    group_label: str | None = None
 
 
 class Education(_Model):
