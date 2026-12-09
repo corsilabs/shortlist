@@ -123,6 +123,15 @@ def test_pdf_prints_markup_characters_literally(minimal: RenderInput) -> None:
     assert squash(hostile) in squash(pdf_text(render_pdf(tricky)))
 
 
+def test_pdf_never_breaks_a_line_inside_a_hyphenated_word(minimal: RenderInput) -> None:
+    """A parser that rejoins lines reads ``labor-`` + ``management`` as ``labormanagement``."""
+    compounds = " ".join(["labor-management", "end-to-end", "AWS-native"] * 30)
+    wrapped = minimal.model_copy(update={"summary": (compounds,)})
+    text = pdf_text(render_pdf(wrapped))
+    assert "-\n" not in text
+    assert squash(compounds) in squash(text)
+
+
 # --- DOCX -------------------------------------------------------------------------------------
 
 
@@ -180,9 +189,8 @@ def test_docx_uses_named_styles(example: RenderInput, example_docx: bytes) -> No
         "EXPERIENCE",
         "SKILLS",
         "EDUCATION",
-        "CERTIFICATIONS",
         "PROJECTS",
-        "INTERESTS",
+        "CERTIFICATIONS & INTERESTS",
     ]
     bullets = [p.text for p in paragraphs if p.style is not None and p.style.name == "List Bullet"]
     expected = [b for role in example.roles for b in role.bullets]

@@ -79,9 +79,7 @@ def resolve(selection: Selection, index: FactSheetIndex) -> RenderInput:
         projects=tuple(
             RenderProject(
                 name=index.projects[chosen.project_id].name,
-                dates=format_span(
-                    index.projects[chosen.project_id].start, index.projects[chosen.project_id].end
-                ),
+                url=index.projects[chosen.project_id].url,
                 bullets=_bullet_texts(chosen.bullets, index),
             )
             for chosen in selection.projects
@@ -103,10 +101,20 @@ def resolve(selection: Selection, index: FactSheetIndex) -> RenderInput:
             )
             for cert_id in selection.certification_ids
         ),
-        interests=tuple(
-            index.interests[interest_id].text for interest_id in selection.interest_ids
-        ),
+        interests=_interests(selection, index),
+        leadership=tuple(index.leadership[entry_id].text for entry_id in selection.leadership_ids),
     )
+
+
+def _interests(selection: Selection, index: FactSheetIndex) -> tuple[str, ...]:
+    """The chosen interests in the selection's order, with must-include ones moved to the end.
+
+    The owner wants a marked interest to close the line (D30). Code places it, so the
+    position does not depend on the model.
+    """
+    chosen = [index.interests[interest_id] for interest_id in selection.interest_ids]
+    ordered = sorted(chosen, key=lambda interest: interest.must_include)  # stable
+    return tuple(interest.text for interest in ordered)
 
 
 def _employer_block(roles: Sequence[Role], bullets: tuple[str, ...]) -> RenderRole:

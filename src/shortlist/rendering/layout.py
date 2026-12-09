@@ -26,7 +26,7 @@ class Kind(StrEnum):
     POSITION = "position"  # ``label`` is a title or degree; ``text`` is its place and dates
     DETAIL = "detail"
     BULLET = "bullet"
-    LABELLED = "labelled"  # ``label: text``, for skill groups
+    LABELLED = "labelled"  # ``label: text``, for skill groups and the closing section
 
 
 class Block(FrozenModel):
@@ -106,22 +106,44 @@ def _blocks(resume: RenderInput) -> Iterator[Block]:
                 text=_joined(degree.institution, degree.end),
             )
 
-    if resume.certifications:
-        yield _section("Certifications")
-        for certification in resume.certifications:
-            yield _detail(_joined(certification.name, certification.issuer, certification.issued))
-
     if resume.projects:
         yield _section("Projects")
         for project in resume.projects:
-            yield _entry(project.name)
-            if project.dates:
-                yield _detail(project.dates)
+            # Name, link if it is published, then what it does. No dates (owner, 2026-12-09).
+            yield _entry(_joined(project.name, project.url))
             yield from _bullets(project.bullets)
 
-    if resume.interests:
-        yield _section("Interests")
-        yield _detail(", ".join(resume.interests))
+    yield from _closing_section(resume)
+
+
+def _closing_section(resume: RenderInput) -> Iterator[Block]:
+    """Certifications, leadership and interests share the last section, one labelled line each.
+
+    The heading names only what is present. A section holding one of the three takes that
+    name and needs no label.
+    """
+    certifications = [
+        _joined(certification.name, certification.issuer, certification.issued)
+        for certification in resume.certifications
+    ]
+    parts = [
+        ("Certifications", "; ".join(certifications)),
+        ("Leadership", "; ".join(resume.leadership)),
+        ("Interests", ", ".join(resume.interests)),
+    ]
+    present = [(label, text) for label, text in parts if text]
+    if len(present) > 1:
+        names = [label for label, _ in present]
+        yield _section(f"{', '.join(names[:-1])} & {names[-1]}")
+        for label, text in present:
+            yield Block(kind=Kind.LABELLED, label=label, text=text)
+    elif present == parts[:1]:
+        yield _section("Certifications")
+        yield from (_detail(certification) for certification in certifications)
+    elif present:
+        label, text = present[0]
+        yield _section(label)
+        yield _detail(text)
 
 
 def _section(title: str) -> Block:

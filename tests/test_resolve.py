@@ -132,3 +132,16 @@ def test_positions_in_different_places_each_carry_their_location(
 )
 def test_format_span(start: str | None, end: str | None, expected: str | None) -> None:
     assert format_span(start, end) == expected
+
+
+def test_a_must_include_interest_prints_last_whatever_order_the_selection_gives(
+    sheet: FactSheet, selection: Selection
+) -> None:
+    marked = tuple(
+        interest.model_copy(update={"must_include": interest.id == "chess"})
+        for interest in sheet.interests
+    )
+    index = index_of(sheet.model_copy(update={"interests": marked}))
+    chosen = selection.model_copy(update={"interest_ids": ("chess", "sourdough", "trail-running")})
+
+    assert resolve(chosen, index).interests == ("Sourdough baking", "Trail running", "Chess")

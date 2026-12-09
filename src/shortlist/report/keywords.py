@@ -2,7 +2,7 @@
 
 Each term lands in one of three groups:
 
-- covered: the resume text contains it, spelled as the posting spells it;
+- covered: the resume text, interests aside, contains it, spelled as the posting spells it;
 - available but unused: the fact sheet has it, and the resume does not say it;
 - gap: the fact sheet has nothing for it.
 
@@ -21,10 +21,11 @@ from collections.abc import Iterable, Iterator
 from shortlist._base import FrozenModel, Slug
 from shortlist.fact_sheet import FactSheetIndex
 from shortlist.selection import Selection
-from shortlist.terms import blank, mentions, skill_terms
+from shortlist.terms import blank, mentions, skill_terms, term_pattern
 
 MAX_KEYWORDS = 200
 MAX_KEYWORD_LENGTH = 80
+EXACT_CASE_UP_TO = 2
 
 
 class Keyword(FrozenModel):
@@ -116,7 +117,7 @@ def keyword_report(
     gaps: list[Keyword] = []
     for term in clean_keywords(keywords):
         skill = skill_by_term.get(term.casefold())
-        if mentions(resume_text, term):
+        if _says(resume_text, term):
             covered.append(Keyword(term=term, skill_id=skill.id if skill else None))
         elif skill is not None:
             available.append(
@@ -128,7 +129,7 @@ def keyword_report(
                 )
             )
         else:
-            fact_ids = tuple(fact.id for fact in unused_facts if mentions(fact.text, term))
+            fact_ids = tuple(fact.id for fact in unused_facts if _says(fact.text, term))
             if fact_ids:
                 available.append(Keyword(term=term, fact_ids=fact_ids))
             else:
@@ -136,6 +137,17 @@ def keyword_report(
     return KeywordReport(
         covered=tuple(covered), available_unused=tuple(available), gaps=tuple(gaps)
     )
+
+
+def _says(text: str, term: str) -> bool:
+    """``mentions``, except that a one- or two-letter term must also match in case.
+
+    "Go" and "R" are languages; "go" in "go-live" is not. Longer terms stay
+    case-insensitive, as a recruiter's search is.
+    """
+    if len(term) <= EXACT_CASE_UP_TO:
+        return any(match.group(0) == term for match in term_pattern(term).finditer(text))
+    return mentions(text, term)
 
 
 def _first_mentioned(text: str, terms: Iterable[str]) -> str | None:

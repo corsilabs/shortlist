@@ -158,7 +158,7 @@ A versioned YAML or JSON file in S3, and the single source of truth. It holds:
 - roles: employer, title, location and dates
 - bullets, each with a stable `fact_id`, its skill IDs and its numbers
 - skills, each with aliases and a first-used date
-- education, certifications, interests and contact details
+- education, certifications, leadership, interests and contact details
 
 It follows the JSON Resume shape, with IDs added.
 
@@ -185,14 +185,14 @@ A failed check blocks the draft and triggers one repair.
 3. Rephrased bullets keep every number exactly and add no technology beyond that fact's skills and aliases.
 4. Skills come only from the fact sheet or its aliases.
 5. Every summary sentence cites a fact and passes check 3.
-6. Education, certifications, interests and contact details match exactly.
+6. Education, certifications, leadership, interests and contact details match exactly.
 7. Titles and dates match every previously approved version. A job that was current when approved may have ended since, and a new title may be added; nothing already approved may be renamed, removed or re-dated.
 8. Page count is at most 1 (configurable). Measured on the PDF; a DOCX has no page count until a word processor lays it out.
 9. Text extracted from the PDF and the DOCX matches the expected text at ≥ 0.98 similarity (token-level ratio; whitespace and line wrapping ignored). There are no `U+FFFD` or `(cid:` artifacts, and the name and email appear in the first 300 characters.
 10. Layout lint: no tables, text boxes, images or header/footer content; fonts are embedded; the PDF is tagged.
 11. No hidden text: no tiny or light-colored text, no text in an invisible mode, no zero-width characters, and no keyword lists in the metadata.
 12. Rendering twice produces identical hashes.
-13. Every fact, skill and interest the owner marked `must_include` is on the resume (D30).
+13. Every fact, skill, leadership entry and interest the owner marked `must_include` is on the resume (D30).
 
 After the hard checks, a **grounding layer** runs Guardrails contextual grounding (Standard tier, threshold around 0.7, calibrated by evals) on each rephrased bullet and on the cover letter, section by section.
 
@@ -288,7 +288,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D25 | Resumes are at most one page (owner, 2026-12-09; first accepted as two) | **New** |
 | D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
 | D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
-| D30 | The owner can mark a fact, skill or interest `must_include`; hard check 13 enforces it | **New** |
+| D30 | The owner can mark a fact, skill, leadership entry or interest `must_include`; hard check 13 enforces it | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

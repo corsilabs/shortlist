@@ -44,4 +44,5 @@ class Selection(FrozenModel):
     education_ids: tuple[Slug, ...] = ()
     certification_ids: tuple[Slug, ...] = ()
     interest_ids: tuple[Slug, ...] = ()
+    leadership_ids: tuple[Slug, ...] = ()
     gaps: tuple[str, ...] = ()

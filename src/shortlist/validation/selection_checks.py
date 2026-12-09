@@ -1,6 +1,6 @@
 """Hard checks 1, 3, 4 and 5: what the model's selection may contain."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Container, Iterator, Sequence
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -133,17 +133,23 @@ def _references(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:
             yield Issue(
                 "unknown-certification", f"certification_ids/{position}", f"no entry {cert_id!r}"
             )
-    seen_interests: set[str] = set()
-    for position, interest_id in enumerate(selection.interest_ids):
-        if interest_id not in index.interests:
-            yield Issue(
-                "unknown-interest", f"interest_ids/{position}", f"no interest {interest_id!r}"
-            )
-        if interest_id in seen_interests:
-            yield Issue(
-                "duplicate-selection", f"interest_ids/{position}", f"interest {interest_id!r} twice"
-            )
-        seen_interests.add(interest_id)
+    yield from _known_once("interest", "interest_ids", selection.interest_ids, index.interests)
+    yield from _known_once(
+        "leadership", "leadership_ids", selection.leadership_ids, index.leadership
+    )
+
+
+def _known_once(
+    kind: str, field: str, chosen: Sequence[str], declared: Container[str]
+) -> Iterator[Issue]:
+    """Each chosen ID is on the fact sheet and is chosen once."""
+    seen: set[str] = set()
+    for position, entry_id in enumerate(chosen):
+        if entry_id not in declared:
+            yield Issue(f"unknown-{kind}", f"{field}/{position}", f"no {kind} {entry_id!r}")
+        if entry_id in seen:
+            yield Issue("duplicate-selection", f"{field}/{position}", f"{kind} {entry_id!r} twice")
+        seen.add(entry_id)
 
 
 def _fact_belongs(fact_id: str, kind: str, owner_id: str, index: FactSheetIndex) -> bool:
@@ -218,6 +224,13 @@ def _must_include(selection: Selection, index: FactSheetIndex) -> Iterator[Issue
                 "must-include-missing",
                 "interest_ids",
                 f"interest {interest.id!r} is marked must_include",
+            )
+    for entry in index.sheet.leadership:
+        if entry.must_include and entry.id not in selection.leadership_ids:
+            yield Issue(
+                "must-include-missing",
+                "leadership_ids",
+                f"leadership entry {entry.id!r} is marked must_include",
             )
 
 

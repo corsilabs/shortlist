@@ -34,7 +34,11 @@ def build_report(
     """
     coverage = None
     if keywords is not None:
-        resume_text = plain_text(lay_out(resolve(tailored, index)))
+        # Interests and leadership are left out: "Go Gators" is not evidence of the language Go.
+        professional = resolve(tailored, index).model_copy(
+            update={"interests": (), "leadership": ()}
+        )
+        resume_text = plain_text(lay_out(professional))
         coverage = keyword_report(keywords, tailored, index, resume_text)
     return Report(diff=diff_resume(tailored, index, base), keywords=coverage)
 

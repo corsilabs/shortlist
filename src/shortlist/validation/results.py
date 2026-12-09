@@ -12,7 +12,7 @@ CHECK_NAMES = {
     3: "rephrases keep numbers and add no technology",
     4: "skills come from the fact sheet",
     5: "summary sentences cite facts",
-    6: "contact, education, certifications and interests match",
+    6: "contact, education, certifications, leadership and interests match",
     7: "titles and dates match approved resumes",
     8: "page count",
     9: "files read back as the expected text",

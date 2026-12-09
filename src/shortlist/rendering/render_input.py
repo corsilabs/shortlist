@@ -39,7 +39,7 @@ class RenderRole(FrozenModel):
 class RenderProject(FrozenModel):
     name: str
     bullets: tuple[str, ...]
-    dates: str | None = None
+    url: str | None = None  # printed only when the project is published
 
 
 class RenderSkillGroup(FrozenModel):
@@ -68,3 +68,4 @@ class RenderInput(FrozenModel):
     education: tuple[RenderEducation, ...] = ()
     certifications: tuple[RenderCertification, ...] = ()
     interests: tuple[str, ...] = ()
+    leadership: tuple[str, ...] = ()

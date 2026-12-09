@@ -124,5 +124,9 @@ interests:
   - { id: sourdough, text: Sourdough baking }
   - { id: chess, text: Chess }
 
+# Optional. Offices held in clubs, teams and volunteer groups. Printed as one "Leadership" line.
+leadership:
+  - { id: mentor-lead, text: "Volunteer mentor lead, Code for Austin" }
+
 voice_samples:
   - "I like the first two weeks of a customer engagement best: nobody agrees on the problem yet, and my job is to find the one worth solving."

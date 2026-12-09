@@ -43,8 +43,8 @@ most 7 bullets per employer.
 - `skills`: the skills to print, most relevant first. `display_as` is optional and must be \
 exactly the skill's `name` or one of its `aliases`. Use it to match the posting's spelling \
 when the posting uses a declared alias.
-- `education_ids`, `certification_ids`, `interest_ids`: entries to print. Include the \
-education. At most 8 interests.
+- `education_ids`, `certification_ids`, `leadership_ids`, `interest_ids`: entries to print. \
+Include the education. At most 8 interests and 4 leadership entries.
 - `summary`: 2 or 3 sentences, each at most 300 characters, each with the `fact_ids` it is \
 based on. A number may appear only if it is in a cited fact. Name a technology only if a \
 cited fact lists it among its skills.
@@ -66,12 +66,12 @@ names and aliases of the fact's own `skills`;
 
 ## Choosing
 
-Read the posting for what the role needs, then pick the facts that show it. Every fact, skill \
-and interest marked `must_include` goes on the resume, whatever the posting says. Prefer facts \
-marked `core`. Recent work usually matters more, but an older fact that fits the posting \
-better may lead its employer's list. Do not repeat a fact. Do not pad: a shorter resume of \
-relevant facts is better than a full page of weak ones. Do not add a skill because the \
-posting mentions it; a skill belongs on the resume only if the fact sheet has it.
+Read the posting for what the role needs, then pick the facts that show it. Every fact, skill, \
+leadership entry and interest marked `must_include` goes on the resume, whatever the posting \
+says. Prefer facts marked `core`. Recent work usually matters more, but an older fact that \
+fits the posting better may lead its employer's list. Do not repeat a fact. Do not pad: a \
+shorter resume of relevant facts is better than a full page of weak ones. Do not add a \
+skill because the posting mentions it; a skill belongs on the resume only if the fact sheet has it.
 
 If the fact sheet has `voice_samples`, write the summary in that voice: plain and specific.
 
@@ -123,6 +123,7 @@ def fact_sheet_view(sheet: FactSheet) -> str:
         "education": [entry.model_dump(exclude_none=True) for entry in sheet.education],
         "certifications": [cert.model_dump(exclude_none=True) for cert in sheet.certifications],
         "interests": [interest.model_dump() for interest in sheet.interests],
+        "leadership": [entry.model_dump() for entry in sheet.leadership],
         "voice_samples": list(sheet.voice_samples),
     }
     return json.dumps(view, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -176,15 +177,17 @@ def _page_budget(max_pages: int) -> str:
         f"rejected, and one that leaves lines unused wastes space the person could have used. "
         f"Aim for {limit - 6} to {limit - 2} lines, counted like this:\n"
         "- name, headline and contact details: 4 lines\n"
-        "- each section heading (Summary, Experience, Skills, Education, Certifications, "
-        "Projects, Interests): 2 lines\n"
+        "- each section heading (Summary, Experience, Skills, Education, Projects, and one "
+        "shared by Certifications, Leadership and Interests): 2 lines\n"
         "- each employer or project name: 1.5 lines\n"
-        "- each title, degree and certification: 1 line\n"
+        "- each title and degree: 1 line\n"
+        "- certifications: 1 line for all of them, 2 if there are three or more\n"
         f"- the summary: 1 line per {LINE_CHARACTERS} characters\n"
         f"- each bullet: 1 line per {BULLET_LINE_CHARACTERS} characters, rounded up\n"
         f"- skills: one line per category used, 2 if its names pass {LINE_CHARACTERS} "
         "characters\n"
         "- interests: 1 line\n"
+        "- leadership: 1 line\n"
         "Count before you answer. If you are under the target, add the next most relevant "
         "bullets, then certifications, a project and interests. If you are over, remove the "
         "weakest bullets first. Keep every employer: leaving one out creates a gap in the "

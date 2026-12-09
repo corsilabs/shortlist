@@ -1,6 +1,8 @@
 # Build plan
 
-Milestones are ordered so that each one is demoable alone and the riskiest, most valuable piece comes first. Nothing here has been built yet.
+Milestones are ordered so that each one is demoable alone and the riskiest, most valuable piece comes first.
+
+**Status, 2026-12-09.** M1 is built and runs locally, including the live tailoring call. It closes when the owner judges a resume tailored to a real posting sendable; the first such draft is under review. M2 to M6 have not been started.
 
 ## M1. Local resume pipeline (no AWS)
 

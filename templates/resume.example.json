@@ -43,7 +43,7 @@
   "projects": [
     {
       "name": "Job application agent",
-      "dates": "Dec 2026 - Present",
+      "url": "https://github.com/example/job-agent",
       "bullets": [
         "Designed an AWS-native agentic workflow with human approval, grounding enforced by code, and an eval suite that gates deploys."
       ]
@@ -62,5 +62,6 @@
   "certifications": [
     { "name": "AWS Certified Solutions Architect – Associate", "issuer": "Amazon Web Services", "issued": "Apr 2023" }
   ],
-  "interests": ["Trail running", "Sourdough baking"]
+  "interests": ["Trail running", "Sourdough baking"],
+  "leadership": []
 }

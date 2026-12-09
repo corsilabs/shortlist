@@ -52,6 +52,10 @@ For each skill: the name you would use, other names employers use for it, how we
 
 Institution, exact credential, completion month and year. Certification name, issuer, issue and expiry dates.
 
+## 5b. Leadership (optional)
+
+Offices you have held outside paid work: a club, a team, a volunteer group. One short line each, for example "Treasurer, Riverside Rowing Club". They print on one "Leadership" line in the closing section of the resume.
+
 ## 5a. Interests (optional)
 
 A few hobbies or interests you would enjoy being asked about in an interview. They print as one line at the end of the resume.

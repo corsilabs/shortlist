@@ -108,6 +108,14 @@ class Interest(_Model):
     must_include: bool = False
 
 
+class Leadership(_Model):
+    """An office held outside paid work: a club, a team, a volunteer group."""
+
+    id: Slug
+    text: str
+    must_include: bool = False
+
+
 class FactSheet(_Model):
     version: str
     basics: Basics
@@ -117,6 +125,7 @@ class FactSheet(_Model):
     projects: tuple[Project, ...] = ()
     certifications: tuple[Certification, ...] = ()
     interests: tuple[Interest, ...] = ()
+    leadership: tuple[Leadership, ...] = ()
     voice_samples: tuple[str, ...] = ()
 
     def iter_facts(self) -> Iterator[tuple[str, Fact]]:

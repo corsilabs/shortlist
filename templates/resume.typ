@@ -19,6 +19,9 @@
 #set text(font: "Libertinus Serif", size: 10pt, ligatures: false, hyphenate: false)
 #set par(justify: false, leading: 0.52em, spacing: 0.52em)
 #set list(indent: 0.9em, body-indent: 0.5em, spacing: 0.52em)
+// A hyphenated word stays on one line. Broken after the hyphen, a parser that rejoins lines
+// reads "labor-" + "management" as "labormanagement". The box changes no characters.
+#show regex("[\p{L}\p{N}]+(-[\p{L}\p{N}]+)+"): it => box(it)
 
 // Real headings (not styled text) so the PDF is tagged and parsers can segment sections.
 #show heading.where(level: 1): it => block(below: 0.45em, text(size: 16pt, weight: "bold", it.body))

@@ -139,6 +139,20 @@
         }
       }
     },
+    "leadership": {
+      "type": "array",
+      "description": "Offices held outside paid work (clubs, teams, volunteer groups), printed as one line. Optional.",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "must_include": { "type": "boolean", "description": "true = the owner wants this on every resume. Hard check 13 rejects a draft that leaves it out." }
+        }
+      }
+    },
     "voice_samples": {
       "type": "array",
       "description": "Short passages the owner wrote, used to match tone in cover letters",

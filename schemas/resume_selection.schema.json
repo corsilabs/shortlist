@@ -80,6 +80,12 @@
       "maxItems": 8,
       "items": { "$ref": "#/$defs/slug" }
     },
+    "leadership_ids": {
+      "type": "array",
+      "description": "Leadership entries to print, in order. Code copies the wording from the fact sheet.",
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/slug" }
+    },
     "gaps": {
       "type": "array",
       "description": "Posting requirements the owner does not meet. Shown to the reviewer, never added to the resume.",

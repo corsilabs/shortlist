@@ -253,3 +253,24 @@ def test_markdown_keeps_a_posting_term_inside_a_code_span(
     report = build_report(tailored, index, keywords=["`# Heading"])
 
     assert "- `'# Heading`" in to_markdown(report, index)
+
+
+def test_an_interest_never_covers_a_posting_term(
+    tailored: Selection, index: FactSheetIndex
+) -> None:
+    """A posting's "Go" is a language; "Go Gators" on the interests line is not."""
+    assert "sourdough" in tailored.interest_ids
+    groups = _keyword_report(["Sourdough"], tailored, index)
+    assert groups["covered"] == []
+    assert groups["gaps"] == ["Sourdough"]
+
+
+def test_a_very_short_term_must_match_in_the_posting_s_case(
+    tailored: Selection, index: FactSheetIndex
+) -> None:
+    """ "Go" the language is not the "go" in "go-live"."""
+    in_prose = keyword_report(["Go"], tailored, index, resume_text="Supported the go-live.")
+    assert [keyword.term for keyword in in_prose.gaps] == ["Go"]
+
+    named = keyword_report(["Go"], tailored, index, resume_text="Services written in Go.")
+    assert [keyword.term for keyword in named.covered] == ["Go"]

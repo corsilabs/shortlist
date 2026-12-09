@@ -14,6 +14,7 @@ from shortlist.fact_sheet.models import (
     FactSheet,
     Headline,
     Interest,
+    Leadership,
     Project,
     Role,
     Skill,
@@ -37,6 +38,7 @@ class FactSheetIndex:
     education: Mapping[str, Education]
     certifications: Mapping[str, Certification]
     interests: Mapping[str, Interest]
+    leadership: Mapping[str, Leadership]
     headlines: Mapping[str, Headline]
     facts: Mapping[str, Fact]
     fact_owner: Mapping[str, str]
@@ -66,6 +68,7 @@ class FactSheetIndex:
             education={entry.id: entry for entry in sheet.education},
             certifications={cert.id: cert for cert in sheet.certifications},
             interests={interest.id: interest for interest in sheet.interests},
+            leadership={entry.id: entry for entry in sheet.leadership},
             headlines={headline.id: headline for headline in sheet.basics.headlines},
             facts=facts,
             fact_owner=fact_owner,

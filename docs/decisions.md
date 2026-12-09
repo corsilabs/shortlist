@@ -128,7 +128,7 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Why.** The review card shows what a tailored resume changes from the owner's base resume. Comparing two rendered texts cannot tell a reworded bullet from a replaced one. Comparing two selections can: a bullet is the same bullet when it cites the same fact, so "added", "removed" and "moved" are exact, and wording is shown separately as a word-level diff of each rephrase against its fact.
 
-**How.** The base resume is a selection file kept beside the fact sheet and checked against it like any other. Employers are matched by name, because a selection may name an employer by any role held there (D26). The keyword report sorts posting terms into covered (the resume text contains the term as the posting spells it), available but unused (the fact sheet has it; the resume does not say it), and gaps. Matching is whole-term and case-insensitive, as a recruiter's search is.
+**How.** The base resume is a selection file kept beside the fact sheet and checked against it like any other. Employers are matched by name, because a selection may name an employer by any role held there (D26). The keyword report sorts posting terms into covered (the resume text, leaving out the interests line, contains the term as the posting spells it), available but unused (the fact sheet has it; the resume does not say it), and gaps. Matching is whole-term and case-insensitive, as a recruiter's search is. A one- or two-letter term ("Go", "R") must also match in case, so that "go-live" does not count as Go.
 
 **Rejected.** Diffing the rendered text of two resumes: it reports a moved bullet as one deletion and one insertion and cannot name the fact involved.
 
@@ -138,9 +138,9 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Why.** The owner wants some entries on every resume whatever the posting says. In the first live draft from the real fact sheet the model dropped one despite being told to keep it. A prompt instruction is not a control (rule 5), so code enforces it.
 
-**How.** A fact, a skill or an interest may carry `must_include: true` in the fact sheet. Check 13 fails a draft that leaves a marked skill out of `skills`, a marked interest out of `interest_ids` or a marked fact out of the bullets; citing a fact in the summary does not count. The model sees the mark, and a failure goes to the one repair like any other.
+**How.** A fact, a skill, a leadership entry or an interest may carry `must_include: true` in the fact sheet. Check 13 fails a draft that leaves a marked skill out of `skills`, a marked interest out of `interest_ids`, a marked leadership entry out of `leadership_ids` or a marked fact out of the bullets; citing a fact in the summary does not count. Marked interests print last on the interests line, placed by code whatever order the model gives. The model sees the mark, and a failure goes to the one repair like any other.
 
-**Consequences.** Each mark takes page space from every resume, so use few. A marked fact also forces its employer or project onto the page.
+**Consequences.** Each mark takes page space from every resume, so use few. A marked fact also forces its employer or project onto the page. The selection schema's limit on interests rose from six to eight in the same change, so that a marked interest fits beside the owner's usual six.
 
 ### D29. M1 calls the Claude API directly, behind an interface — Proposed
 

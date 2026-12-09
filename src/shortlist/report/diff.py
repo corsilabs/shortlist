@@ -56,7 +56,7 @@ class SkillDiff(FrozenModel):
 
 
 class ListDiff(FrozenModel):
-    section: Literal["education", "certifications", "interests"]
+    section: Literal["education", "certifications", "leadership", "interests"]
     added: tuple[Slug, ...] = ()
     removed: tuple[Slug, ...] = ()
 
@@ -156,6 +156,7 @@ def _compare(base: Selection, tailored: Selection, index: FactSheetIndex) -> Bas
             for diff in (
                 _list_diff("education", base.education_ids, tailored.education_ids),
                 _list_diff("certifications", base.certification_ids, tailored.certification_ids),
+                _list_diff("leadership", base.leadership_ids, tailored.leadership_ids),
                 _list_diff("interests", base.interest_ids, tailored.interest_ids),
             )
             if diff.added or diff.removed
@@ -233,7 +234,7 @@ def _skill_diff(
 
 
 def _list_diff(
-    section: Literal["education", "certifications", "interests"],
+    section: Literal["education", "certifications", "leadership", "interests"],
     base: Sequence[str],
     tailored: Sequence[str],
 ) -> ListDiff:
