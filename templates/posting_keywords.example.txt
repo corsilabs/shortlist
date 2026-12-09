@@ -1,0 +1,8 @@
+Amazon Bedrock
+RAG
+Python
+SQS
+Postgres
+IaC
+Kubernetes
+SOC 2

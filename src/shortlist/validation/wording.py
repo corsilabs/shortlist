@@ -12,11 +12,12 @@ that runs after the hard checks is the backstop for that.
 """
 
 import re
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 
 from shortlist.errors import Issue
 from shortlist.fact_sheet import FactSheetIndex
-from shortlist.fact_sheet.models import Fact, Skill
+from shortlist.fact_sheet.models import Fact
+from shortlist.terms import blank, mentions, skill_terms
 
 # Includes curly quotes, written as escapes so they are visible in review.
 _EDGE_PUNCTUATION = ".,;:!?()[]{}\"'\u2018\u2019\u201c\u201d"
@@ -56,7 +57,7 @@ def check_wording(
         if skill_id in index.skills
         for term in skill_terms(index.skills[skill_id])
     ]
-    remaining = _blank(text, allowed_terms)
+    remaining = blank(text, allowed_terms)
 
     for skill in index.sheet.skills:
         if skill.id in allowed_ids:
@@ -64,7 +65,7 @@ def check_wording(
         borrowed = [
             term
             for term in skill_terms(skill)
-            if _mentions(remaining, term) and not _mentions(source_text, term)
+            if mentions(remaining, term) and not mentions(source_text, term)
         ]
         if borrowed:
             yield Issue(
@@ -72,7 +73,7 @@ def check_wording(
                 path,
                 f"{borrowed[0]!r} (skill {skill.id!r}) is not listed by the cited fact",
             )
-            remaining = _blank(remaining, borrowed)
+            remaining = blank(remaining, borrowed)
 
     source_words = {part.lower() for word in _words(source_text) for part in _parts(word)}
     at_sentence_start = True
@@ -81,7 +82,7 @@ def check_wording(
         if not word:
             continue
         if any(char.isdigit() for char in word):
-            if not _mentions(source_text, word):
+            if not mentions(source_text, word):
                 yield Issue("number-added", path, f"{word!r} is not in the cited fact")
         elif flag_new_terms:
             for position, part in enumerate(_parts(word)):
@@ -95,26 +96,6 @@ def check_wording(
                         "new-term", path, f"{part!r} is not in the cited fact or its skills"
                     )
         at_sentence_start = raw.endswith(_SENTENCE_END)
-
-
-def skill_terms(skill: Skill) -> tuple[str, ...]:
-    """Every name the fact sheet declares for a skill."""
-    return (skill.name, *skill.aliases)
-
-
-def _term_pattern(term: str) -> re.Pattern[str]:
-    # Whole-term match: "S3" must not match inside "S30", nor "Lambda" inside "Lambdas".
-    return re.compile(rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])", re.IGNORECASE)
-
-
-def _mentions(text: str, term: str) -> bool:
-    return _term_pattern(term).search(text) is not None
-
-
-def _blank(text: str, terms: Iterable[str]) -> str:
-    for term in sorted(terms, key=len, reverse=True):
-        text = _term_pattern(term).sub(" ", text)
-    return text
 
 
 def _words(text: str) -> Iterator[str]:

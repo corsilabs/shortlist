@@ -81,6 +81,7 @@ Each needs you; an agent should not create these.
 | B15 | Check 11 does not see text hidden behind a shape, placed off the page, or inside a PDF form object | Check 10 forbids the shapes and images this would need and the renderers produce none, but a file from elsewhere could carry them | Add position and form-object analysis if files ever come from outside the renderers | M6 |
 | B16 | How screening and scoring are triggered per posting | They were the first states of the application workflow. With D27 they run before an application exists, so they need their own trigger | Choose between a short Express workflow per posting and SQS → Lambda when the pollers are built | M2 |
 | B17 | A posting edited after the owner passed on it | A pass may no longer apply if the level, location or pay changed | Decide whether an edit clears `passed_at` or only flags the posting under the filter | M3 |
+| B18 | Where the posting's keyword list comes from | The keyword report needs it to show gaps. Today it is a hand-written file; `--posting` finds only skills the fact sheet already names | Have the scorer's requirement extraction (M2) or the tailoring call (M1) emit the terms, then feed them to the report | M1 |
 
 ## C. Settled (do not reopen without new evidence)
 

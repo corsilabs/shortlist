@@ -10,8 +10,9 @@ from shortlist.errors import Issue
 from shortlist.fact_sheet import FactSheet, FactSheetIndex
 from shortlist.schemas import schema_issues
 from shortlist.selection import Bullet, Selection
+from shortlist.terms import skill_terms
 from shortlist.validation.results import CheckResult, Status, result, skipped
-from shortlist.validation.wording import check_wording, skill_terms
+from shortlist.validation.wording import check_wording
 
 SCHEMA_NAME = "resume_selection"
 _DEPEND_ON_PARSING = (3, 4, 5)

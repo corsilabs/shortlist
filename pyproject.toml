@@ -11,6 +11,8 @@ requires-python = ">=3.12"
 dependencies = [
     "jsonschema>=4.21",
     "pydantic>=2.7",
+    # Runtime, not dev: hard checks 8 to 11 read the rendered PDF with it.
+    "pypdf>=5.0",
     "python-docx>=1.2,<2",
     "pyyaml>=6.0",
     # Pinned: the PDF bytes, and so the approved hash, depend on the compiler version.
@@ -20,7 +22,6 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "mypy>=1.10",
-    "pypdf>=5.0",
     "pytest>=8.0",
     "ruff>=0.5",
     "types-jsonschema",

@@ -113,13 +113,13 @@ Picking is not approving: the draft still needs its own approval. A filter shows
 ### What an approval card shows
 
 - **Basics:** role, company, fit score, closing date, the short manifest hash, and a link to the raw posting (not only the agent's summary).
-- **Resume diff against your base resume, built from the data:**
+- **Resume diff against your base resume, built from the data.** The base resume is itself a selection, your general-purpose one (D28), so bullets are matched by fact ID and not by wording:
   - bullets added, removed and reordered
   - a word-level diff of each rephrased bullet against its fact
   - skill changes
 - **Keyword report**, in three groups:
   - terms in the posting that your draft covers
-  - terms you have but the draft leaves out
+  - terms you have but the draft leaves out, including a skill the draft lists under a different name than the posting uses
   - terms you lack, shown as gaps and never added
 - **Validation:** results and warnings (dropped roles, gaps the selection creates, uncited phrases).
 - **Extracted-text preview** of what an ATS parser will see.
@@ -286,6 +286,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D24 | Validation failures get one automatic repair; if it still fails, the card goes to Needs you with Approve disabled | **New** (resolves v2 open question 3) |
 | D25 | Resumes are at most one page (owner, 2026-12-09; first accepted as two) | **New** |
 | D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
+| D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
 ## 10. Cost estimate (us-east-1, verified prices, 2026-12-09)

@@ -124,6 +124,16 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** A reader cannot tell which title a given bullet belongs to. Hard check 1 rejects a fact from a different employer and an employer selected twice; hard check 2 rejects a missing or altered title or date. Two employers that should not merge must be spelled differently, and one employer must be spelled the same way on every role.
 
+### D28. The base resume is a selection; the report compares by ID — Proposed
+
+**Why.** The review card shows what a tailored resume changes from the owner's base resume. Comparing two rendered texts cannot tell a reworded bullet from a replaced one. Comparing two selections can: a bullet is the same bullet when it cites the same fact, so "added", "removed" and "moved" are exact, and wording is shown separately as a word-level diff of each rephrase against its fact.
+
+**How.** The base resume is a selection file kept beside the fact sheet and checked against it like any other. Employers are matched by name, because a selection may name an employer by any role held there (D26). The keyword report sorts posting terms into covered (the resume text contains the term as the posting spells it), available but unused (the fact sheet has it; the resume does not say it), and gaps. Matching is whole-term and case-insensitive, as a recruiter's search is.
+
+**Rejected.** Diffing the rendered text of two resumes: it reports a moved bullet as one deletion and one insertion and cannot name the fact involved.
+
+**Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
+
 ### D23. Deterministic DOCX and PDF from one JSON — Proposed, partly verified
 
 **Why.** Different ATS parsers favour different formats, so both are produced from the same content. python-docx builds the DOCX from a fixed template; rewriting the zip with fixed timestamps makes it byte-identical across runs (tested). Typst builds a tagged PDF with a fixed creation date, ligatures off and an embedded font. Both fit one Lambda zip of about 40 MB.

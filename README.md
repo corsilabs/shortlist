@@ -4,7 +4,7 @@ An AWS-native system that finds job postings, tailors a resume and cover letter 
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-09):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 12 hard checks and byte-stable DOCX and PDF rendering are built and tested; the model call and the diff and keyword report are next. No AWS code yet.
+**Status (2026-12-09):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 12 hard checks, byte-stable DOCX and PDF rendering, and the diff and keyword report are built and tested; the model call that writes a selection is next. No AWS code yet.
 
 ## What it does
 
@@ -66,4 +66,8 @@ python3.12 -m venv .venv
 .venv/bin/shortlist check-fact-sheet data/fact_sheet.example.yaml
 .venv/bin/shortlist render templates/resume_selection.example.json \
   --fact-sheet data/fact_sheet.example.yaml --out out/   # runs the checks; writes resume.docx, resume.pdf, resume.json
+.venv/bin/shortlist report templates/resume_selection.example.json \
+  --fact-sheet data/fact_sheet.example.yaml --out out/ \
+  --base templates/resume_selection.base.example.json \
+  --keywords templates/posting_keywords.example.txt     # writes report.json and report.md
 ```

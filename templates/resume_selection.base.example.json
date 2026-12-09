@@ -1,0 +1,38 @@
+{
+  "fact_sheet_version": "example-1",
+  "headline_id": "solutions",
+  "summary": [
+    {
+      "text": "Solutions engineer who builds and deploys data and AI systems on AWS for enterprise customers.",
+      "fact_ids": ["northwind-onboarding"]
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "northwind-sa",
+      "bullets": [
+        { "fact_id": "northwind-onboarding" },
+        { "fact_id": "northwind-rag-pilot" }
+      ]
+    },
+    {
+      "role_id": "tessel-swe",
+      "bullets": [
+        { "fact_id": "tessel-latency" },
+        { "fact_id": "tessel-pipeline" }
+      ]
+    }
+  ],
+  "skills": [
+    { "skill_id": "aws" },
+    { "skill_id": "lambda" },
+    { "skill_id": "terraform" },
+    { "skill_id": "python" },
+    { "skill_id": "postgresql" },
+    { "skill_id": "bedrock" },
+    { "skill_id": "rag" }
+  ],
+  "education_ids": ["ut-bs"],
+  "certification_ids": ["aws-saa"],
+  "interest_ids": ["trail-running", "chess"]
+}
