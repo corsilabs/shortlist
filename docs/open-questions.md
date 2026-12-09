@@ -75,7 +75,10 @@ Each needs you; an agent should not create these.
 | B9 | Aurora cold start vs tracker first paint | 15–30 s resume would feel broken | Show a "waking up" state, or reconsider DSQL or DynamoDB | M4 |
 | B10 | ATS polling limits | None are documented | Start at 6 h; watch for 429s | M2 |
 | B11 | Embedding model and dimension | `postings.embedding` assumes 1024 | Choose when retrieval is built; may not be needed at this scale | M2 |
-| B12 | How "similarity ≥ 0.98" between expected and extracted text is measured | Check 9 needs a definition | Pick a metric (normalised token-level ratio), fix it in a test | M1 |
+| B12 | ~~How "similarity ≥ 0.98" between expected and extracted text is measured~~ Resolved 2026-12-09: difflib's ratio over whitespace-split tokens (2 × matching tokens ÷ total tokens), with a hyphen at a line end joined to the next word and bullet glyphs dropped. Fixed by `tests/test_file_checks.py` | | | |
+| B13 | Check 7 has no way to accept a deliberate correction. If the owner fixes a wrong title or date in the fact sheet, every later draft fails against the resumes approved before the fix | The owner would be blocked on every card for that employer | Let the owner acknowledge a correction on the Needs you card, recorded against the fact sheet version | M3 |
+| B14 | Check 8 measures pages on the PDF only | A DOCX can run longer in Word, which lays text out with different fonts and metrics | Compare a sample in Word; if needed, keep a line budget below the PDF limit | M1 |
+| B15 | Check 11 does not see text hidden behind a shape, placed off the page, or inside a PDF form object | Check 10 forbids the shapes and images this would need and the renderers produce none, but a file from elsewhere could carry them | Add position and form-object analysis if files ever come from outside the renderers | M6 |
 
 ## C. Settled (do not reopen without new evidence)
 

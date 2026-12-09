@@ -1,0 +1,15 @@
+{
+  "description": "The PDF names its fonts without embedding them.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_strip_fonts"
+    }
+  ],
+  "expect": {
+    "check": 10,
+    "codes": [
+      "font-not-embedded"
+    ]
+  }
+}

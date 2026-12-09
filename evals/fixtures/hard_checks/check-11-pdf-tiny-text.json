@@ -1,0 +1,16 @@
+{
+  "description": "Keywords are printed at one point, too small to see.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_append",
+      "typst": "#text(size: 1pt)[Kubernetes Docker]"
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "tiny-text"
+    ]
+  }
+}

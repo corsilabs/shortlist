@@ -1,0 +1,15 @@
+{
+  "description": "Text is drawn in the PDF's invisible rendering mode.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_invisible"
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "invisible-text"
+    ]
+  }
+}

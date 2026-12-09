@@ -13,6 +13,12 @@ CHECK_NAMES = {
     4: "skills come from the fact sheet",
     5: "summary sentences cite facts",
     6: "contact, education, certifications and interests match",
+    7: "titles and dates match approved resumes",
+    8: "page count",
+    9: "files read back as the expected text",
+    10: "layout is parser-safe",
+    11: "no hidden text",
+    12: "rendering is repeatable",
 }
 
 

@@ -269,3 +269,55 @@ def test_render_cli_refuses_a_selection_that_fails_checks(tmp_path: Path) -> Non
     )
     assert code == 1
     assert not out.exists()
+
+
+def render_example(out: Path, *extra: str) -> int:
+    from shortlist.cli import main
+
+    return main(
+        [
+            "render",
+            str(REPO_ROOT / "templates" / "resume_selection.example.json"),
+            "--fact-sheet",
+            str(REPO_ROOT / "data" / "fact_sheet.example.yaml"),
+            "--out",
+            str(out),
+            *extra,
+        ]
+    )
+
+
+def test_render_cli_reports_all_twelve_checks_except_the_two_on_stored_input(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert render_example(tmp_path) == 0
+
+    out = capsys.readouterr().out
+    for check in (1, 3, 4, 5, 7, 8, 9, 10, 11, 12):
+        assert f"ok    check {check}:" in out
+    assert RenderInput.model_validate_json((tmp_path / "resume.json").read_text(encoding="utf-8"))
+
+
+def test_render_cli_fails_but_still_writes_files_when_a_file_check_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert render_example(tmp_path, "--max-pages", "0") == 1
+
+    captured = capsys.readouterr()
+    assert "FAIL  check 8:" in captured.out
+    assert "do not send" in captured.err
+    assert (tmp_path / "resume.pdf").exists()
+
+
+def test_render_cli_compares_with_approved_resumes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert render_example(tmp_path / "first") == 0
+    approved = json.loads((tmp_path / "first" / "resume.json").read_text(encoding="utf-8"))
+    approved["roles"][0]["positions"][1]["title"] = "Associate Solutions Engineer"
+    earlier = tmp_path / "earlier.json"
+    earlier.write_text(json.dumps(approved), encoding="utf-8")
+    capsys.readouterr()
+
+    assert render_example(tmp_path / "second", "--approved", str(earlier)) == 1
+    assert "FAIL  check 7:" in capsys.readouterr().out

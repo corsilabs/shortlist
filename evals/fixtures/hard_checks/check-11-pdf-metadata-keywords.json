@@ -1,0 +1,17 @@
+{
+  "description": "A keyword list is stored in the PDF's document properties.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_replace",
+      "old": "#set document(",
+      "new": "#set document(keywords: (\"Kubernetes\", \"Docker\"),"
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "metadata-keywords"
+    ]
+  }
+}

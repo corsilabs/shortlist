@@ -1,0 +1,16 @@
+{
+  "description": "A keyword list is stored in the DOCX's document properties.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_keywords",
+      "text": "Kubernetes, Docker, Go"
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "metadata-keywords"
+    ]
+  }
+}

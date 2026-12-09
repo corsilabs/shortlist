@@ -170,11 +170,11 @@ A failed check blocks the draft and triggers one repair.
 4. Skills come only from the fact sheet or its aliases.
 5. Every summary sentence cites a fact and passes check 3.
 6. Education, certifications, interests and contact details match exactly.
-7. Titles and dates match every previously approved version.
-8. Page count is at most 1 (configurable).
-9. Text extracted from the PDF and the DOCX matches the expected text at ≥ 0.98 similarity. There are no `U+FFFD` or `(cid:` artifacts, and the name and email appear in the first 300 characters.
+7. Titles and dates match every previously approved version. A job that was current when approved may have ended since, and a new title may be added; nothing already approved may be renamed, removed or re-dated.
+8. Page count is at most 1 (configurable). Measured on the PDF; a DOCX has no page count until a word processor lays it out.
+9. Text extracted from the PDF and the DOCX matches the expected text at ≥ 0.98 similarity (token-level ratio; whitespace and line wrapping ignored). There are no `U+FFFD` or `(cid:` artifacts, and the name and email appear in the first 300 characters.
 10. Layout lint: no tables, text boxes, images or header/footer content; fonts are embedded; the PDF is tagged.
-11. No hidden text: no tiny or light-colored text, no zero-width characters, and no keyword lists in the metadata.
+11. No hidden text: no tiny or light-colored text, no text in an invisible mode, no zero-width characters, and no keyword lists in the metadata.
 12. Rendering twice produces identical hashes.
 
 After the hard checks, a **grounding layer** runs Guardrails contextual grounding (Standard tier, threshold around 0.7, calibrated by evals) on each rephrased bullet and on the cover letter, section by section.

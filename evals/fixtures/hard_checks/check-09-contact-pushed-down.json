@@ -1,0 +1,17 @@
+{
+  "description": "A block of text sits above the name, so a parser does not find the name and email at the top.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_prepend",
+      "text": "Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. Curriculum vitae. "
+    }
+  ],
+  "expect": {
+    "check": 9,
+    "codes": [
+      "contact-not-at-top",
+      "text-mismatch"
+    ]
+  }
+}
