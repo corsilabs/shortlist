@@ -2,7 +2,8 @@
 
 Each term lands in one of three groups:
 
-- covered: the resume text, interests aside, contains it, spelled as the posting spells it;
+- covered: the resume text, interests and leadership aside, contains it. A hyphen and a
+  space count as the same spelling;
 - available but unused: the fact sheet has it, and the resume does not say it;
 - gap: the fact sheet has nothing for it.
 
@@ -16,12 +17,13 @@ Known limit: "available" looks at skills and at the text of facts. A term found
 only in an education entry or a certification name is reported as a gap.
 """
 
+import re
 from collections.abc import Iterable, Iterator
 
 from shortlist._base import FrozenModel, Slug
 from shortlist.fact_sheet import FactSheetIndex
 from shortlist.selection import Selection
-from shortlist.terms import blank, mentions, skill_terms, term_pattern
+from shortlist.terms import blank, mentions, skill_terms
 
 MAX_KEYWORDS = 200
 MAX_KEYWORD_LENGTH = 80
@@ -140,14 +142,18 @@ def keyword_report(
 
 
 def _says(text: str, term: str) -> bool:
-    """``mentions``, except that a one- or two-letter term must also match in case.
+    """Whether ``text`` contains ``term`` as a recruiter's search would find it.
 
-    "Go" and "R" are languages; "go" in "go-live" is not. Longer terms stay
-    case-insensitive, as a recruiter's search is.
+    Whole-term and case-insensitive, with a hyphen and a space read as the same
+    character: "proofs of concept" finds "proofs-of-concept". A one- or
+    two-letter term must also match in case: "Go" and "R" are languages, and
+    the "go" in "go-live" is not.
     """
+    words = "[ -]".join(re.escape(word) for word in re.split("[ -]", term))
+    pattern = re.compile(rf"(?<![A-Za-z0-9]){words}(?![A-Za-z0-9])", re.IGNORECASE)
     if len(term) <= EXACT_CASE_UP_TO:
-        return any(match.group(0) == term for match in term_pattern(term).finditer(text))
-    return mentions(text, term)
+        return any(match.group(0) == term for match in pattern.finditer(text))
+    return pattern.search(text) is not None
 
 
 def _first_mentioned(text: str, terms: Iterable[str]) -> str | None:

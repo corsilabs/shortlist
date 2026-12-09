@@ -274,3 +274,15 @@ def test_a_very_short_term_must_match_in_the_posting_s_case(
 
     named = keyword_report(["Go"], tailored, index, resume_text="Services written in Go.")
     assert [keyword.term for keyword in named.covered] == ["Go"]
+
+
+def test_a_hyphen_and_a_space_are_the_same_spelling(
+    tailored: Selection, index: FactSheetIndex
+) -> None:
+    """A recruiter searching "proofs of concept" finds "proofs-of-concept", and the reverse."""
+    text = "Built proofs-of-concept and ran event driven pipelines."
+    report = keyword_report(
+        ["proofs of concept", "event-driven", "proof of concept"], tailored, index, text
+    )
+    assert [keyword.term for keyword in report.covered] == ["proofs of concept", "event-driven"]
+    assert [keyword.term for keyword in report.gaps] == ["proof of concept"]
