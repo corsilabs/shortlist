@@ -64,8 +64,8 @@ Each needs you; an agent should not create these.
 
 | # | Item | Why it matters | How to resolve | Blocks |
 |---|---|---|---|---|
-| B1 | Is Typst PDF output byte-identical across runs and platforms? | Approval binds to file hashes | Render twice in CI on the Lambda architecture and compare | M1 |
-| B2 | `templates/resume.typ` has never been compiled | It may have syntax errors | Install Typst, compile against the example, fix | M1 |
+| B1 | Is Typst PDF output byte-identical across platforms? Across runs on one machine it is (tested 2026-12-09, macOS arm64) | Approval binds to file hashes | Render in CI on the Lambda architecture and compare with a local render | M3 |
+| B2 | ~~`templates/resume.typ` has never been compiled~~ Resolved 2026-12-09: it compiles and is covered by tests | | | |
 | B3 | Does the Guardrails grounding *source* count toward billed text units? | Grounding cost ranges $0.30–4.30 a month | Read `usage` on one real call | M3 |
 | B4 | Grounding threshold | 0.7 is a starting guess | Calibrate on fixtures: true rephrases vs fabricated ones | M3 |
 | B5 | Exact Bedrock inference-profile IDs for the 5.5 models | Needed in code | Bedrock console | M3 |

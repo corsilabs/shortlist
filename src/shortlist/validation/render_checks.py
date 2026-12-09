@@ -48,7 +48,7 @@ def _field_mismatches(
 
 
 def _role_identity(actual: RenderInput, expected: RenderInput) -> Iterator[Issue]:
-    """Check 2: employer, title, location and dates match exactly."""
+    """Check 2: employer, every title held there, location and dates match exactly."""
     if len(actual.roles) != len(expected.roles):
         yield Issue(
             "role-count", "roles", f"{len(actual.roles)} roles, expected {len(expected.roles)}"
@@ -59,7 +59,7 @@ def _role_identity(actual: RenderInput, expected: RenderInput) -> Iterator[Issue
             f"roles/{position}",
             got,
             want,
-            ("employer", "title", "location", "dates"),
+            ("employer", "location", "positions"),
         )
     if len(actual.projects) != len(expected.projects):
         yield Issue(
@@ -80,7 +80,7 @@ def _role_identity(actual: RenderInput, expected: RenderInput) -> Iterator[Issue
 
 
 def _contact_and_credentials(actual: RenderInput, expected: RenderInput) -> Iterator[Issue]:
-    """Check 6: contact details, education and certifications match exactly."""
+    """Check 6: contact details, education, certifications and interests match exactly."""
     yield from _field_mismatches(
         "contact-mismatch",
         "basics",
@@ -94,3 +94,5 @@ def _contact_and_credentials(actual: RenderInput, expected: RenderInput) -> Iter
         yield Issue(
             "certification-mismatch", "certifications", "certifications differ from the fact sheet"
         )
+    if actual.interests != expected.interests:
+        yield Issue("interests-mismatch", "interests", "interests differ from the fact sheet")

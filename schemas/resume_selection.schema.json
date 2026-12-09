@@ -32,12 +32,15 @@
         "required": ["role_id", "bullets"],
         "additionalProperties": false,
         "properties": {
-          "role_id": { "$ref": "#/$defs/slug" },
+          "role_id": {
+            "$ref": "#/$defs/slug",
+            "description": "Any role at the employer. Roles at one employer print as a single block that lists every title with its own dates, so use one entry per employer."
+          },
           "bullets": {
             "type": "array",
             "minItems": 1,
             "maxItems": 7,
-            "description": "In display order",
+            "description": "In display order. May cite facts from any role at the same employer.",
             "items": { "$ref": "#/$defs/bullet" }
           }
         }
@@ -71,6 +74,12 @@
     },
     "education_ids": { "type": "array", "items": { "$ref": "#/$defs/slug" } },
     "certification_ids": { "type": "array", "items": { "$ref": "#/$defs/slug" } },
+    "interest_ids": {
+      "type": "array",
+      "description": "Interests to print, in order. Code copies the wording from the fact sheet.",
+      "maxItems": 6,
+      "items": { "$ref": "#/$defs/slug" }
+    },
     "gaps": {
       "type": "array",
       "description": "Posting requirements the owner does not meet. Shown to the reviewer, never added to the resume.",

@@ -14,7 +14,7 @@ def test_valid_fact_sheet_exits_zero_with_counts(
 
     out = capsys.readouterr().out
     assert exit_code == 0
-    assert "2 roles, 1 projects, 6 facts, 9 skills" in out
+    assert "3 roles, 1 projects, 6 facts, 9 skills" in out
     assert "Jordan Avery" not in out
 
 

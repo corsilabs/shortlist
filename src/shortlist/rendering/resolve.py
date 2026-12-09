@@ -10,12 +10,14 @@ have already constrained.
 from collections.abc import Sequence
 
 from shortlist.fact_sheet import FactSheetIndex
+from shortlist.fact_sheet.index import PRESENT, recency
 from shortlist.fact_sheet.models import Role
 from shortlist.rendering.render_input import (
     RenderBasics,
     RenderCertification,
     RenderEducation,
     RenderInput,
+    RenderPosition,
     RenderProject,
     RenderRole,
     RenderSkillGroup,
@@ -24,7 +26,6 @@ from shortlist.selection import Bullet, Selection
 
 # Fixed English abbreviations: output must not depend on the machine's locale.
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-_PRESENT = "present"
 
 
 def format_month(year_month: str) -> str:
@@ -39,7 +40,7 @@ def format_span(start: str | None, end: str | None) -> str | None:
         return None
     if end is None:
         return format_month(start)
-    return f"{format_month(start)} - {'Present' if end == _PRESENT else format_month(end)}"
+    return f"{format_month(start)} - {'Present' if end == PRESENT else format_month(end)}"
 
 
 def resolve(selection: Selection, index: FactSheetIndex) -> RenderInput:
@@ -51,9 +52,13 @@ def resolve(selection: Selection, index: FactSheetIndex) -> RenderInput:
     sheet = index.sheet
     headline = index.headlines[selection.headline_id].text if selection.headline_id else None
 
-    selected_roles = sorted(
-        ((index.roles[chosen.role_id], chosen.bullets) for chosen in selection.roles),
-        key=lambda pair: _recency(pair[0]),
+    # One block per employer, newest first, whatever order the model listed them in.
+    selected_employers = sorted(
+        (
+            (index.employer_roles[index.roles[chosen.role_id].employer], chosen.bullets)
+            for chosen in selection.roles
+        ),
+        key=lambda pair: recency(pair[0][0]),
         reverse=True,
     )
 
@@ -68,14 +73,8 @@ def resolve(selection: Selection, index: FactSheetIndex) -> RenderInput:
         ),
         summary=tuple(sentence.text for sentence in selection.summary),
         roles=tuple(
-            RenderRole(
-                title=role.title,
-                employer=role.employer,
-                location=role.location,
-                dates=format_span(role.start, role.end),
-                bullets=_bullet_texts(bullets, index),
-            )
-            for role, bullets in selected_roles
+            _employer_block(roles, _bullet_texts(bullets, index))
+            for roles, bullets in selected_employers
         ),
         projects=tuple(
             RenderProject(
@@ -104,13 +103,33 @@ def resolve(selection: Selection, index: FactSheetIndex) -> RenderInput:
             )
             for cert_id in selection.certification_ids
         ),
+        interests=tuple(
+            index.interests[interest_id].text for interest_id in selection.interest_ids
+        ),
     )
 
 
-def _recency(role: Role) -> tuple[str, str]:
-    """Sort key: current roles first, then by end date, then by start date."""
-    end = role.end or role.start
-    return ("9999-12" if end == _PRESENT else end, role.start)
+def _employer_block(roles: Sequence[Role], bullets: tuple[str, ...]) -> RenderRole:
+    """Every title held at one employer, each with its own dates, over one bullet list.
+
+    All of the employer's roles are listed, not only those a bullet came from:
+    leaving one out would make the others appear to cover its years.
+    """
+    locations = {role.location for role in roles}
+    shared_location = locations.pop() if len(locations) == 1 else None
+    return RenderRole(
+        employer=roles[0].employer,
+        location=shared_location,
+        positions=tuple(
+            RenderPosition(
+                title=role.title,
+                dates=format_span(role.start, role.end),
+                location=None if shared_location else role.location,
+            )
+            for role in roles
+        ),
+        bullets=bullets,
+    )
 
 
 def _optional_month(year_month: str | None) -> str | None:

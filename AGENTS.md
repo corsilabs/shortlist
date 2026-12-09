@@ -27,7 +27,7 @@ These are settled. Do not redesign around them, and do not propose features that
 - A denied draft: "Regenerate once." A second denial closes the item.
 - Submission: manual. "we dont even need to make a chrome extension for now I can manually submit answers and resume, the big item is a tailored resume to the job with the tracking board."
 - Account: Google Workspace (not consumer Gmail).
-- Defaults accepted on 2026-12-09: auto-skip below fit 60/100; unapproved cards expire at the posting's close date or after 14 days; resumes at most 2 pages; DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
+- Defaults accepted on 2026-12-09: auto-skip below fit 60/100; unapproved cards expire at the posting's close date or after 14 days; resumes at most 1 page (the owner changed this from 2 later the same day); DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
 
 Everything else in `docs/decisions.md` was proposed by the design work and not objected to. Treat those as the current plan, open to challenge with evidence.
 

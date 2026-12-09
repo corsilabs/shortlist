@@ -43,3 +43,7 @@ class FactSheetError(DocumentError):
     """The fact sheet could not be loaded."""
 
     document = "fact sheet"
+
+
+class RenderError(Exception):
+    """A renderer could not produce a file from valid render input."""

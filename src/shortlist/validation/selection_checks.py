@@ -65,7 +65,7 @@ def _located_bullets(selection: Selection) -> Iterator[tuple[str, Bullet]]:
 
 
 def _references(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:
-    """Check 1: every ID exists, sits under the right owner, and is used once."""
+    """Check 1: every ID exists, sits under the right employer or project, and is used once."""
     if selection.fact_sheet_version != index.sheet.version:
         yield Issue(
             "version-mismatch",
@@ -101,13 +101,27 @@ def _references(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:
             seen_facts.add(bullet.fact_id)
             if bullet.fact_id not in index.facts:
                 yield Issue("unknown-fact", bullet_path, f"no fact {bullet.fact_id!r}")
-            elif known and index.fact_owner[bullet.fact_id] != owner_id:
+            elif known and not _fact_belongs(bullet.fact_id, kind, owner_id, index):
                 yield Issue(
                     "fact-not-under-owner",
                     bullet_path,
                     f"fact {bullet.fact_id!r} belongs to "
                     f"{index.fact_owner[bullet.fact_id]!r}, not {owner_id!r}",
                 )
+
+    seen_employers: dict[str, int] = {}
+    for position, chosen in enumerate(selection.roles):
+        role = index.roles.get(chosen.role_id)
+        if role is None:
+            continue
+        first = seen_employers.setdefault(role.employer, position)
+        if first != position and selection.roles[first].role_id != chosen.role_id:
+            yield Issue(
+                "duplicate-selection",
+                f"roles/{position}/role_id",
+                f"same employer as roles/{first}; an employer prints as one block, "
+                "so list its bullets in one entry",
+            )
 
     for position, entry_id in enumerate(selection.education_ids):
         if entry_id not in index.education:
@@ -117,6 +131,31 @@ def _references(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:
             yield Issue(
                 "unknown-certification", f"certification_ids/{position}", f"no entry {cert_id!r}"
             )
+    seen_interests: set[str] = set()
+    for position, interest_id in enumerate(selection.interest_ids):
+        if interest_id not in index.interests:
+            yield Issue(
+                "unknown-interest", f"interest_ids/{position}", f"no interest {interest_id!r}"
+            )
+        if interest_id in seen_interests:
+            yield Issue(
+                "duplicate-selection", f"interest_ids/{position}", f"interest {interest_id!r} twice"
+            )
+        seen_interests.add(interest_id)
+
+
+def _fact_belongs(fact_id: str, kind: str, owner_id: str, index: FactSheetIndex) -> bool:
+    """A project owns its own facts. A role entry may use any fact from the same employer.
+
+    An employer prints as one block listing every title with its real dates,
+    so a bullet from an earlier title there is not misdated (decision D26).
+    """
+    fact_owner = index.fact_owner[fact_id]
+    if fact_owner == owner_id:
+        return True
+    if kind != "role" or fact_owner not in index.roles:
+        return False
+    return index.roles[fact_owner].employer == index.roles[owner_id].employer
 
 
 def _rephrases(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:

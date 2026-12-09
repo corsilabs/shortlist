@@ -27,7 +27,7 @@ def test_example_loads_with_typed_access(example_path: Path) -> None:
 
     assert isinstance(sheet, FactSheet)
     assert sheet.basics.name == "Jordan Avery"
-    assert [role.id for role in sheet.roles] == ["northwind-sa", "tessel-swe"]
+    assert [role.id for role in sheet.roles] == ["northwind-sa", "northwind-se", "tessel-swe"]
     assert sheet.roles[0].end == "present"
     assert sheet.roles[0].facts[0].metrics == ("6-week", "31%")
 
@@ -111,6 +111,11 @@ def test_non_mapping_document_is_rejected() -> None:
 
 
 # --- rules the schema cannot express ---------------------------------------
+
+
+def test_duplicate_interest_id_is_rejected(example_raw: dict[str, Any]) -> None:
+    example_raw["interests"][1]["id"] = example_raw["interests"][0]["id"]
+    assert issue_codes(example_raw) == [("duplicate-id", "interests/1/id")]
 
 
 def test_duplicate_fact_id_across_roles_is_rejected(example_raw: dict[str, Any]) -> None:

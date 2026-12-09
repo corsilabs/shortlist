@@ -2,20 +2,23 @@
 
     shortlist check-fact-sheet data/private/fact_sheet.yaml
     shortlist check-selection selection.json --fact-sheet data/private/fact_sheet.yaml
+    shortlist render selection.json --fact-sheet data/private/fact_sheet.yaml --out out/
 
 Output is limited to counts and issue locations. Fact text and contact details
 are never printed, so the output is safe to paste into a chat or a log.
 """
 
 import argparse
+import hashlib
 import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from shortlist.errors import FactSheetError
-from shortlist.fact_sheet import load_fact_sheet
-from shortlist.validation import Status, validate_selection
+from shortlist.errors import FactSheetError, RenderError
+from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
+from shortlist.rendering import render_docx, render_pdf, resolve
+from shortlist.validation import SelectionReport, Status, validate_selection
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -28,10 +31,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     select.add_argument("path", type=Path)
     select.add_argument("--fact-sheet", type=Path, required=True)
+    render = commands.add_parser(
+        "render", help="check a resume selection, then write resume.docx and resume.pdf"
+    )
+    render.add_argument("path", type=Path)
+    render.add_argument("--fact-sheet", type=Path, required=True)
+    render.add_argument("--out", type=Path, required=True, help="directory to write into")
     args = parser.parse_args(argv)
 
     if args.command == "check-selection":
         return _check_selection(args.path, args.fact_sheet)
+    if args.command == "render":
+        return _render(args.path, args.fact_sheet, args.out)
     return _check_fact_sheet(args.path)
 
 
@@ -53,26 +64,62 @@ def _check_fact_sheet(path: Path) -> int:
 
 
 def _check_selection(path: Path, fact_sheet_path: Path) -> int:
+    checked = _run_selection_checks(path, fact_sheet_path)
+    if checked is None:
+        return 1
+    _, report = checked
+    _print_report(report)
+    return 0 if report.passed else 1
+
+
+def _render(path: Path, fact_sheet_path: Path, out_dir: Path) -> int:
+    checked = _run_selection_checks(path, fact_sheet_path)
+    if checked is None:
+        return 1
+    sheet, report = checked
+    if report.selection is None or not report.passed:
+        _print_report(report)
+        print("FAIL  not rendered: the selection must pass its checks first", file=sys.stderr)
+        return 1
+
+    resume = resolve(report.selection, FactSheetIndex.build(sheet))
+    try:
+        files = {"resume.docx": render_docx(resume), "resume.pdf": render_pdf(resume)}
+    except RenderError as error:
+        print(f"FAIL  {error}", file=sys.stderr)
+        return 1
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, content in files.items():
+        (out_dir / name).write_bytes(content)
+        digest = hashlib.sha256(content).hexdigest()
+        print(f"ok    {out_dir / name}: {len(content)} bytes, sha256 {digest}")
+    return 0
+
+
+def _run_selection_checks(
+    path: Path, fact_sheet_path: Path
+) -> tuple[FactSheet, SelectionReport] | None:
+    """Load both files and run the selection checks, or report why that was not possible."""
     try:
         sheet = load_fact_sheet(fact_sheet_path)
     except FactSheetError as error:
         print(f"FAIL  {fact_sheet_path}: {len(error.issues)} issue(s)", file=sys.stderr)
-        return 1
+        return None
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         print(f"FAIL  {path}: cannot read as JSON ({type(error).__name__})", file=sys.stderr)
-        return 1
+        return None
+    return sheet, validate_selection(raw, sheet)
 
-    report = validate_selection(raw, sheet)
+
+def _print_report(report: SelectionReport) -> None:
+    labels = {Status.PASSED: "ok   ", Status.FAILED: "FAIL ", Status.SKIPPED: "skip "}
     for check in report.results:
-        label = {Status.PASSED: "ok   ", Status.FAILED: "FAIL ", Status.SKIPPED: "skip "}[
-            check.status
-        ]
-        print(f"{label} check {check.check}: {check.name}")
+        print(f"{labels[check.status]} check {check.check}: {check.name}")
         for issue in check.issues:
             print(f"        {issue}")
-    return 0 if report.passed else 1
 
 
 if __name__ == "__main__":

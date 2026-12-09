@@ -2,7 +2,7 @@
 
 The field set mirrors ``schemas/resume_selection.schema.json``. A selection
 holds IDs, an order, optional rephrases and a cited summary. It has no field
-for an employer, title, date, credential or contact detail, so a model cannot
+for an employer, title, date, credential, interest or contact detail, so a model cannot
 write one; code copies those from the fact sheet by ID.
 """
 
@@ -43,4 +43,5 @@ class Selection(FrozenModel):
     projects: tuple[ProjectSelection, ...] = ()
     education_ids: tuple[Slug, ...] = ()
     certification_ids: tuple[Slug, ...] = ()
+    interest_ids: tuple[Slug, ...] = ()
     gaps: tuple[str, ...] = ()

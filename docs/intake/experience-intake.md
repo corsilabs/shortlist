@@ -52,6 +52,10 @@ For each skill: the name you would use, other names employers use for it, how we
 
 Institution, exact credential, completion month and year. Certification name, issuer, issue and expiry dates.
 
+## 5a. Interests (optional)
+
+A few hobbies or interests you would enjoy being asked about in an interview. They print as one line at the end of the resume.
+
 ## 6. Things to leave out or handle carefully
 
 - Employers, clients or numbers under NDA:

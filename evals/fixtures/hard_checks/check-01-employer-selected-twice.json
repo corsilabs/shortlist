@@ -1,0 +1,29 @@
+{
+  "description": "Two entries name roles at the same employer. An employer prints as one block, so its bullets must be listed once.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets": [
+      {
+        "fact_id": "northwind-rag-pilot"
+      },
+      {
+        "fact_id": "northwind-onboarding"
+      }
+    ],
+    "roles/1": {
+      "role_id": "northwind-se",
+      "bullets": [
+        {
+          "fact_id": "northwind-workshops"
+        }
+      ]
+    }
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "duplicate-selection"
+    ]
+  }
+}

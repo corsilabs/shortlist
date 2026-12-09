@@ -125,6 +125,9 @@ def _duplicate_ids(sheet: FactSheet) -> Iterator[Issue]:
         ((f"certifications/{i}/id", c.id) for i, c in enumerate(sheet.certifications)),
     )
     yield from _repeats(
+        "interest", ((f"interests/{i}/id", x.id) for i, x in enumerate(sheet.interests))
+    )
+    yield from _repeats(
         "headline",
         ((f"basics/headlines/{i}/id", h.id) for i, h in enumerate(sheet.basics.headlines)),
     )

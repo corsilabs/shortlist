@@ -142,7 +142,7 @@ A versioned YAML or JSON file in S3, and the single source of truth. It holds:
 - roles: employer, title, location and dates
 - bullets, each with a stable `fact_id`, its skill IDs and its numbers
 - skills, each with aliases and a first-used date
-- education, certifications and contact details
+- education, certifications, interests and contact details
 
 It follows the JSON Resume shape, with IDs added.
 
@@ -164,14 +164,14 @@ Single column with standard section headings. Contact details sit in the body at
 
 A failed check blocks the draft and triggers one repair.
 
-1. The JSON passes its schema, and every fact ID exists under the right role.
-2. Employer, title, location and dates match the fact sheet exactly.
+1. The JSON passes its schema, and every fact ID exists under the right employer or project. Each employer appears once.
+2. Employer, location, and every title held there with its dates match the fact sheet exactly. No title is left out.
 3. Rephrased bullets keep every number exactly and add no technology beyond that fact's skills and aliases.
 4. Skills come only from the fact sheet or its aliases.
 5. Every summary sentence cites a fact and passes check 3.
-6. Education, certifications and contact details match exactly.
+6. Education, certifications, interests and contact details match exactly.
 7. Titles and dates match every previously approved version.
-8. Page count is at most 2 (configurable).
+8. Page count is at most 1 (configurable).
 9. Text extracted from the PDF and the DOCX matches the expected text at ≥ 0.98 similarity. There are no `U+FFFD` or `(cid:` artifacts, and the name and email appear in the first 300 characters.
 10. Layout lint: no tables, text boxes, images or header/footer content; fonts are embedded; the PDF is tagged.
 11. No hidden text: no tiny or light-colored text, no zero-width characters, and no keyword lists in the metadata.
@@ -268,6 +268,8 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D22 | Resume = structured selection over the fact sheet; facts copied by the renderer, never generated | **New** |
 | D23 | Deterministic DOCX + PDF rendering (python-docx + Typst), hash-stable | **New** |
 | D24 | Validation failures get one automatic repair; if it still fails, the card goes to Needs you with Approve disabled | **New** (resolves v2 open question 3) |
+| D25 | Resumes are at most one page (owner, 2026-12-09; first accepted as two) | **New** |
+| D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
 
 ## 10. Cost estimate (us-east-1, verified prices, 2026-12-09)
 
@@ -322,6 +324,6 @@ Accepted as proposed on 2026-12-09.
 1. **Fit threshold:** auto-skip below 60/100. Skipped jobs stay visible under a "Skipped" filter so you can rescue one and retune the threshold.
 2. **Expiry:** an unapproved card expires at the posting's close date, or after 14 days if the posting has none. A Ready to submit card has no expiry; it closes when the posting disappears from the board.
 3. **Calendar:** confirmed times are added automatically (D16); proposed times go to Needs you.
-4. **Page limit:** at most 2 pages.
+4. **Page limit:** at most 1 page. Accepted as 2 pages; the owner changed it to 1 later on 2026-12-09.
 5. **Default file:** DOCX unless the ATS is Greenhouse, Lever or Ashby, where PDF is the default.
 6. **Discovery queries:** you write the 5–8 saved Google Jobs queries. Should the agent suggest new boards from companies similar to the ones you approve?

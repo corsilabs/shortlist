@@ -122,6 +122,19 @@
         }
       }
     },
+    "interests": {
+      "type": "array",
+      "description": "Hobbies and interests, printed as one line to show some personality. Optional.",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 60 }
+        }
+      }
+    },
     "voice_samples": {
       "type": "array",
       "description": "Short passages the owner wrote, used to match tone in cover letters",

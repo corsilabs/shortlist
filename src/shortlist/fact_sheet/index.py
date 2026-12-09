@@ -13,10 +13,19 @@ from shortlist.fact_sheet.models import (
     Fact,
     FactSheet,
     Headline,
+    Interest,
     Project,
     Role,
     Skill,
 )
+
+PRESENT = "present"
+
+
+def recency(role: Role) -> tuple[str, str]:
+    """Sort key: current roles first, then by end date, then by start date."""
+    end = role.end or role.start
+    return ("9999-12" if end == PRESENT else end, role.start)
 
 
 @dataclass(frozen=True)
@@ -27,10 +36,17 @@ class FactSheetIndex:
     skills: Mapping[str, Skill]
     education: Mapping[str, Education]
     certifications: Mapping[str, Certification]
+    interests: Mapping[str, Interest]
     headlines: Mapping[str, Headline]
     facts: Mapping[str, Fact]
     fact_owner: Mapping[str, str]
     """Fact ID to the ID of the role or project it sits under."""
+    employer_roles: Mapping[str, tuple[Role, ...]]
+    """Employer name to every role held there, newest first.
+
+    Roles whose ``employer`` is spelled identically print as one block that
+    lists every title with its own dates and shares one bullet list.
+    """
 
     @classmethod
     def build(cls, sheet: FactSheet) -> "FactSheetIndex":
@@ -39,6 +55,9 @@ class FactSheetIndex:
         for owner_id, fact in sheet.iter_facts():
             facts[fact.id] = fact
             fact_owner[fact.id] = owner_id
+        by_employer: dict[str, list[Role]] = {}
+        for role in sheet.roles:
+            by_employer.setdefault(role.employer, []).append(role)
         return cls(
             sheet=sheet,
             roles={role.id: role for role in sheet.roles},
@@ -46,7 +65,12 @@ class FactSheetIndex:
             skills={skill.id: skill for skill in sheet.skills},
             education={entry.id: entry for entry in sheet.education},
             certifications={cert.id: cert for cert in sheet.certifications},
+            interests={interest.id: interest for interest in sheet.interests},
             headlines={headline.id: headline for headline in sheet.basics.headlines},
             facts=facts,
             fact_owner=fact_owner,
+            employer_roles={
+                employer: tuple(sorted(roles, key=recency, reverse=True))
+                for employer, roles in by_employer.items()
+            },
         )

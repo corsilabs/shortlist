@@ -98,6 +98,11 @@ class Certification(_Model):
     expires: YearMonth | None = None
 
 
+class Interest(_Model):
+    id: Slug
+    text: str
+
+
 class FactSheet(_Model):
     version: str
     basics: Basics
@@ -106,6 +111,7 @@ class FactSheet(_Model):
     education: tuple[Education, ...]
     projects: tuple[Project, ...] = ()
     certifications: tuple[Certification, ...] = ()
+    interests: tuple[Interest, ...] = ()
     voice_samples: tuple[str, ...] = ()
 
     def iter_facts(self) -> Iterator[tuple[str, Fact]]:

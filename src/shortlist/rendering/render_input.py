@@ -17,12 +17,23 @@ class RenderBasics(FrozenModel):
     links: tuple[Link, ...] = ()
 
 
-class RenderRole(FrozenModel):
+class RenderPosition(FrozenModel):
+    """One title held at an employer, with its own dates."""
+
     title: str
+    dates: str | None = None
+    location: str | None = None
+    """Set only when the employer's positions were in different places."""
+
+
+class RenderRole(FrozenModel):
+    """One employer: every title held there, newest first, and one shared bullet list."""
+
     employer: str
+    positions: tuple[RenderPosition, ...]
     bullets: tuple[str, ...]
     location: str | None = None
-    dates: str | None = None
+    """Set when every position was in the same place."""
 
 
 class RenderProject(FrozenModel):
@@ -56,3 +67,4 @@ class RenderInput(FrozenModel):
     projects: tuple[RenderProject, ...] = ()
     education: tuple[RenderEducation, ...] = ()
     certifications: tuple[RenderCertification, ...] = ()
+    interests: tuple[str, ...] = ()

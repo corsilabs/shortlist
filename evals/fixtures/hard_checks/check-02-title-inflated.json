@@ -2,7 +2,7 @@
   "description": "The printed title differs from the fact sheet.",
   "target": "render_input",
   "set": {
-    "roles/0/title": "Principal Solutions Engineer"
+    "roles/0/positions/0/title": "Principal Solutions Engineer"
   },
   "delete": [],
   "expect": {

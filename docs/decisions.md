@@ -85,6 +85,22 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 
 **Consequences.** A validation repair and a review revision are separate counters, at most one each. Grounding must be called per section because the API limits the checked text to 5,000 characters.
 
+### D25. Resumes are at most one page — Owner
+
+**Why.** The owner has about three years of full-time experience, and one page is the convention at that stage. It also fits the product: tailoring means choosing the few facts that matter for a posting, not listing all of them. The limit was first accepted as 2 pages and changed to 1 on 2026-12-09.
+
+**Consequences.** Hard check 8 fails any draft over one page. The limit stays configurable (`resume.max_pages` in the profile). The drafting prompt must budget for one page, since a draft that is too long costs the single automatic repair.
+
+### D26. Roles at one employer print as one block — Owner
+
+**Why.** The owner wants a bullet from an earlier title at an employer to be usable when it fits a posting better than recent work. Printing it under a later title would date it wrongly. Listing the employer once, with every title and its real dates above one shared bullet list, is the standard way to show promotions: any bullet from the tenure can lead, and nothing is misdated. It also saves lines, which matters at one page (D25).
+
+**How.** Roles whose `employer` is spelled identically in the fact sheet form one block. A selection has one entry per employer and may cite facts from any role there. The block always lists every role at that employer, newest first, even when no bullet comes from one of them, because leaving a title out would make the others appear to cover its years.
+
+**Rejected.** Printing an earlier bullet under the current title and its dates. It claims the work was done in a role and period where it was not.
+
+**Consequences.** A reader cannot tell which title a given bullet belongs to. Hard check 1 rejects a fact from a different employer and an employer selected twice; hard check 2 rejects a missing or altered title or date. Two employers that should not merge must be spelled differently, and one employer must be spelled the same way on every role.
+
 ### D23. Deterministic DOCX and PDF from one JSON — Proposed, partly verified
 
 **Why.** Different ATS parsers favour different formats, so both are produced from the same content. python-docx builds the DOCX from a fixed template; rewriting the zip with fixed timestamps makes it byte-identical across runs (tested). Typst builds a tagged PDF with a fixed creation date, ligatures off and an embedded font. Both fit one Lambda zip of about 40 MB.
@@ -94,7 +110,15 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 - *Headless Chromium* (HTML→PDF): 5–12 s cold starts.
 - *LaTeX*: heavy toolchain; RenderCV moved from LaTeX to Typst.
 
-**Not yet verified.** That Typst output is byte-identical across platforms. CI must render twice and compare hashes.
+**As built (2026-12-09).**
+- Both renderers walk one shared list of layout blocks (`src/shortlist/rendering/layout.py`), so the two files cannot carry different text. The Typst template only styles blocks; it receives canonical JSON through `sys.inputs` and inserts every string as text, never as markup.
+- Typst comes from the `typst` PyPI package, pinned to an exact version, because the PDF bytes (and so the approved hash) depend on the compiler version. Upgrading it changes hashes and is a deliberate act.
+- The PDF uses Libertinus Serif, which ships inside the compiler, with system fonts ignored. No font file is bundled. The DOCX names Arial, since a DOCX does not embed its font. The two files therefore differ in typeface; bundling one open font for both is an open option.
+- The preview thumbnail in python-docx's base template is removed, so the DOCX holds no image.
+
+**Verified.** Both files are byte-identical across runs on macOS arm64 (tested).
+
+**Not yet verified.** That Typst output is byte-identical across platforms. CI must render on the Lambda architecture and compare hashes.
 
 **Consequences.** The two files will not look pixel-identical. Both are checked against the same expected text.
 

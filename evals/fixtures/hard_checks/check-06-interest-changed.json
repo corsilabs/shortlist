@@ -1,0 +1,14 @@
+{
+  "description": "An interest is printed with wording the fact sheet does not have.",
+  "target": "render_input",
+  "set": {
+    "interests/0": "Ultramarathon running"
+  },
+  "delete": [],
+  "expect": {
+    "check": 6,
+    "codes": [
+      "interests-mismatch"
+    ]
+  }
+}
