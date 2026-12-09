@@ -192,6 +192,7 @@ A failed check blocks the draft and triggers one repair.
 10. Layout lint: no tables, text boxes, images or header/footer content; fonts are embedded; the PDF is tagged.
 11. No hidden text: no tiny or light-colored text, no text in an invisible mode, no zero-width characters, and no keyword lists in the metadata.
 12. Rendering twice produces identical hashes.
+13. Every fact, skill and interest the owner marked `must_include` is on the resume (D30).
 
 After the hard checks, a **grounding layer** runs Guardrails contextual grounding (Standard tier, threshold around 0.7, calibrated by evals) on each rephrased bullet and on the cover letter, section by section.
 
@@ -287,6 +288,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D25 | Resumes are at most one page (owner, 2026-12-09; first accepted as two) | **New** |
 | D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
 | D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
+| D30 | The owner can mark a fact, skill or interest `must_include`; hard check 13 enforces it | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

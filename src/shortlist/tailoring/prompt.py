@@ -18,6 +18,7 @@ from typing import Any
 from shortlist.fact_sheet import FactSheet
 from shortlist.fact_sheet.models import Fact
 from shortlist.schemas import SCHEMA_DIR
+from shortlist.tailoring.budget import BULLET_LINE_CHARACTERS, LINE_CHARACTERS, PAGE_LINES
 from shortlist.validation import CheckResult, Status
 
 INSTRUCTIONS = """\
@@ -65,7 +66,8 @@ names and aliases of the fact's own `skills`;
 
 ## Choosing
 
-Read the posting for what the role needs, then pick the facts that show it. Prefer facts \
+Read the posting for what the role needs, then pick the facts that show it. Every fact, skill \
+and interest marked `must_include` goes on the resume, whatever the posting says. Prefer facts \
 marked `core`. Recent work usually matters more, but an older fact that fits the posting \
 better may lead its employer's list. Do not repeat a fact. Do not pad: a shorter resume of \
 relevant facts is better than a full page of weak ones. Do not add a skill because the \
@@ -161,22 +163,32 @@ def repair_message(
 
 
 def _page_budget(max_pages: int) -> str:
-    """Tell the model how much room there is, in the units it can count.
+    """Tell the model how much room there is, in units it can count.
 
-    The figures describe ``templates/resume.typ`` (US Letter, 10 pt, 0.5 in
-    margins) and were measured on rendered files. They are a guide for the
-    model; hard check 8 counts the real pages.
+    The numbers come from ``shortlist.tailoring.budget``, which holds how they
+    were measured. The target stops two lines short of the limit because the
+    model's count is approximate.
     """
     pages = "one page" if max_pages == 1 else f"{max_pages} pages"
+    limit = PAGE_LINES * max_pages
     return (
-        f"The resume must fit on {pages}, and a draft that runs over is rejected. A page holds "
-        "about 55 lines of about 105 characters. Fixed parts use much of that before any "
-        "bullet: the name and contact lines take 3 lines, each section heading about 2, each "
-        "employer or project about 2, each title 1, and each degree or certification 1. "
-        "A bullet takes one line per 105 characters. Count the lines before you "
-        "choose. When space is short, drop whole optional sections (projects, certifications, "
-        "interests) and choose fewer, shorter bullets. Keep every employer: leaving one out "
-        "creates a gap in the work history."
+        f"The resume must fit on {pages}, which is {limit} lines. A draft that runs over is "
+        f"rejected, and one that leaves lines unused wastes space the person could have used. "
+        f"Aim for {limit - 6} to {limit - 2} lines, counted like this:\n"
+        "- name, headline and contact details: 4 lines\n"
+        "- each section heading (Summary, Experience, Skills, Education, Certifications, "
+        "Projects, Interests): 2 lines\n"
+        "- each employer or project name: 1.5 lines\n"
+        "- each title, degree and certification: 1 line\n"
+        f"- the summary: 1 line per {LINE_CHARACTERS} characters\n"
+        f"- each bullet: 1 line per {BULLET_LINE_CHARACTERS} characters, rounded up\n"
+        f"- skills: one line per category used, 2 if its names pass {LINE_CHARACTERS} "
+        "characters\n"
+        "- interests: 1 line\n"
+        "Count before you answer. If you are under the target, add the next most relevant "
+        "bullets, then certifications, a project and interests. If you are over, remove the "
+        "weakest bullets first. Keep every employer: leaving one out creates a gap in the "
+        "work history."
     )
 
 

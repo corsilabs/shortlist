@@ -19,6 +19,7 @@ CHECK_NAMES = {
     10: "layout is parser-safe",
     11: "no hidden text",
     12: "rendering is repeatable",
+    13: "must-include entries are present",
 }
 
 

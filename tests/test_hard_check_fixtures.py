@@ -270,6 +270,7 @@ def test_example_selection_passes_checks_1_3_4_5(sheet: FactSheet) -> None:
         (3, Status.PASSED),
         (4, Status.PASSED),
         (5, Status.PASSED),
+        (13, Status.PASSED),
     ]
     assert report.passed
 
@@ -331,4 +332,5 @@ def test_schema_failure_skips_the_checks_that_need_a_parsed_selection(sheet: Fac
         (3, Status.SKIPPED),
         (4, Status.SKIPPED),
         (5, Status.SKIPPED),
+        (13, Status.SKIPPED),
     ]

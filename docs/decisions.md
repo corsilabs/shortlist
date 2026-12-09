@@ -134,6 +134,14 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
 
+### D30. `must_include` marks, enforced by hard check 13 — Owner, 2026-12-09
+
+**Why.** The owner wants some entries on every resume whatever the posting says. In the first live draft from the real fact sheet the model dropped one despite being told to keep it. A prompt instruction is not a control (rule 5), so code enforces it.
+
+**How.** A fact, a skill or an interest may carry `must_include: true` in the fact sheet. Check 13 fails a draft that leaves a marked skill out of `skills`, a marked interest out of `interest_ids` or a marked fact out of the bullets; citing a fact in the summary does not count. The model sees the mark, and a failure goes to the one repair like any other.
+
+**Consequences.** Each mark takes page space from every resume, so use few. A marked fact also forces its employer or project onto the page.
+
 ### D29. M1 calls the Claude API directly, behind an interface — Proposed
 
 **Why.** The local pipeline needs a model before any AWS resource exists. Calling the Claude API needs only a Console sign-in, and the owner's subscription includes API credits. Bedrock bills through AWS (those credits do not apply) and means creating cloud resources a milestone early. The deployed system still uses Bedrock through AgentCore (D2); nothing about that changes.

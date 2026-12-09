@@ -39,7 +39,7 @@ def test_valid_selection_exits_zero(example_path: Path, capsys: pytest.CaptureFi
 
     out = capsys.readouterr().out
     assert exit_code == 0
-    assert out.count("ok ") == 4
+    assert out.count("ok ") == 5
 
 
 def test_invalid_selection_exits_one_and_names_the_check(

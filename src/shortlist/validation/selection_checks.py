@@ -15,7 +15,7 @@ from shortlist.validation.results import CheckResult, Status, result, skipped
 from shortlist.validation.wording import check_wording
 
 SCHEMA_NAME = "resume_selection"
-_DEPEND_ON_PARSING = (3, 4, 5)
+_DEPEND_ON_PARSING = (3, 4, 5, 13)
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class SelectionReport:
 
 
 def validate_selection(raw: object, sheet: FactSheet) -> SelectionReport:
-    """Run hard checks 1, 3, 4 and 5 on a model's raw output."""
+    """Run hard checks 1, 3, 4, 5 and 13 on a model's raw output."""
     issues = schema_issues(SCHEMA_NAME, raw)
     if issues:
         return _unparsed(issues)
@@ -48,6 +48,7 @@ def validate_selection(raw: object, sheet: FactSheet) -> SelectionReport:
             result(3, _rephrases(selection, index)),
             result(4, _skills(selection, index)),
             result(5, _summary(selection, index)),
+            result(13, _must_include(selection, index)),
         ),
     )
 
@@ -193,6 +194,30 @@ def _skills(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:
                 "bad-display-as",
                 f"{path}/display_as",
                 f"{chosen.display_as!r} is not the name or an alias of {skill.id!r}",
+            )
+
+
+def _must_include(selection: Selection, index: FactSheetIndex) -> Iterator[Issue]:
+    """Check 13: everything the owner marked ``must_include`` is printed.
+
+    A fact counts only as a bullet. Citing it in the summary does not print it.
+    """
+    bullets = {bullet.fact_id for _, bullet in _located_bullets(selection)}
+    for _, fact in index.sheet.iter_facts():
+        if fact.must_include and fact.id not in bullets:
+            yield Issue("must-include-missing", "roles", f"fact {fact.id!r} is marked must_include")
+    chosen = {skill.skill_id for skill in selection.skills}
+    for skill in index.sheet.skills:
+        if skill.must_include and skill.id not in chosen:
+            yield Issue(
+                "must-include-missing", "skills", f"skill {skill.id!r} is marked must_include"
+            )
+    for interest in index.sheet.interests:
+        if interest.must_include and interest.id not in selection.interest_ids:
+            yield Issue(
+                "must-include-missing",
+                "interest_ids",
+                f"interest {interest.id!r} is marked must_include",
             )
 
 

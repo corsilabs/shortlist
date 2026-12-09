@@ -49,6 +49,7 @@ class Fact(_Model):
     tags: tuple[str, ...] = ()
     strength: Strength | None = None
     evidence: str | None = None
+    must_include: bool = False
 
 
 class Role(_Model):
@@ -80,6 +81,7 @@ class Skill(_Model):
     level: SkillLevel | None = None
     first_used: YearMonth | None = None
     last_used: EndDate | None = None
+    must_include: bool = False
 
 
 class Education(_Model):
@@ -101,6 +103,7 @@ class Certification(_Model):
 class Interest(_Model):
     id: Slug
     text: str
+    must_include: bool = False
 
 
 class FactSheet(_Model):

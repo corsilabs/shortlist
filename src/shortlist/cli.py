@@ -37,10 +37,11 @@ from pathlib import Path
 from shortlist.errors import FactSheetError, RenderError
 from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
 from shortlist.pipeline import Evaluation, evaluate
-from shortlist.rendering import RenderInput, canonical_json
+from shortlist.rendering import RenderInput, canonical_json, lay_out
 from shortlist.report import Report, build_report, known_terms_in, to_markdown
 from shortlist.selection import Selection
 from shortlist.tailoring import DraftingModel, ModelError, tailor
+from shortlist.tailoring.budget import PAGE_LINES, estimated_lines
 from shortlist.tailoring.claude_api import DEFAULT_MODEL, ClaudeApiModel
 from shortlist.validation import (
     DEFAULT_MAX_PAGES,
@@ -244,6 +245,9 @@ def _tailor(
     print(f"wrote {len(result.drafts)} draft(s), selection.json and posting_keywords.txt")
 
     status = _write_resume(final.evaluation, out_dir, compared_with_approved=bool(approved))
+    if final.evaluation.resume is not None:
+        lines = estimated_lines(lay_out(final.evaluation.resume))
+        print(f"page  about {lines:.0f} of {PAGE_LINES * max_pages} lines used (an estimate)")
     if final.evaluation.selection is not None and final.evaluation.files is not None:
         index = FactSheetIndex.build(sheet)
         report = build_report(final.evaluation.selection, index, base=base, keywords=final.keywords)

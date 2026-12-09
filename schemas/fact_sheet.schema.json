@@ -87,6 +87,7 @@
           "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other accurate names a posting may use. The model may display one of these instead of name." },
           "category": { "type": "string", "description": "Group heading in the Skills section, e.g. Cloud, Languages" },
           "level": { "enum": ["working", "proficient", "expert"] },
+          "must_include": { "type": "boolean", "description": "true = the owner wants this on every resume. Hard check 13 rejects a draft that leaves it out." },
           "first_used": { "$ref": "#/$defs/yearMonth" },
           "last_used": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "const": "present" }] }
         }
@@ -131,7 +132,8 @@
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/slug" },
-          "text": { "type": "string", "minLength": 1, "maxLength": 60 }
+          "text": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "must_include": { "type": "boolean", "description": "true = the owner wants this on every resume. Hard check 13 rejects a draft that leaves it out." }
         }
       }
     },
@@ -159,7 +161,8 @@
         },
         "tags": { "type": "array", "items": { "type": "string" }, "description": "Themes for retrieval, e.g. customer-facing, leadership" },
         "strength": { "enum": ["core", "supporting"], "description": "core = one of the owner's best bullets" },
-        "evidence": { "type": "string", "description": "Private note on how this could be backed up in an interview. Never printed." }
+        "evidence": { "type": "string", "description": "Private note on how this could be backed up in an interview. Never printed." },
+        "must_include": { "type": "boolean", "description": "true = the owner wants this on every resume. Hard check 13 rejects a draft that leaves it out." }
       }
     }
   }

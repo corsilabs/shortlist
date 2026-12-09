@@ -317,6 +317,7 @@ def test_tailor_command_writes_the_selection_the_resume_and_the_report(
     assert exit_code == 0
     assert "draft by fake-model: 10 input tokens" in out
     assert "keywords gaps (1): Kubernetes" in out
+    assert "of 62 lines used" in out
     assert "Jordan Avery" not in out
     assert "Ran 20+" not in out
     written = {path.name for path in tmp_path.iterdir()}
@@ -368,3 +369,24 @@ def test_tailor_command_reports_a_model_error_and_writes_nothing(
     assert exit_code == 1
     assert "could not reach the Claude API" in capsys.readouterr().err
     assert not (tmp_path / "selection.json").exists()
+
+
+def test_line_estimate_counts_wrapped_bullets_and_heading_space() -> None:
+    from shortlist.rendering.layout import Block, Kind, Layout
+    from shortlist.tailoring.budget import estimated_lines
+
+    blocks = (
+        Block(kind=Kind.SECTION, text="EXPERIENCE"),  # 1 line and 1 of space
+        Block(kind=Kind.ENTRY, text="Employer"),  # 1 line and half of space
+        Block(kind=Kind.BULLET, text="x" * 115),  # wraps to 2
+        Block(kind=Kind.DETAIL, text="x" * 115),  # fits on 1
+    )
+
+    assert estimated_lines(Layout(title="t", author="a", blocks=blocks)) == 6.5
+
+
+def test_page_budget_states_the_measured_limit() -> None:
+    message = posting_message("A job.", max_pages=1)
+
+    assert "which is 62 lines" in message
+    assert "Aim for 56 to 60 lines" in message
