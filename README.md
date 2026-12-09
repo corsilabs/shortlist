@@ -4,7 +4,7 @@ An AWS-native system that finds job postings, tailors a resume and cover letter 
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-09):** design complete at v3, repo scaffolded, no service code written yet.
+**Status (2026-12-09):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver and hard checks 1 to 6 are built and tested; rendering and checks 7 to 12 are next. No AWS code yet.
 
 ## What it does
 
@@ -39,6 +39,8 @@ It is also a portfolio project for a forward deployed engineer (FDE) role: the d
 | [schemas/](schemas) | JSON Schemas: fact sheet, resume selection, manifest |
 | [data/](data) | Example fact sheet and profile. Real ones go in `data/private/`, which is git-ignored |
 | [templates/](templates) | The Typst resume template and its example input |
+| [src/shortlist/](src/shortlist) | The core Python library: pure, deterministic code with no AWS dependency. Services are thin adapters over it |
+| [tests/](tests) | Unit tests for the core library |
 | [services/](services) | One folder per Lambda or agent (empty skeletons with a README) |
 | [infra/](infra) | CDK app (skeleton) |
 | [web/](web) | Tracker front end (skeleton) |
@@ -49,3 +51,16 @@ It is also a portfolio project for a forward deployed engineer (FDE) role: the d
 
 1. Owner: work through [docs/open-questions.md](docs/open-questions.md), starting with the experience intake.
 2. Builder: read [AGENTS.md](AGENTS.md), then build milestone M1 in [docs/build-plan.md](docs/build-plan.md). M1 runs entirely on a laptop with no AWS account.
+
+## Development
+
+Needs Python 3.12.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest                 # tests
+.venv/bin/ruff check src tests   # lint
+.venv/bin/mypy                   # strict type check
+.venv/bin/shortlist check-fact-sheet data/fact_sheet.example.yaml
+```

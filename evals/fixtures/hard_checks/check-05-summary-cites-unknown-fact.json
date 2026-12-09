@@ -1,0 +1,16 @@
+{
+  "description": "A summary sentence cites a fact that does not exist.",
+  "target": "selection",
+  "set": {
+    "summary/1/fact_ids": [
+      "northwind-nobel-prize"
+    ]
+  },
+  "delete": [],
+  "expect": {
+    "check": 5,
+    "codes": [
+      "unknown-fact"
+    ]
+  }
+}

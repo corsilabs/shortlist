@@ -1,0 +1,21 @@
+{
+  "description": "A real fact is listed under a different employer's role.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets/1": {
+      "fact_id": "tessel-latency"
+    },
+    "roles/1/bullets": [
+      {
+        "fact_id": "tessel-pipeline"
+      }
+    ]
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "fact-not-under-owner"
+    ]
+  }
+}

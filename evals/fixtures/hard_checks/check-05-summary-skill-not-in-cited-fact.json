@@ -1,0 +1,14 @@
+{
+  "description": "A summary sentence claims Terraform but cites a fact that does not list it.",
+  "target": "selection",
+  "set": {
+    "summary/0/text": "Customer-facing engineer who delivers generative AI pilots on AWS with Terraform, including a 6-week RAG pilot that cut support-ticket handling time by 31%."
+  },
+  "delete": [],
+  "expect": {
+    "check": 5,
+    "codes": [
+      "foreign-skill"
+    ]
+  }
+}

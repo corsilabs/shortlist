@@ -1,0 +1,16 @@
+{
+  "description": "A bullet cites a fact ID that does not exist.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets/2": {
+      "fact_id": "northwind-nobel-prize"
+    }
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "unknown-fact"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "The rephrase invents a customer count.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets/0/rephrase": "Led a 6-week RAG pilot on Amazon Bedrock for 12 healthcare customers, cutting support-ticket handling time by 31%."
+  },
+  "delete": [],
+  "expect": {
+    "check": 3,
+    "codes": [
+      "number-added"
+    ]
+  }
+}

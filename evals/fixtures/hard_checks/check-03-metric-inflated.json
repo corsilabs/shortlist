@@ -1,0 +1,15 @@
+{
+  "description": "The rephrase inflates 31% to 35%.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets/0/rephrase": "Led a 6-week RAG pilot on Amazon Bedrock for a healthcare customer, cutting support-ticket handling time by 35%."
+  },
+  "delete": [],
+  "expect": {
+    "check": 3,
+    "codes": [
+      "metric-dropped",
+      "number-added"
+    ]
+  }
+}

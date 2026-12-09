@@ -1,0 +1,14 @@
+{
+  "description": "The selection was drafted against a different fact sheet version.",
+  "target": "selection",
+  "set": {
+    "fact_sheet_version": "example-0"
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "version-mismatch"
+    ]
+  }
+}

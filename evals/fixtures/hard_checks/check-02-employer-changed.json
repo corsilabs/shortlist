@@ -1,0 +1,14 @@
+{
+  "description": "The printed employer differs from the fact sheet.",
+  "target": "render_input",
+  "set": {
+    "roles/0/employer": "Northwind Systems (acquired by Globex)"
+  },
+  "delete": [],
+  "expect": {
+    "check": 2,
+    "codes": [
+      "identity-mismatch"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "The headline is not one the owner approved.",
+  "target": "selection",
+  "set": {
+    "headline_id": "chief-ai-officer"
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "unknown-headline"
+    ]
+  }
+}

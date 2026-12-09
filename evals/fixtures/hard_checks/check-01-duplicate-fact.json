@@ -1,0 +1,16 @@
+{
+  "description": "The same fact is printed twice.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets/2": {
+      "fact_id": "northwind-onboarding"
+    }
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "duplicate-selection"
+    ]
+  }
+}

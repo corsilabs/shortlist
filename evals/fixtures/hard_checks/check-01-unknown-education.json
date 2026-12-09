@@ -1,0 +1,16 @@
+{
+  "description": "The selection cites a degree that is not in the fact sheet.",
+  "target": "selection",
+  "set": {
+    "education_ids": [
+      "mit-phd"
+    ]
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "unknown-education"
+    ]
+  }
+}

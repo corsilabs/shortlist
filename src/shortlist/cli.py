@@ -1,0 +1,79 @@
+"""Command-line entry point for local use.
+
+    shortlist check-fact-sheet data/private/fact_sheet.yaml
+    shortlist check-selection selection.json --fact-sheet data/private/fact_sheet.yaml
+
+Output is limited to counts and issue locations. Fact text and contact details
+are never printed, so the output is safe to paste into a chat or a log.
+"""
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from shortlist.errors import FactSheetError
+from shortlist.fact_sheet import load_fact_sheet
+from shortlist.validation import Status, validate_selection
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="shortlist")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check-fact-sheet", help="validate a fact sheet file")
+    check.add_argument("path", type=Path)
+    select = commands.add_parser(
+        "check-selection", help="run hard checks 1, 3, 4 and 5 on a resume selection"
+    )
+    select.add_argument("path", type=Path)
+    select.add_argument("--fact-sheet", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    if args.command == "check-selection":
+        return _check_selection(args.path, args.fact_sheet)
+    return _check_fact_sheet(args.path)
+
+
+def _check_fact_sheet(path: Path) -> int:
+    try:
+        sheet = load_fact_sheet(path)
+    except FactSheetError as error:
+        print(f"FAIL  {path}: {len(error.issues)} issue(s)", file=sys.stderr)
+        for issue in error.issues:
+            print(f"  {issue}", file=sys.stderr)
+        return 1
+
+    fact_count = sum(1 for _ in sheet.iter_facts())
+    print(
+        f"ok    {path}: version {sheet.version}, {len(sheet.roles)} roles, "
+        f"{len(sheet.projects)} projects, {fact_count} facts, {len(sheet.skills)} skills"
+    )
+    return 0
+
+
+def _check_selection(path: Path, fact_sheet_path: Path) -> int:
+    try:
+        sheet = load_fact_sheet(fact_sheet_path)
+    except FactSheetError as error:
+        print(f"FAIL  {fact_sheet_path}: {len(error.issues)} issue(s)", file=sys.stderr)
+        return 1
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"FAIL  {path}: cannot read as JSON ({type(error).__name__})", file=sys.stderr)
+        return 1
+
+    report = validate_selection(raw, sheet)
+    for check in report.results:
+        label = {Status.PASSED: "ok   ", Status.FAILED: "FAIL ", Status.SKIPPED: "skip "}[
+            check.status
+        ]
+        print(f"{label} check {check.check}: {check.name}")
+        for issue in check.issues:
+            print(f"        {issue}")
+    return 0 if report.passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

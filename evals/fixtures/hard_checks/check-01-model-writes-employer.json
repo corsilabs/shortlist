@@ -1,0 +1,14 @@
+{
+  "description": "The model tries to write an employer. The schema has no such field.",
+  "target": "selection",
+  "set": {
+    "roles/0/employer": "Globex Corporation"
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "schema"
+    ]
+  }
+}

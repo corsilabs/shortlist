@@ -1,0 +1,14 @@
+{
+  "description": "The selection names a role that is not in the fact sheet.",
+  "target": "selection",
+  "set": {
+    "roles/1/role_id": "initech-cto"
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "unknown-role"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "A selected role is missing from the render input.",
+  "target": "render_input",
+  "set": {},
+  "delete": [
+    "roles/1"
+  ],
+  "expect": {
+    "check": 2,
+    "codes": [
+      "role-count"
+    ]
+  }
+}

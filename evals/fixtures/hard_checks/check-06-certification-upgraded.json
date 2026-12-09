@@ -1,0 +1,14 @@
+{
+  "description": "An Associate certification is printed as Professional.",
+  "target": "render_input",
+  "set": {
+    "certifications/0/name": "AWS Certified Solutions Architect – Professional"
+  },
+  "delete": [],
+  "expect": {
+    "check": 6,
+    "codes": [
+      "certification-mismatch"
+    ]
+  }
+}
