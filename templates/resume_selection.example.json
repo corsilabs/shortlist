@@ -1,0 +1,51 @@
+{
+  "fact_sheet_version": "example-1",
+  "headline_id": "fde",
+  "summary": [
+    {
+      "text": "Customer-facing engineer who delivers generative AI pilots on AWS, including a 6-week RAG pilot that cut support-ticket handling time by 31%.",
+      "fact_ids": ["northwind-rag-pilot"]
+    },
+    {
+      "text": "Builds reusable deployment tooling adopted by 14 enterprise customers.",
+      "fact_ids": ["northwind-onboarding"]
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "northwind-sa",
+      "bullets": [
+        {
+          "fact_id": "northwind-rag-pilot",
+          "rephrase": "Led a 6-week RAG pilot on Amazon Bedrock for a healthcare customer, cutting support-ticket handling time by 31%."
+        },
+        { "fact_id": "northwind-onboarding" },
+        { "fact_id": "northwind-workshops" }
+      ]
+    },
+    {
+      "role_id": "tessel-swe",
+      "bullets": [
+        { "fact_id": "tessel-pipeline" },
+        { "fact_id": "tessel-latency" }
+      ]
+    }
+  ],
+  "projects": [
+    { "project_id": "job-agent", "bullets": [{ "fact_id": "job-agent-arch" }] }
+  ],
+  "skills": [
+    { "skill_id": "aws" },
+    { "skill_id": "bedrock" },
+    { "skill_id": "rag", "display_as": "RAG" },
+    { "skill_id": "lambda" },
+    { "skill_id": "step-functions" },
+    { "skill_id": "terraform" },
+    { "skill_id": "python" },
+    { "skill_id": "postgresql" },
+    { "skill_id": "communication", "display_as": "Customer enablement" }
+  ],
+  "education_ids": ["ut-bs"],
+  "certification_ids": ["aws-saa"],
+  "gaps": ["Kubernetes (posting lists it as preferred; not in the fact sheet)"]
+}

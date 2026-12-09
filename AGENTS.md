@@ -1,0 +1,77 @@
+# Handoff brief for AI agents and contributors
+
+Read this file first. It tells you what the project is, which decisions are settled, what you must never do, and what to build next.
+
+## 1. The project in one paragraph
+
+A single person (the owner) is building an AWS-native job-application system as a forward deployed engineer portfolio project, to be shown in a video walkthrough. The system finds postings, tailors a resume and cover letter to each, and tracks applications. The owner approves every draft on a tracker and submits every application by hand. The stated goal is "send as many high quality job applications as possible"; the design reads that as *applications per minute of the owner's attention, at a fixed quality floor*.
+
+## 2. Non-negotiable rules
+
+These are settled. Do not redesign around them, and do not propose features that break them.
+
+1. **No automated submission.** The system never fills or submits an employer's application form. No browser automation against ATS sites.
+2. **No evasion.** Never design or implement CAPTCHA solving, bot-detection evasion, hidden resume text, keyword stuffing, or "make it undetectable as AI" features. The owner's original request for AI-detection evasion was deliberately reframed as *authenticity through grounding plus human approval*.
+3. **A person approves every application.** An unanswered approval expires. There is no auto-approve, no timeout-means-yes, and no "earned autonomy" tier in this version.
+4. **Models never write facts.** Employers, titles, dates, education, certifications and contact details are copied from the fact sheet by code. The model outputs fact IDs, an order, light rephrasing and a cited summary, nothing else.
+5. **Every claim cites a fact ID, and code enforces it.** Prompt instructions are not a control. The hard checks in `docs/architecture.md` §6 are.
+6. **Code fills attestations.** Work authorization, sponsorship, salary expectations and demographic answers come from the owner's profile file, never from a model.
+7. **All outside text is untrusted.** Postings and inbound email pass a prompt-injection screen before a model reads them, and the drafting agent has no side-effecting tools.
+8. **Approval binds to a hash.** Files can be downloaded only from an approved manifest whose hash matches. Any content change means a new manifest and a new approval.
+9. **Least privilege on Google.** One Calendar scope (`calendar.app.created`). No Gmail read scope. No domain-wide delegation.
+10. **Personal data stays out of git.** The real fact sheet and profile live in `data/private/` (git-ignored) and in S3. Only fictional examples are committed.
+
+## 3. Decisions the owner has made (verbatim where it matters)
+
+- Human in the loop: "on the interface of my tracker, there is a 'to be approved' section where i can approve or deny the results. if I deny, i should specify the reason why."
+- A denied draft: "Regenerate once." A second denial closes the item.
+- Submission: manual. "we dont even need to make a chrome extension for now I can manually submit answers and resume, the big item is a tailored resume to the job with the tracking board."
+- Account: Google Workspace (not consumer Gmail).
+- Defaults accepted on 2026-12-09: auto-skip below fit 60/100; unapproved cards expire at the posting's close date or after 14 days; resumes at most 2 pages; DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
+
+Everything else in `docs/decisions.md` was proposed by the design work and not objected to. Treat those as the current plan, open to challenge with evidence.
+
+## 4. Where things are
+
+| You want | Read |
+|---|---|
+| The whole design | `docs/architecture.md` |
+| Why a choice was made, and what was rejected | `docs/decisions.md` |
+| How a service is configured and what bites | `docs/services.md` |
+| Tables, manifest, states | `docs/data-model.md` |
+| What to build, in what order | `docs/build-plan.md` |
+| What is blocked on the owner | `docs/open-questions.md` |
+| Sources for any factual claim | `reports/` (synthesised) and `research_notes/` (raw, with URLs) |
+
+## 5. How much to trust the facts
+
+Prices, limits and API behaviour were checked against primary sources on **2026-12-09** and are summarised in `docs/architecture.md` §11. They will drift. Before you build against a number, re-check it. Items known to be unverified are listed in `docs/open-questions.md` §B.
+
+Three findings contradict common assumptions, so do not "correct" them back:
+- Claude 5.5 models on Bedrock have **no batch inference** and no in-Region option in us-east-1; use `global.` or `us.` inference profiles.
+- The Step Functions optimized AgentCore integration is for the **harness** only. A custom Runtime agent is called through the AWS SDK integration.
+- AgentCore Identity does **not** request Google offline access by default.
+
+## 6. Conventions
+
+- **Language:** Python 3.12 for Lambdas and the agent; TypeScript for CDK and the web app.
+- **IaC:** AWS CDK, one stack per concern (data, workflow, agent, email, web, pipeline). Everything is in code, including the Guardrail tier.
+- **Region:** us-east-1.
+- **IDs:** fact IDs are stable, human-readable slugs (`acme-2023-latency`). Never renumber them; approved resumes reference them.
+- **Determinism:** rendering must be byte-stable. Fixed timestamps, canonical JSON (sorted keys, UTF-8, no insignificant whitespace) before hashing.
+- **Tests first for validators.** Each hard check gets a failing fixture before the check is written. These fixtures seed the eval suite.
+- **Secrets:** Secrets Manager only. Never commit keys, and never echo them into logs or chat.
+- **Docs:** when a decision changes, update `docs/decisions.md` and the architecture doc in the same change.
+
+## 7. What to build next
+
+Milestone **M1** in `docs/build-plan.md`: the local resume pipeline (fact sheet → selection JSON → validators → DOCX + PDF), with no AWS dependency. It is the core of the product, it can be demoed alone, and every later milestone feeds it or wraps it.
+
+M1 is blocked on one thing from the owner: a filled-in fact sheet (see `docs/intake/experience-intake.md`). Until it exists, build against `data/fact_sheet.example.yaml`.
+
+## 8. Things an agent should ask the owner before doing
+
+- Creating any cloud resource, account or API key.
+- Spending money (anything beyond free tiers).
+- Changing a rule in §2 or a decision in §3.
+- Committing or pushing (the owner has not asked for commits yet).

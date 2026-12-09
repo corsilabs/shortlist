@@ -1,0 +1,82 @@
+# Open questions and what is needed from the owner
+
+Section A is what the owner must supply or decide. Section B is technical uncertainty a builder should resolve. Each item says which milestone it blocks (see [build-plan.md](build-plan.md)).
+
+## A. Needed from the owner
+
+### A1. Experience reference sheet — blocks M1 (the core)
+
+The system can only select from facts it has. Supply everything, not a resume-length summary: the tailoring step chooses 12–18 bullets per posting from a much larger pool.
+
+Fill in [`intake/experience-intake.md`](intake/experience-intake.md), or hand over whatever exists and a builder will convert it:
+- every past resume and your LinkedIn export
+- performance reviews, promotion write-ups, brag documents
+- project write-ups, case studies, talks, publications, portfolio links
+- for each role: employer, exact title, location, start and end month
+
+Target: **6–12 facts per recent role, 3–5 per older role**, each true as written, each with its numbers. The result is `data/private/fact_sheet.yaml` in the shape of `data/fact_sheet.example.yaml`.
+
+Then **review every fact once**. After that review, the fact sheet is the definition of "true" for the validators.
+
+### A2. Search preferences — blocks M2
+
+Fill in `data/profile.example.yaml` → `search`:
+- role titles and seniority
+- locations, and remote / hybrid / onsite
+- 5–8 Google Jobs queries
+- target companies (20–50 is a good start) and excluded companies
+- must-haves and deal-breakers
+
+### A3. Attestation answers — blocks M3
+
+`profile.yaml` → `attestations` and `compensation`: work authorization, sponsorship, relocation, start date, notice period, clearance, the exact salary-expectation answer, and whether to answer or decline demographic questions. Code prints these verbatim.
+
+### A4. Voice samples — improves M3
+
+Three to five passages you wrote yourself (a cover letter you liked, a long email, a post). Used to match tone and to power the "not my voice" eval.
+
+### A5. Resume template — proposed, needs your sign-off
+
+Proposal: the plain single-column layout in [`resume-format.md`](resume-format.md) and `templates/resume.typ`. There is no credible evidence that any particular template raises response rates; the evidence supports parser-safe layout and relevant content. Decide:
+- Is one plain layout acceptable, or do you want a second, more designed PDF for roles where a person reads it first?
+- Font preference (default: Libertinus Serif; any embeddable font with a licence that allows bundling works).
+- Section order, and whether to include a Projects section by default.
+
+### A6. Accounts and access — blocks M2, M3, M5
+
+Each needs you; an agent should not create these.
+- AWS account, region us-east-1, Bedrock model access for Claude Haiku 5.5 and Sonnet 5.5, and a monthly budget figure for the alarm (estimate: $15–45).
+- SerpApi account (free tier) and its key, stored in Secrets Manager.
+- Google Workspace: a Cloud project under your org, OAuth consent screen set to Internal, Calendar API enabled; and admin-console access in case Calendar must be marked Trusted.
+- A domain or subdomain you control for SES receiving (an MX record), and the Gmail forwarding filter.
+- A GitHub repository (private recommended: even with `data/private/` ignored, postings and decisions are personal).
+
+### A7. Product decisions still open
+
+1. **Board suggestions.** Should the agent suggest new company boards from companies similar to ones you approve? (Default: no, until the basics work.)
+2. **Cover letters.** Always, only when the form asks, or never? (Default: only when the form has a cover-letter field or you request one.)
+3. **Daily volume.** A cap on new approval cards per day so the queue stays reviewable? (Default: 15, highest fit first.)
+4. **Notifications.** How to be told about new cards and "Needs you" items: email digest, or just the tracker?
+5. **Rescue path.** May you add a posting by pasting a URL? (Default: yes; it enters at fit scoring.)
+6. **Demo data.** For the video, real applications with details blurred, or a fictional candidate?
+
+## B. Technical items to resolve
+
+| # | Item | Why it matters | How to resolve | Blocks |
+|---|---|---|---|---|
+| B1 | Is Typst PDF output byte-identical across runs and platforms? | Approval binds to file hashes | Render twice in CI on the Lambda architecture and compare | M1 |
+| B2 | `templates/resume.typ` has never been compiled | It may have syntax errors | Install Typst, compile against the example, fix | M1 |
+| B3 | Does the Guardrails grounding *source* count toward billed text units? | Grounding cost ranges $0.30–4.30 a month | Read `usage` on one real call | M3 |
+| B4 | Grounding threshold | 0.7 is a starting guess | Calibrate on fixtures: true rephrases vs fabricated ones | M3 |
+| B5 | Exact Bedrock inference-profile IDs for the 5.5 models | Needed in code | Bedrock console | M3 |
+| B6 | Sensitivity class of `calendar.app.created` | None for an Internal app; matters only if the app ever goes External | Cloud Console | — |
+| B7 | Do ATS confirmation emails identify the role reliably? | Email-to-application matching | Collect real samples from Greenhouse, Lever, Ashby, Workday | M5 |
+| B8 | AgentCore Evaluations pricing | Pricing page and Price List API disagreed | Re-check before enabling | M6 |
+| B9 | Aurora cold start vs tracker first paint | 15–30 s resume would feel broken | Show a "waking up" state, or reconsider DSQL or DynamoDB | M4 |
+| B10 | ATS polling limits | None are documented | Start at 6 h; watch for 429s | M2 |
+| B11 | Embedding model and dimension | `postings.embedding` assumes 1024 | Choose when retrieval is built; may not be needed at this scale | M2 |
+| B12 | How "similarity ≥ 0.98" between expected and extracted text is measured | Check 9 needs a definition | Pick a metric (normalised token-level ratio), fix it in a test | M1 |
+
+## C. Settled (do not reopen without new evidence)
+
+See [AGENTS.md](../AGENTS.md) §2–3 and [decisions.md](decisions.md).

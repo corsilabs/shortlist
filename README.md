@@ -1,0 +1,51 @@
+# Job application agent
+
+An AWS-native system that finds job postings, tailors a resume and cover letter to each one, puts every draft in front of a person for approval, and tracks each application through to interviews. The person submits every application by hand.
+
+It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
+
+**Status (2026-12-09):** design complete at v3, repo scaffolded, no service code written yet.
+
+## What it does
+
+1. **Finds jobs.** Polls company job boards on Greenhouse, Lever and Ashby directly. A Google Jobs search API is used only to discover new company boards.
+2. **Scores fit.** A small model extracts requirements and scores each posting against the owner's profile.
+3. **Tailors.** A drafting agent selects, orders and lightly rephrases bullets from a verified fact sheet. It never writes employers, titles, dates or contact details.
+4. **Validates and renders.** Code checks every draft, then renders identical content to DOCX and PDF.
+5. **Waits for approval.** The tracker shows a card with a diff against the base resume. The owner approves or denies with a reason.
+6. **Hands off for submission.** Approved applications appear under "Ready to submit" with the files and answers. The owner submits on the employer's site.
+7. **Tracks.** Forwarded email updates each application's status and adds confirmed interviews to a Google calendar.
+
+## What it deliberately does not do
+
+- Submit applications. No applicant tracking system offers a candidate-side submission API, and their forms are protected against automation.
+- Bypass CAPTCHAs, evade bot detection, or disguise AI-written text.
+- Read the owner's mailbox. Mail arrives by a forwarding filter.
+- Invent experience. Every claim traces to a fact ID.
+
+## Repo map
+
+| Path | Contents |
+|---|---|
+| [AGENTS.md](AGENTS.md) | **Start here if you are an AI agent or new contributor.** Rules, context, conventions, build order |
+| [docs/architecture.md](docs/architecture.md) | The v3 architecture: lifecycle, tracker, validation, components, cost, verification status |
+| [docs/decisions.md](docs/decisions.md) | Every design decision with rationale, alternatives rejected and consequences |
+| [docs/services.md](docs/services.md) | Each AWS and external service: role, configuration, gotchas, cost |
+| [docs/data-model.md](docs/data-model.md) | Tables, the manifest, state machine states |
+| [docs/resume-format.md](docs/resume-format.md) | Resume layout rules and the evidence behind them |
+| [docs/build-plan.md](docs/build-plan.md) | Milestones in build order, each with a definition of done |
+| [docs/open-questions.md](docs/open-questions.md) | **What is needed from the owner**, plus unresolved technical items |
+| [docs/intake/experience-intake.md](docs/intake/experience-intake.md) | The questionnaire the owner fills in to produce the fact sheet |
+| [schemas/](schemas) | JSON Schemas: fact sheet, resume selection, manifest |
+| [data/](data) | Example fact sheet and profile. Real ones go in `data/private/`, which is git-ignored |
+| [templates/](templates) | The Typst resume template and its example input |
+| [services/](services) | One folder per Lambda or agent (empty skeletons with a README) |
+| [infra/](infra) | CDK app (skeleton) |
+| [web/](web) | Tracker front end (skeleton) |
+| [evals/](evals) | Eval suite (skeleton) |
+| [reports/](reports), [research_notes/](research_notes) | The research the design rests on, with sources |
+
+## First steps
+
+1. Owner: work through [docs/open-questions.md](docs/open-questions.md), starting with the experience intake.
+2. Builder: read [AGENTS.md](AGENTS.md), then build milestone M1 in [docs/build-plan.md](docs/build-plan.md). M1 runs entirely on a laptop with no AWS account.

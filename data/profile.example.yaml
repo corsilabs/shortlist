@@ -1,0 +1,39 @@
+# Example profile. Copy to data/private/profile.yaml and fill in.
+# Code, never a model, uses this file to answer attestation questions and to steer search and scoring.
+
+search:
+  role_titles: [Forward Deployed Engineer, Solutions Engineer, Solutions Architect]
+  seniority: [mid, senior]
+  locations: [Austin TX, Remote US]
+  remote: remote_or_hybrid          # onsite | hybrid | remote | remote_or_hybrid
+  google_jobs_queries:              # 5-8 saved queries for board discovery
+    - forward deployed engineer AI remote
+    - solutions engineer generative AI Austin
+  target_companies: []              # names; boards are resolved automatically where possible
+  excluded_companies: []
+  must_have: []                     # e.g. customer-facing, AWS
+  deal_breakers: []                 # e.g. more than 50% travel, clearance required
+
+compensation:
+  minimum_base_usd: 0
+  answer_when_asked: ""             # the exact text to give for "salary expectations"
+
+attestations:                       # printed verbatim as answers; never inferred
+  work_authorization_us: ""         # e.g. "Yes"
+  requires_sponsorship: ""          # e.g. "No"
+  willing_to_relocate: ""
+  earliest_start: ""
+  notice_period: ""
+  security_clearance: ""
+  demographic_questions: decline    # decline | answer (then add the answers below)
+
+fit:
+  auto_skip_below: 60
+
+resume:
+  max_pages: 2
+  default_format:
+    greenhouse: pdf
+    lever: pdf
+    ashby: pdf
+    other: docx

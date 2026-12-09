@@ -1,0 +1,172 @@
+# Design decisions
+
+Each entry gives the decision, why it was made, what was rejected, and what it costs. Numbers match the decision log in [architecture.md](architecture.md) §9. Sources are in `reports/` and `research_notes/`.
+
+Status key: **Owner** = decided by the owner in conversation. **Proposed** = proposed by the design work and not objected to. **Verified** = the facts it rests on were checked on 2026-12-09.
+
+---
+
+## Scope and autonomy
+
+### D19. The owner submits every application by hand; no extension in the MVP — Owner, Verified
+
+**Why.** No applicant tracking system (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, iCIMS) lets a candidate submit through an API; all require the employer's private key. Their hosted forms carry reCAPTCHA and fraud scoring. Automating them would mean evading bot detection, which this project will not do. The owner also judged the extension low-value next to the tailored resume and tracker.
+
+**Rejected.**
+- *AgentCore Browser filling forms* (v2 design): fragile, against ATS terms, and required a CAPTCHA handoff branch.
+- *A custom Chrome extension that fills from the approved manifest*: legitimate, but deferred. It is the natural next feature if submit time becomes the bottleneck.
+- *Commercial autofill (Simplify Copilot)*: usable by the owner independently; it cannot load an approved manifest.
+
+**Consequences.** The owner's submit time now counts in the north-star metric (D18). The system needs a "Ready to submit" state and a way to learn that submission happened (D21).
+
+### D12 / D15. Every application needs approval; an unanswered approval expires — Owner
+
+**Why.** AWS's Agentic AI Security Scoping Matrix puts outbound actions on a person's behalf at Scope 2 ("prescribed agency"): a human approves each action. An earlier idea of earned autonomy (auto-approve after a clean track record, or "timeout means proceed") conflicted with that guidance and with the owner's wish to approve everything.
+
+**Rejected.** L1/L2 autonomy tiers. Decision data is still recorded so automation could be argued from evidence later.
+
+**Consequences.** Throughput is bounded by review speed, so the review card's design matters more than model speed.
+
+### D13 / D14. Structured deny reasons; a denied draft is regenerated once — Owner
+
+**Why.** A free-text "no" teaches the system nothing. Two families of reason do different work: *job* reasons (wrong level, location, pay, company) close the item and tune the fit scorer; *draft* reasons (inaccurate claim, overstated, missing experience, not my voice, wrong answer, other) trigger one automatic revision whose instructions are the reason, the note and any flagged bullets. A second denial closes the item, because repeated retries hide a prompt problem that should be fixed at the source.
+
+**Rule for revisions.** Remove or rewrite, never add claims.
+
+**Consequences.** The revision count must be stored with the application so a retry can never produce a third draft. Every denial becomes an eval case.
+
+### D18. North star: qualified applications per minute of the owner's time — Proposed
+
+**Why.** AWS cost is about $0.15–0.30 per application; the owner's attention is the scarce input. Counting only volume would reward low-quality drafts; the quality floor (all hard checks pass, every claim cited) makes volume conditional.
+
+**Changed in v3.** The denominator now includes submit minutes as well as review minutes.
+
+---
+
+## Orchestration
+
+### D1. Step Functions Standard outside, agentic steps inside — Proposed, Verified
+
+**Why.** The lifecycle has long waits (up to 14 days for approval, open-ended for submission), retries, branches and an audit trail. Those are workflow concerns, and a state machine makes them inspectable. Models are confined to drafting, classifying and extracting. Standard workflows allow executions and task waits of up to one year; Express caps at five minutes.
+
+**Rejected.**
+- *A single long-running agent that plans the whole flow*: non-deterministic sequencing, hard to audit, no natural place for a 14-day wait.
+- *AgentCore harness via the optimized Step Functions integration*: it is request/response only with a 15-minute cap and suits config-only agents. A custom Runtime agent is called with `arn:aws:states:::aws-sdk:bedrockagentcore:invokeAgentRuntime`.
+
+**Consequences.** One execution per application. The execution ARN is the correlation ID across traces, the manifest and the AgentCore session. The approval wait is a Lambda `.waitForTaskToken` task, not an AgentCore task.
+
+### D11. Approval binds to a hashed manifest — Proposed
+
+**Why.** "Approve" must mean "approve exactly this". The manifest stores the posting snapshot, the resume selection JSON, the cover letter, the answers, the claim-to-fact map and the validation results. Its SHA-256 over canonical JSON is what the owner approves.
+
+**Changed in v3.** With no automated submit, enforcement moved: the tracker API serves the resume files only for an approved manifest whose stored hash matches the files' hash.
+
+**Consequences.** Any revision creates a new manifest. Rendering must be deterministic (D23).
+
+---
+
+## Resume tailoring
+
+### D22. The resume is a structured selection over a fact sheet — Proposed, Verified
+
+**Why.** The risk in LLM-written resumes is fabrication: invented skills, inflated numbers, shifted dates. A July 2026 preprint found that prompt-level grounding alone left 2.5–5.4 hallucinations per resume, and layering deterministic checks cut that to 0.04–0.24 (small synthetic sample; treat as directional). So the model's output space is restricted to things code can verify: fact IDs, their order, a light rephrase of each, skill IDs, and a summary whose every sentence cites fact IDs. The renderer copies all identity facts from the fact sheet.
+
+**Rejected.**
+- *Free-form resume generation checked by a grounding model*: the check is probabilistic and the failure is reputational.
+- *Prompt-only bans* ("do not add skills"), as in several open-source tailoring tools: not a control.
+
+**Consequences.** The fact sheet is the product's most important input and must be rich: a tailored resume can only be as good as the facts available to select. Each skill declares aliases so the model can mirror a posting's wording ("K8s" vs "Kubernetes") only for skills the owner has.
+
+### D3 / D24. Deterministic checks first, grounding second; one automatic repair — Proposed, Verified
+
+**Why.** Twelve hard checks (schema, fact IDs, exact identity fields, numbers preserved, no new technologies, consistency with earlier approved versions, page count, text extraction, layout lint, no hidden text, render stability) are cheap, exact and explainable. Bedrock Guardrails contextual grounding (Standard tier) then scores rephrased text against the fact sheet as a second opinion. A failing draft gets one repair attempt with the failures as instructions. If it still fails it goes to "Needs you" with Approve disabled, so a fabricated claim can never be approved by a tired click.
+
+**Rejected.** Showing failed drafts in the approval queue with warnings (v2): it puts the burden of catching fabrication on the reviewer.
+
+**Consequences.** A validation repair and a review revision are separate counters, at most one each. Grounding must be called per section because the API limits the checked text to 5,000 characters.
+
+### D23. Deterministic DOCX and PDF from one JSON — Proposed, partly verified
+
+**Why.** Different ATS parsers favour different formats, so both are produced from the same content. python-docx builds the DOCX from a fixed template; rewriting the zip with fixed timestamps makes it byte-identical across runs (tested). Typst builds a tagged PDF with a fixed creation date, ligatures off and an embedded font. Both fit one Lambda zip of about 40 MB.
+
+**Rejected.**
+- *LibreOffice headless* for DOCX→PDF: the Lambda layer is deprecated and the container is large.
+- *Headless Chromium* (HTML→PDF): 5–12 s cold starts.
+- *LaTeX*: heavy toolchain; RenderCV moved from LaTeX to Typst.
+
+**Not yet verified.** That Typst output is byte-identical across platforms. CI must render twice and compare hashes.
+
+**Consequences.** The two files will not look pixel-identical. Both are checked against the same expected text.
+
+---
+
+## Discovery
+
+### D20. ATS-first discovery; a search API only finds boards — Proposed, Verified
+
+**Why.** Greenhouse, Lever and Ashby publish each company's open roles as unauthenticated JSON, link straight to the employer's form, update within about a minute, and support conditional requests (ETag, 304), so polling is nearly free. Greenhouse also returns every application question, so answers can be drafted in advance. A Google Jobs API (SerpApi free tier, 250 searches a month) is used only to find postings whose apply URL reveals a new company board.
+
+**Rejected.**
+- *SearchAPI.io as the main source*: its 100 free searches appear to be one-time; $40 a month after.
+- *LinkedIn and Indeed engines*: no individual API; LinkedIn prohibits scraping and has litigated; Google Jobs already aggregates much of both.
+- *Workday's CXS endpoint*: unofficial and fragile. Workday postings arrive only through the search API as "manual source".
+
+**Consequences.** A `company_boards` table and a per-ATS poller. Polling etiquette is fixed: every 6 hours with jitter, one request per host at a time, at least 1 second apart, back off on 429. SmartRecruiters' robots.txt disallows bots, so only targeted companies are polled there, once a day.
+
+---
+
+## Email and calendar
+
+### D7. Mail arrives by a Gmail forwarding filter to SES — Proposed, Verified
+
+**Why.** The app then holds no credential that can read the mailbox. There is no watch to renew and no dependence on password changes. SES receiving costs about $0.10 per 1,000 emails.
+
+**Note.** The original reason (Gmail read scopes are "restricted" and need a security assessment) no longer applies: an Internal Workspace app is exempt. The decision stands on least privilege and fewer moving parts.
+
+**Rejected, for now.** Gmail API with `users.watch` and Pub/Sub. Revisit only if backfill, reply context, or mail that Gmail files as spam becomes necessary.
+
+**Consequences.** The filter must include ATS no-reply senders so confirmation emails arrive. Use the SES S3 action (40 MB limit), not SNS (150 KB).
+
+### D21. Submission is confirmed by a click or a matched email — Proposed
+
+**Why.** With manual submission the system cannot observe the submit. "I submitted" is the fast path; an "application received" email, matched by company, role and time window, closes the card even if the owner forgets to click.
+
+**Consequences.** A new email class, `application_received`, and a matching rule that must prefer no match over a wrong match.
+
+### D5 / D16. Google access through AgentCore Identity, Calendar only — Proposed, Verified
+
+**Why.** `calendar.app.created` lets the app create its own secondary calendar and manage events only there, so Google itself enforces "dedicated calendar". A Cedar policy on the Gateway adds: no attendees (so no invitation is ever sent to anyone), and only from a classified, screened email. Only confirmed times are written; proposals go to "Needs you".
+
+**Configuration that is easy to miss.** Consent screen user type Internal; `customParameters` `access_type=offline` and `prompt=consent`; one standalone workload identity with a fixed user ID; a small HTTPS callback for the one-time consent; on `invalid_grant`, raise a card and re-consent with `forceAuthentication=true`; never request `cloud-platform`.
+
+---
+
+## Platform
+
+### D2. Tiered Claude models — Proposed, Verified
+
+Haiku 5.5 for scoring and email classification; Sonnet 5.5 for tailoring; Opus 5.5 only if evals show a quality gain worth roughly double the drafting cost. `global.` inference profiles are about 9% cheaper than `us.`. Prompt caching of the fact sheet and instructions cuts tailoring input cost by about two-thirds. Batch inference is not available for 5.5 models.
+
+### D6. Aurora Serverless v2 PostgreSQL with pgvector, auto-pause — Proposed, Verified
+
+**Why.** Relational data (applications, decisions, boards) plus small embeddings in one place, and it is the service an enterprise customer would most likely already run. Minimum capacity 0 ACU makes it about $2–15 a month idle; resume takes about 15 seconds.
+
+**Rejected.** Aurora DSQL (about $0 but no vector type) and DynamoDB (pennies, no vector index). Either is a reasonable swap if cost or cold start matters more than the portfolio story.
+
+**Consequences.** No RDS Proxy and no long-lived connections, both of which prevent pausing. Use the Data API. Schedule with EventBridge, not `pg_cron`.
+
+### D8. Retrieval only aids selection — Proposed
+
+The fact sheet is the source of truth. pgvector retrieval may shortlist relevant facts for the drafting agent, but it never decides whether a claim is grounded.
+
+### D9 / D10. Amplify and Cognito for the tracker; CDK for everything — Proposed
+
+Standard, low-effort choices that keep the whole system in one cloud and one IaC tool.
+
+### D17. An eval suite gates deploys — Proposed
+
+20–50 tasks seeded from real denials. Code evaluators for the hard checks, trajectory evaluators for step order, LLM judges for relevance and voice. Report pass^k rather than single-run pass rates. Runs in CodeBuild inside CDK Pipelines; a failing suite blocks the deploy.
+
+### D4. AgentCore Browser — Removed
+
+See D19.

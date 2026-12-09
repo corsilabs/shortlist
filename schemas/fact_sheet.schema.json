@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fact_sheet.schema.json",
+  "title": "Fact sheet",
+  "description": "The single source of truth for every resume claim. Identity fields here are copied to the resume by code; models never write them.",
+  "type": "object",
+  "required": ["version", "basics", "roles", "skills", "education"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "description": "Human-readable version, e.g. 2026-12-09.1" },
+    "basics": {
+      "type": "object",
+      "required": ["name", "email", "location"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "location": { "type": "string", "description": "City, State as it should appear" },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "url"],
+            "additionalProperties": false,
+            "properties": { "label": { "type": "string" }, "url": { "type": "string", "format": "uri" } }
+          }
+        },
+        "headlines": {
+          "type": "array",
+          "description": "Approved headline variants the model may choose between, e.g. per target role family",
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "additionalProperties": false,
+            "properties": { "id": { "$ref": "#/$defs/slug" }, "text": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "employer", "title", "start", "facts"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "employer": { "type": "string" },
+          "title": { "type": "string" },
+          "location": { "type": "string" },
+          "start": { "$ref": "#/$defs/yearMonth" },
+          "end": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "const": "present" }] },
+          "employment_type": { "enum": ["full_time", "part_time", "contract", "internship", "self_employed"] },
+          "context": { "type": "string", "description": "One line on the company or team. Not printed; helps the model choose." },
+          "facts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fact" } }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "facts"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "start": { "$ref": "#/$defs/yearMonth" },
+          "end": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "const": "present" }] },
+          "facts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fact" } }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "category"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string", "description": "Canonical display name" },
+          "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other accurate names a posting may use. The model may display one of these instead of name." },
+          "category": { "type": "string", "description": "Group heading in the Skills section, e.g. Cloud, Languages" },
+          "level": { "enum": ["working", "proficient", "expert"] },
+          "first_used": { "$ref": "#/$defs/yearMonth" },
+          "last_used": { "oneOf": [{ "$ref": "#/$defs/yearMonth" }, { "const": "present" }] }
+        }
+      }
+    },
+    "education": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "institution", "credential"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "institution": { "type": "string" },
+          "credential": { "type": "string", "description": "Exactly as it should print, e.g. B.S. Computer Science" },
+          "end": { "$ref": "#/$defs/yearMonth" },
+          "details": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "issuer"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string" },
+          "issuer": { "type": "string" },
+          "issued": { "$ref": "#/$defs/yearMonth" },
+          "expires": { "$ref": "#/$defs/yearMonth" }
+        }
+      }
+    },
+    "voice_samples": {
+      "type": "array",
+      "description": "Short passages the owner wrote, used to match tone in cover letters",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "yearMonth": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+    "fact": {
+      "type": "object",
+      "required": ["id", "text", "skills"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug", "description": "Stable forever. Never reuse or renumber." },
+        "text": { "type": "string", "description": "The canonical bullet, in the owner's words, true as written" },
+        "skills": { "type": "array", "items": { "$ref": "#/$defs/slug" }, "description": "Skill IDs this fact demonstrates. A rephrase may mention only these." },
+        "metrics": {
+          "type": "array",
+          "description": "Every number in text, so the validator can require them verbatim",
+          "items": { "type": "string" }
+        },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Themes for retrieval, e.g. customer-facing, leadership" },
+        "strength": { "enum": ["core", "supporting"], "description": "core = one of the owner's best bullets" },
+        "evidence": { "type": "string", "description": "Private note on how this could be backed up in an interview. Never printed." }
+      }
+    }
+  }
+}

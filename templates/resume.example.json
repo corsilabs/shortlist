@@ -1,0 +1,62 @@
+{
+  "basics": {
+    "name": "Jordan Avery",
+    "headline": "Forward Deployed Engineer",
+    "email": "jordan.avery@example.com",
+    "phone": "+1 555 010 0199",
+    "location": "Austin, TX",
+    "links": [
+      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/example" },
+      { "label": "GitHub", "url": "https://github.com/example" }
+    ]
+  },
+  "summary": [
+    "Customer-facing engineer who delivers generative AI pilots on AWS, including a 6-week RAG pilot that cut support-ticket handling time by 31%.",
+    "Builds reusable deployment tooling adopted by 14 enterprise customers."
+  ],
+  "roles": [
+    {
+      "title": "Senior Solutions Engineer",
+      "employer": "Northwind Systems",
+      "location": "Austin, TX",
+      "dates": "Mar 2022 - Present",
+      "bullets": [
+        "Led a 6-week RAG pilot on Amazon Bedrock for a healthcare customer, cutting support-ticket handling time by 31%.",
+        "Built a Terraform onboarding module adopted by 14 enterprise customers, reducing average deployment time from 9 days to 2.",
+        "Ran 20+ technical workshops for customer engineering teams and executives."
+      ]
+    },
+    {
+      "title": "Software Engineer",
+      "employer": "Tessel Labs",
+      "location": "Remote",
+      "dates": "Jun 2019 - Feb 2022",
+      "bullets": [
+        "Built an event pipeline on AWS Lambda and SQS processing 2 million events a day.",
+        "Reduced p95 API latency from 820 ms to 240 ms by redesigning the PostgreSQL query layer and adding caching."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Job application agent",
+      "dates": "Dec 2026 - Present",
+      "bullets": [
+        "Designed an AWS-native agentic workflow with human approval, grounding enforced by code, and an eval suite that gates deploys."
+      ]
+    }
+  ],
+  "skills": [
+    { "category": "Cloud", "items": ["AWS", "AWS Lambda", "AWS Step Functions", "Terraform"] },
+    { "category": "AI", "items": ["Amazon Bedrock", "RAG"] },
+    { "category": "Languages", "items": ["Python"] },
+    { "category": "Data", "items": ["PostgreSQL"] },
+    { "category": "Customer", "items": ["Customer enablement"] }
+  ],
+  "education": [
+    { "credential": "B.S. Computer Science", "institution": "University of Texas at Austin", "end": "May 2019" }
+  ],
+  "certifications": [
+    { "name": "AWS Certified Solutions Architect – Associate", "issuer": "Amazon Web Services", "issued": "Apr 2023" }
+  ]
+}

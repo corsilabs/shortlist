@@ -1,0 +1,26 @@
+# personal data
+data/private/*
+!data/private/README.md
+
+# secrets
+.env
+.env.*
+*.pem
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# node / cdk
+node_modules/
+cdk.out/
+dist/
+
+# rendered output
+out/
+*.pdf
+*.docx
+
+.DS_Store

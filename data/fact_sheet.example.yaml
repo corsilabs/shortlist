@@ -1,0 +1,111 @@
+# Example fact sheet. The person and employers are fictional.
+# Copy to data/private/fact_sheet.yaml and replace with your own history.
+# Schema: schemas/fact_sheet.schema.json
+version: "example-1"
+
+basics:
+  name: Jordan Avery
+  email: jordan.avery@example.com
+  phone: "+1 555 010 0199"
+  location: Austin, TX
+  links:
+    - label: LinkedIn
+      url: https://www.linkedin.com/in/example
+    - label: GitHub
+      url: https://github.com/example
+  headlines:
+    - id: fde
+      text: Forward Deployed Engineer
+    - id: solutions
+      text: Solutions Engineer, Cloud and AI
+
+roles:
+  - id: northwind-sa
+    employer: Northwind Systems
+    title: Senior Solutions Engineer
+    location: Austin, TX
+    start: "2022-03"
+    end: present
+    employment_type: full_time
+    context: B2B data platform, about 400 employees. Customer-facing engineering team of six.
+    facts:
+      - id: northwind-rag-pilot
+        text: Led a 6-week retrieval-augmented generation pilot for a healthcare customer on AWS, cutting support-ticket handling time by 31%.
+        skills: [aws, bedrock, python, rag]
+        metrics: ["6-week", "31%"]
+        tags: [customer-facing, genai, delivery]
+        strength: core
+        evidence: Pilot report; customer reference available.
+      - id: northwind-onboarding
+        text: Built a Terraform onboarding module adopted by 14 enterprise customers, reducing average deployment time from 9 days to 2.
+        skills: [terraform, aws]
+        metrics: ["14", "9 days", "2"]
+        tags: [automation, reuse]
+        strength: core
+      - id: northwind-workshops
+        text: Ran 20+ technical workshops for customer engineering teams and executives.
+        skills: [communication]
+        metrics: ["20+"]
+        tags: [customer-facing, enablement]
+        strength: supporting
+
+  - id: tessel-swe
+    employer: Tessel Labs
+    title: Software Engineer
+    location: Remote
+    start: "2019-06"
+    end: "2022-02"
+    employment_type: full_time
+    context: Seed-stage logistics startup.
+    facts:
+      - id: tessel-latency
+        text: Reduced p95 API latency from 820 ms to 240 ms by redesigning the PostgreSQL query layer and adding caching.
+        skills: [postgresql, python]
+        metrics: ["820 ms", "240 ms"]
+        tags: [performance, backend]
+        strength: core
+      - id: tessel-pipeline
+        text: Built an event pipeline on AWS Lambda and SQS processing 2 million events a day.
+        skills: [aws, lambda, python]
+        metrics: ["2 million"]
+        tags: [backend, serverless]
+        strength: supporting
+
+projects:
+  - id: job-agent
+    name: Job application agent
+    url: https://github.com/example/job-agent
+    start: "2026-12"
+    end: present
+    facts:
+      - id: job-agent-arch
+        text: Designed an AWS-native agentic workflow with human approval, grounding enforced by code, and an eval suite that gates deploys.
+        skills: [aws, step-functions, bedrock, python]
+        tags: [genai, architecture]
+        strength: core
+
+skills:
+  - { id: aws, name: AWS, aliases: [Amazon Web Services], category: Cloud, level: expert, first_used: "2019-06", last_used: present }
+  - { id: bedrock, name: Amazon Bedrock, aliases: [Bedrock], category: AI, level: proficient, first_used: "2023-10", last_used: present }
+  - { id: lambda, name: AWS Lambda, aliases: [Lambda], category: Cloud, level: expert, first_used: "2019-06", last_used: present }
+  - { id: step-functions, name: AWS Step Functions, aliases: [Step Functions], category: Cloud, level: proficient, first_used: "2024-01", last_used: present }
+  - { id: terraform, name: Terraform, aliases: [Infrastructure as Code, IaC], category: Cloud, level: proficient, first_used: "2022-03", last_used: present }
+  - { id: python, name: Python, category: Languages, level: expert, first_used: "2018-01", last_used: present }
+  - { id: postgresql, name: PostgreSQL, aliases: [Postgres], category: Data, level: proficient, first_used: "2019-06", last_used: present }
+  - { id: rag, name: Retrieval-augmented generation, aliases: [RAG], category: AI, level: proficient, first_used: "2023-10", last_used: present }
+  - { id: communication, name: Technical workshops, aliases: [Customer enablement], category: Customer, level: expert, first_used: "2022-03", last_used: present }
+
+education:
+  - id: ut-bs
+    institution: University of Texas at Austin
+    credential: B.S. Computer Science
+    end: "2019-05"
+
+certifications:
+  - id: aws-saa
+    name: AWS Certified Solutions Architect – Associate
+    issuer: Amazon Web Services
+    issued: "2023-04"
+
+voice_samples:
+  - "I like the first two weeks of a customer engagement best: nobody agrees on the problem yet, and my job is to find the one worth solving."

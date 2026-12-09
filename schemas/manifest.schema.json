@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "title": "Application manifest",
+  "description": "What the owner approves. manifest_hash is SHA-256 of the canonical JSON of `content` (sorted keys, UTF-8, no insignificant whitespace). Fields outside `content` do not affect the hash.",
+  "type": "object",
+  "required": ["manifest_hash", "application_id", "execution_arn", "revision", "content", "validation", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "manifest_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "application_id": { "type": "string" },
+    "execution_arn": { "type": "string" },
+    "revision": { "type": "integer", "minimum": 0, "maximum": 1 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "content": {
+      "type": "object",
+      "required": ["posting", "fact_sheet_version", "resume_selection", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "posting": {
+          "type": "object",
+          "required": ["posting_id", "content_hash", "company", "title", "apply_url"],
+          "additionalProperties": false,
+          "properties": {
+            "posting_id": { "type": "string" },
+            "content_hash": { "type": "string" },
+            "company": { "type": "string" },
+            "title": { "type": "string" },
+            "apply_url": { "type": "string", "format": "uri" },
+            "snapshot_s3_key": { "type": "string" }
+          }
+        },
+        "fact_sheet_version": { "type": "string" },
+        "resume_selection": { "$ref": "resume_selection.schema.json" },
+        "cover_letter": {
+          "type": "object",
+          "required": ["paragraphs"],
+          "additionalProperties": false,
+          "properties": {
+            "paragraphs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["text"],
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string" },
+                  "fact_ids": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["question", "answer", "source"],
+            "additionalProperties": false,
+            "properties": {
+              "question": { "type": "string" },
+              "answer": { "type": "string" },
+              "source": { "enum": ["profile", "model"], "description": "profile = filled by code from the owner's profile (attestations)" },
+              "fact_ids": { "type": "array", "items": { "type": "string" } },
+              "knockout": { "type": "boolean" }
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "required": ["resume_docx_sha256", "resume_pdf_sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "resume_docx_sha256": { "type": "string" },
+            "resume_pdf_sha256": { "type": "string" },
+            "cover_letter_pdf_sha256": { "type": "string" },
+            "recommended": { "enum": ["docx", "pdf"] }
+          }
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "required": ["passed", "checks"],
+      "additionalProperties": false,
+      "properties": {
+        "passed": { "type": "boolean" },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "passed"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "passed": { "type": "boolean" },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "grounding": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["section", "score"],
+            "additionalProperties": false,
+            "properties": { "section": { "type": "string" }, "score": { "type": "number" } }
+          }
+        },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "keyword_report": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "covered": { "type": "array", "items": { "type": "string" } },
+            "available_unused": { "type": "array", "items": { "type": "string" } },
+            "gaps": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "fit_score": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+# Services
+
+What each service does in this system, how to configure it, and what goes wrong. Prices are us-east-1, checked 2026-12-09; re-check before relying on them. Raw notes with URLs: `research_notes/Unverified items check/`.
+
+## AWS
+
+### Step Functions (Standard)
+- **Role.** One execution per application. Owns sequence, retries, branches and both human waits.
+- **Config.** Standard workflow (Express caps at 5 minutes). Human waits are Lambda tasks with `.waitForTaskToken` and `TimeoutSeconds` (14 days = 1,209,600). The tracker API stores the task token server-side and calls `SendTaskSuccess` with a decision payload.
+- **Agent call.** `arn:aws:states:::aws-sdk:bedrockagentcore:invokeAgentRuntime`. IAM for SDK integrations is not generated for you.
+- **Gotchas.** Make `SendTaskSuccess` idempotent per manifest. Never put the approval wait on the agent task.
+- **Cost.** About $0.25 a month at this volume.
+
+### EventBridge Scheduler
+- **Role.** Triggers the daily discovery run and the 6-hourly board polls (with jitter).
+- **Gotcha.** Use it instead of `pg_cron`, which does not run while Aurora is paused.
+
+### Lambda
+- **Role.** Resolver, pollers, validators, renderer, email triage, tracker API handlers, task-token holders.
+- **Config.** Python 3.12, arm64. The renderer ships python-docx and the Typst Python package (about 40 MB zipped) plus one bundled font.
+- **Gotcha.** Open and close database access per call (Data API); a warm connection pool keeps Aurora awake.
+
+### Amazon Bedrock (Claude)
+- **Role.** Haiku 5.5: requirement extraction, fit scoring, email classification. Sonnet 5.5: tailoring. Opus 5.5: only if evals justify it.
+- **Config.** Use inference profiles (`global.` or `us.` prefix; confirm exact IDs in the console). 5.5 models have no in-Region option in us-east-1. Use the `bedrock-runtime` endpoint.
+- **Prompt caching.** Cache the fact sheet and instructions (1-hour TTL). Minimum 512 tokens per checkpoint, at most 4.
+- **Gotchas.** No batch inference on 5.5 models. Haiku 5.5 prompts over 100k tokens cost 5× more, so never send a whole board in one prompt.
+- **Price (global, per million tokens in/out).** Haiku 5.5 $0.10/$0.50; Sonnet 5.5 $2.00/$10.00; Opus 5.5 $4.00/$20.00. Cache reads cost 5% of input.
+
+### Bedrock AgentCore Runtime
+- **Role.** Hosts the tailoring agent behind a versioned endpoint, so a prompt or model change is a new version that evals can gate.
+- **Config.** Session ID = the Step Functions execution ARN. The agent has read-only tools (fact retrieval). It has no tool with side effects.
+- **Cost.** Per-second vCPU and memory; under $1 a month here.
+
+### Bedrock AgentCore Gateway + Policy (Cedar)
+- **Role.** The only path to a side effect: the calendar write and tracker writes. Also exposes the fact sheet and tracker as MCP tools.
+- **Policy.** Calendar write permitted only when the event has no attendees and the source email was screened and classified `scheduling_confirmation`.
+- **Why it exists with so few tools.** It is the enforcement point that lives outside the agent, which is the pattern the project demonstrates.
+
+### Bedrock AgentCore Identity
+- **Role.** Holds the Google refresh token in its vault (customer-managed KMS key) and issues access tokens to background jobs.
+- **Config.** Google credential provider, user federation, `customParameters`: `access_type=offline`, `prompt=consent`. One standalone workload identity, fixed user ID. A small HTTPS callback completes the one-time consent with `CompleteResourceTokenAuth`.
+- **Runtime flow.** `GetWorkloadAccessTokenForUserId` → `GetResourceOauth2Token` (`forceAuthentication=false`).
+- **Gotchas.** Without the two custom parameters you get no refresh token. Google revokes a token after 6 months unused or on revocation; handle `invalid_grant` by raising a "Needs you" card.
+
+### Bedrock AgentCore Evaluations
+- **Role.** Online sampling of live traces; offline suite in the pipeline.
+- **Gotcha.** The pricing page and the Price List API disagreed on token rates on 2026-12-09. Check before enabling at volume.
+
+### Bedrock Guardrails
+- **Role.** (1) Prompt-attack screening of postings and email. (2) Contextual grounding of rephrased text against the fact sheet.
+- **Config.** Standard tier, which needs a cross-Region guardrail profile. Set `tierConfig` on **every** update; omitting it resets the guardrail to Classic. Grounding threshold starts near 0.7 and is calibrated by evals.
+- **API.** `ApplyGuardrail` with blocks qualified `grounding_source` and `query`, plus the text to check. Limits: source 100,000 characters, query 1,000, checked text 5,000. Check per section.
+- **Price per 1,000 text units.** Grounding $0.10; prompt attack $0.15 through `ApplyGuardrail`.
+- **Gotcha.** Blocked content is written to invocation logs in plain text. Encrypt and set retention.
+
+### Aurora Serverless v2 (PostgreSQL) + pgvector
+- **Role.** Applications, postings, boards, decisions, submissions, email events, small embeddings.
+- **Config.** Single-AZ, one `db.serverless` writer, min 0 ACU, Aurora Standard storage, Data API on. PostgreSQL 16.3 or later.
+- **Gotchas.** RDS Proxy and open connections block auto-pause. Resume takes about 15 s (30 s or more after a day paused): set timeouts of at least 30 s and retry. Keep the database off the tracker's first paint, or show a "waking up" state.
+- **Cost.** About $2–15 a month idle; about $44 without auto-pause.
+
+### S3
+- **Role.** Fact sheet versions, manifests, rendered files (keyed by hash), raw inbound email, posting snapshots.
+- **Config.** Versioning on the fact-sheet bucket. SSE-KMS. Block public access. Resume downloads go through short-lived presigned URLs issued by the tracker API after the approval check.
+
+### SES (inbound)
+- **Role.** Receives mail forwarded by the Gmail filter.
+- **Config.** A receiving subdomain with an MX record; receipt rule with the S3 action, then Lambda.
+- **Gotchas.** Use the S3 action (40 MB), not SNS (150 KB). Gmail asks the forwarding address to confirm once; the confirmation email arrives at SES and must be read from S3.
+- **Cost.** $0.10 per 1,000 emails.
+
+### Amplify Hosting + Cognito
+- **Role.** The tracker web app and its sign-in. One user.
+- **Config.** Cognito user pool with sign-up disabled and MFA on. API Gateway with a Cognito authorizer in front of the tracker Lambdas.
+
+### Observability and security
+- **CloudWatch, X-Ray/ADOT.** One trace per application, keyed by execution ARN.
+- **Bedrock invocation logging.** KMS-encrypted, with a retention period.
+- **KMS, Secrets Manager.** Customer-managed key for the token vault and buckets; SerpApi key and Google client secret in Secrets Manager.
+- **CloudTrail, Budgets.** Audit trail; an alarm at a monthly cost threshold.
+
+### CDK + CDK Pipelines
+- **Role.** All infrastructure, and the pipeline whose CodeBuild step runs the eval suite before deploy.
+
+## External
+
+### ATS job-board APIs (no key)
+| ATS | Endpoint | Change detection | Notes |
+|---|---|---|---|
+| Greenhouse | `boards-api.greenhouse.io/v1/boards/{token}/jobs` | ETag; `updated_at` | `?content=true` is large (10 MB on big boards): fetch per job. `/jobs/{id}?questions=true` returns the form's questions |
+| Lever | `api.lever.co/v0/postings/{site}?mode=json` | ETag; content hash (no `updatedAt`) | robots.txt asks for 1 s between requests; README allows third-party use |
+| Ashby | `api.ashbyhq.com/posting-api/job-board/{name}?includeCompensation=true` | ETag; content hash | Cached 60 s at the edge; use gzip |
+| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{id}/postings` | ETag | robots.txt disallows bots: targeted companies only, daily |
+| Workable | `apply.workable.com/api/v1/widget/accounts/{slug}` | Content hash | No caching headers; daily |
+
+Etiquette for all: descriptive User-Agent, `If-None-Match`, gzip, one request per host at a time, at least 1 s apart, honor `Retry-After`, back off 1/5/30 minutes.
+
+### SerpApi (Google Jobs)
+- **Role.** Board discovery only.
+- **Limits.** Free: 250 searches a month, 50 an hour. One search = one page of up to 10 results. Cached (1 hour) and failed searches are free. $25 for 1,000 if ever needed.
+- **Design.** Behind a `GoogleJobsProvider` interface so JSearch (free: 200 requests a month) or SearchAPI.io can be swapped in.
+
+### Google Workspace
+- **Role.** Source of forwarded mail (a Gmail filter) and the target calendar.
+- **Config.** A Google Cloud project owned by the Workspace org; OAuth consent screen user type **Internal** (no verification, no 100-user cap, no 7-day token expiry); Calendar API enabled; scope `https://www.googleapis.com/auth/calendar.app.created`. If the admin console restricts Calendar API access, mark the app Trusted.
