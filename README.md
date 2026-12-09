@@ -1,6 +1,6 @@
 # Job application agent
 
-An AWS-native system that finds job postings, tailors a resume and cover letter to each one, puts every draft in front of a person for approval, and tracks each application through to interviews. The person submits every application by hand.
+An AWS-native system that finds job postings, tailors a resume and cover letter to each one the owner picks, puts every draft in front of a person for approval, and tracks each application through to interviews. The person submits every application by hand.
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
@@ -10,11 +10,12 @@ It is also a portfolio project for a forward deployed engineer (FDE) role: the d
 
 1. **Finds jobs.** Polls company job boards on Greenhouse, Lever and Ashby directly. A Google Jobs search API is used only to discover new company boards.
 2. **Scores fit.** A small model extracts requirements and scores each posting against the owner's profile.
-3. **Tailors.** A drafting agent selects, orders and lightly rephrases bullets from a verified fact sheet. It never writes employers, titles, dates or contact details.
-4. **Validates and renders.** Code checks every draft, then renders identical content to DOCX and PDF.
-5. **Waits for approval.** The tracker shows a card with a diff against the base resume. The owner approves or denies with a reason.
-6. **Hands off for submission.** Approved applications appear under "Ready to submit" with the files and answers. The owner submits on the employer's site.
-7. **Tracks.** Forwarded email updates each application's status and adds confirmed interviews to a Google calendar.
+3. **Lets the owner pick.** Qualified postings appear in a Jobs list. The owner picks the ones worth a resume and passes on the rest with a reason.
+4. **Tailors.** For each picked posting, a drafting agent selects, orders and lightly rephrases bullets from a verified fact sheet. It never writes employers, titles, dates or contact details.
+5. **Validates and renders.** Code checks every draft, then renders identical content to DOCX and PDF.
+6. **Waits for approval.** The tracker shows a card with a diff against the base resume. The owner approves or denies with a reason.
+7. **Hands off for submission.** Approved applications appear under "Ready to submit" with the files and answers. The owner submits on the employer's site.
+8. **Tracks.** Forwarded email updates each application's status and adds confirmed interviews to a Google calendar.
 
 ## What it deliberately does not do
 

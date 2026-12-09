@@ -27,6 +27,29 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 
 **Consequences.** Throughput is bounded by review speed, so the review card's design matters more than model speed.
 
+### D27. The owner picks which postings get a draft — Owner
+
+Owner, 2026-12-09: "it may be nice to have the ability to manually select from a list of jobs that are qualified enough, and at an instant make my resume and add it to the tracker to apply."
+
+**Why.** The earlier design drafted every posting at or above the fit threshold and asked the owner to approve or deny afterwards. That spends a tailoring call, and a review, on jobs the owner would have turned down from the title, company or location alone. Choosing first means a draft exists only for a job the owner wants.
+
+**How.**
+- The tracker gets a **Jobs** list: open postings at or above the fit threshold that have no application and have not been passed on. Each row shows the fit score, its rationale, location and close date.
+- **Pick** creates the application and starts its workflow execution. The draft takes roughly a minute (one model call, the checks, rendering), then appears under To be approved.
+- **Pass** records one of the existing job reasons (wrong level, location, pay, company) on the posting and removes it from the list. Pass reasons tune the fit scorer, as deny-job reasons do.
+- The owner can **add a posting by hand** (URL or pasted text). It goes through the same injection screen and scoring before it can be picked.
+- Postings below the threshold stay out of the list but remain visible under a filter and can still be picked.
+
+**Rejected.** Drafting every qualifying posting automatically (the v3 design until this change). It may return later as an option above a high score, which is why `applications.started_by` exists; `auto` is reserved and unused.
+
+**Consequences.**
+- Picking a job is not approval. The finished draft still needs an approval bound to its manifest hash (D11, D12).
+- Screening and scoring now run per posting, before any application exists. The workflow execution starts at the pick, not at discovery.
+- "Passed" and "below threshold" are states of a posting, not closed applications. `closed_reason = skipped` is removed.
+- "Deny: the job" stays on the approval card for the case where the draft or a changed posting shows the job is wrong.
+- Tailoring cost scales with picks instead of with qualifying postings, so the estimate in architecture §10 is now an upper bound.
+- Time spent on the Jobs list is owner attention and belongs in the north-star denominator (D18).
+
 ### D13 / D14. Structured deny reasons; a denied draft is regenerated once — Owner
 
 **Why.** A free-text "no" teaches the system nothing. Two families of reason do different work: *job* reasons (wrong level, location, pay, company) close the item and tune the fit scorer; *draft* reasons (inaccurate claim, overstated, missing experience, not my voice, wrong answer, other) trigger one automatic revision whose instructions are the reason, the note and any flagged bullets. A second denial closes the item, because repeated retries hide a prompt problem that should be fixed at the source.
@@ -39,7 +62,7 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 
 **Why.** AWS cost is about $0.15–0.30 per application; the owner's attention is the scarce input. Counting only volume would reward low-quality drafts; the quality floor (all hard checks pass, every claim cited) makes volume conditional.
 
-**Changed in v3.** The denominator now includes submit minutes as well as review minutes.
+**Changed in v3.** The denominator now includes submit minutes as well as review minutes. With D27 it also includes minutes spent choosing from the Jobs list.
 
 ---
 

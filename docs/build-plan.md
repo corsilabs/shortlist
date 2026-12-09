@@ -21,7 +21,7 @@ The core of the product. Runs on a laptop.
 
 - `company_boards` and `postings` tables; pollers for Greenhouse, Lever, Ashby with ETag and politeness rules.
 - SerpApi discovery behind `GoogleJobsProvider`; apply-link resolver.
-- Prompt-attack screen; Haiku 5.5 requirement extraction and fit score.
+- Prompt-attack screen; Haiku 5.5 requirement extraction and fit score, run per posting before any application exists (D27).
 
 **Done when:** a seeded list of boards yields scored postings daily, a repeat poll of an unchanged board costs one 304, and a removed posting closes after two missed fetches.
 
@@ -31,13 +31,13 @@ The core of the product. Runs on a laptop.
 
 - Step Functions lifecycle with both task-token waits; manifests in S3; decisions in Aurora.
 - Tailoring agent on AgentCore Runtime; grounding via Guardrails.
-- Tracker API: list cards, decide, download files (approval and hash check), mark submitted.
+- Tracker API: list jobs, pick (creates the application and starts its execution), pass, add a posting by hand; list cards, decide, download files (approval and hash check), mark submitted.
 
-**Done when:** an application can be driven end to end through the API, a double click is a no-op, an expired card cannot be approved, and a denied draft produces exactly one revision.
+**Done when:** a picked posting can be driven end to end through the API, picking the same posting twice creates one application, a double click is a no-op, an expired card cannot be approved, and a denied draft produces exactly one revision.
 
 ## M4. Tracker UI
 
-- Amplify app with Cognito: To be approved, Ready to submit, Needs you, Submitted, Interviewing, Closed.
+- Amplify app with Cognito: Jobs (pick or pass), To be approved, Ready to submit, Needs you, Submitted, Interviewing, Closed.
 - Review card with data diff, keyword report, extracted-text preview, keyboard shortcuts.
 
 **Done when:** the owner can clear a queue of ten cards with the keyboard and the time per card is recorded.

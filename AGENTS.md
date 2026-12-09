@@ -26,8 +26,9 @@ These are settled. Do not redesign around them, and do not propose features that
 - Human in the loop: "on the interface of my tracker, there is a 'to be approved' section where i can approve or deny the results. if I deny, i should specify the reason why."
 - A denied draft: "Regenerate once." A second denial closes the item.
 - Submission: manual. "we dont even need to make a chrome extension for now I can manually submit answers and resume, the big item is a tailored resume to the job with the tracking board."
+- Which jobs get a resume: the owner picks. "it may be nice to have the ability to manually select from a list of jobs that are qualified enough, and at an instant make my resume and add it to the tracker to apply." Nothing is drafted automatically (D27).
 - Account: Google Workspace (not consumer Gmail).
-- Defaults accepted on 2026-12-09: auto-skip below fit 60/100; unapproved cards expire at the posting's close date or after 14 days; resumes at most 1 page (the owner changed this from 2 later the same day); DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
+- Defaults accepted on 2026-12-09: postings below fit 60/100 are left out of the Jobs list; unapproved cards expire at the posting's close date or after 14 days; resumes at most 1 page (the owner changed this from 2 later the same day); DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
 
 Everything else in `docs/decisions.md` was proposed by the design work and not objected to. Treat those as the current plan, open to challenge with evidence.
 

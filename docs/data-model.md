@@ -52,6 +52,8 @@ postings (
   questions        jsonb,                   -- application questions, where the ATS exposes them
   fit_score        int,
   fit_rationale    text,
+  passed_at        timestamptz,             -- owner passed on it from the Jobs list (D27)
+  pass_reason      text,                    -- wrong_level | location | pay | company
   embedding        vector(1024),
   unique (board_id, external_id)
 );
@@ -59,6 +61,7 @@ postings (
 applications (
   id                  uuid primary key,
   posting_id          uuid not null references postings,
+  started_by          text not null default 'owner',   -- owner | auto (auto is reserved, D27)
   execution_arn       text not null unique,
   status              text not null,        -- see states below
   closed_reason       text,
@@ -118,10 +121,25 @@ email_events (
 );
 ```
 
+## The Jobs list
+
+A posting has no application until the owner picks it (D27). The Jobs list is a query, not a status:
+
+```sql
+select p.* from postings p
+where p.status = 'open'
+  and p.passed_at is null
+  and p.fit_score >= :threshold          -- drop this line for the "below threshold" filter
+  and not exists (select 1 from applications a where a.posting_id = p.id)
+order by p.fit_score desc, p.closes_at;
+```
+
+Pick inserts the `applications` row with status `to_be_drafted` and starts its execution. Pass sets `passed_at` and `pass_reason`. A posting added by hand has `board_id` null and is screened and scored like any other.
+
 ## Application states
 
 ```
-to_be_drafted → drafting → validating ─┬→ to_be_approved ─┬→ ready_to_submit → submitted → interviewing
+(owner picks) → to_be_drafted → drafting → validating ─┬→ to_be_approved ─┬→ ready_to_submit → submitted → interviewing
                                         │                  ├→ (deny draft, first) → drafting
                                         └→ needs_you       └→ closed
 ```
@@ -133,9 +151,9 @@ to_be_drafted → drafting → validating ─┬→ to_be_approved ─┬→ rea
 | `ready_to_submit` | Approved; files unlocked | "I submitted" click, matched confirmation email, or posting closed |
 | `submitted` | Owner has applied | Email event |
 | `interviewing` | An interview email was matched | Email event or manual close |
-| `closed` | Terminal. `closed_reason`: `skipped`, `denied`, `expired`, `unsafe`, `posting_closed`, `rejected_by_employer` | — |
+| `closed` | Terminal. `closed_reason`: `denied`, `expired`, `unsafe`, `posting_closed`, `rejected_by_employer` | — |
 
 ## Reason codes
 
-- **Deny job:** `wrong_level`, `location`, `pay`, `company`
+- **Pass on a posting, or deny job:** `wrong_level`, `location`, `pay`, `company`
 - **Deny draft:** `inaccurate_claim`\*, `overstated`, `missing_experience`, `not_my_voice`, `wrong_answer`, `other`\* (\* note required)
