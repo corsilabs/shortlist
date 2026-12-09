@@ -91,8 +91,8 @@ def _set_properties(document: DocxDocument, *, title: str, author: str) -> None:
 def _set_page(document: DocxDocument) -> None:
     for section in document.sections:
         section.page_width, section.page_height = Inches(8.5), Inches(11)
-        section.left_margin = section.right_margin = Inches(0.75)
-        section.top_margin = section.bottom_margin = Inches(0.7)
+        section.left_margin = section.right_margin = Inches(0.6)
+        section.top_margin = section.bottom_margin = Inches(0.5)
 
 
 def _define_styles(document: DocxDocument) -> None:
@@ -105,20 +105,20 @@ def _define_styles(document: DocxDocument) -> None:
     normal.paragraph_format.line_spacing = 1.0
 
     name = _paragraph_style(document, "Title")
-    _set_font(name, size=18, bold=True)
+    _set_font(name, size=16, bold=True)
     name.paragraph_format.space_after = Pt(2)
     _set_bottom_border(name, visible=False)
 
     section = _paragraph_style(document, "Heading 1")
     _set_font(section, size=11, bold=True)
-    section.paragraph_format.space_before = Pt(10)
-    section.paragraph_format.space_after = Pt(4)
+    section.paragraph_format.space_before = Pt(7)
+    section.paragraph_format.space_after = Pt(3)
     _set_bottom_border(section, visible=True)
 
     entry = styles.add_style(ENTRY_STYLE, WD_STYLE_TYPE.PARAGRAPH)
     entry.base_style = normal
     entry.font.bold = True
-    entry.paragraph_format.space_before = Pt(6)
+    entry.paragraph_format.space_before = Pt(4)
     entry.paragraph_format.keep_with_next = True
 
     bullet = _paragraph_style(document, "List Bullet")

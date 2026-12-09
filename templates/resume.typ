@@ -13,17 +13,17 @@
   author: layout.author,
   date: datetime(year: 2000, month: 1, day: 1), // fixed, so output does not vary by day
 )
-#set page(paper: "us-letter", margin: (x: 0.75in, y: 0.7in))
+#set page(paper: "us-letter", margin: (x: 0.6in, y: 0.5in))
 // Libertinus Serif ships inside the Typst compiler, so no font file is needed and the same
 // font is embedded on every machine. Ligatures off so text extracts cleanly.
-#set text(font: "Libertinus Serif", size: 10.5pt, ligatures: false, hyphenate: false)
-#set par(justify: false, leading: 0.58em, spacing: 0.58em)
-#set list(indent: 0.9em, body-indent: 0.5em, spacing: 0.58em)
+#set text(font: "Libertinus Serif", size: 10pt, ligatures: false, hyphenate: false)
+#set par(justify: false, leading: 0.52em, spacing: 0.52em)
+#set list(indent: 0.9em, body-indent: 0.5em, spacing: 0.52em)
 
 // Real headings (not styled text) so the PDF is tagged and parsers can segment sections.
-#show heading.where(level: 1): it => block(below: 0.5em, text(size: 18pt, weight: "bold", it.body))
-#show heading.where(level: 2): it => block(above: 1.1em, below: 0.65em)[
-  #text(size: 11pt, weight: "bold", it.body)
+#show heading.where(level: 1): it => block(below: 0.45em, text(size: 16pt, weight: "bold", it.body))
+#show heading.where(level: 2): it => block(above: 0.85em, below: 0.55em)[
+  #text(size: 10.5pt, weight: "bold", it.body)
   #v(-0.6em)
   #line(length: 100%, stroke: 0.5pt)
 ]
@@ -31,19 +31,19 @@
 #for (i, b) in layout.blocks.enumerate() {
   // A list swallows the space above the block that follows it, so add it back.
   if b.kind == "entry" and i > 0 and layout.blocks.at(i - 1).kind == "bullet" {
-    v(0.4em)
+    v(0.2em)
   }
   if b.kind == "name" {
     heading(level: 1, b.text)
   } else if b.kind == "headline" {
-    par(text(size: 11pt, b.text))
+    par(text(size: 10.5pt, b.text))
   } else if b.kind == "contact" {
     // Each part is boxed so an address or URL is never split across lines.
     par(b.parts.map(part => box(part)).join([#h(0.5em)|#h(0.5em)]))
   } else if b.kind == "section" {
     heading(level: 2, b.text)
   } else if b.kind == "entry" {
-    block(above: 0.95em, below: 0.58em, sticky: true, strong(b.text))
+    block(above: 0.7em, below: 0.52em, sticky: true, strong(b.text))
   } else if b.kind == "position" {
     par[#emph(b.label)#if b.text != "" [, #b.text]]
   } else if b.kind == "detail" {

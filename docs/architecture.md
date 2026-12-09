@@ -287,6 +287,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D25 | Resumes are at most one page (owner, 2026-12-09; first accepted as two) | **New** |
 | D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
 | D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
+| D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
 ## 10. Cost estimate (us-east-1, verified prices, 2026-12-09)

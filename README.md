@@ -4,7 +4,7 @@ An AWS-native system that finds job postings, tailors a resume and cover letter 
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-09):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 12 hard checks, byte-stable DOCX and PDF rendering, and the diff and keyword report are built and tested; the model call that writes a selection is next. No AWS code yet.
+**Status (2026-12-09):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 12 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step has run once against the live API, on the example. No AWS code yet.
 
 ## What it does
 
@@ -70,4 +70,7 @@ python3.12 -m venv .venv
   --fact-sheet data/fact_sheet.example.yaml --out out/ \
   --base templates/resume_selection.base.example.json \
   --keywords templates/posting_keywords.example.txt     # writes report.json and report.md
+
+# The only command that calls a paid service. Needs `ant auth login` or ANTHROPIC_API_KEY.
+.venv/bin/shortlist tailor posting.txt --fact-sheet data/fact_sheet.example.yaml --out out/
 ```

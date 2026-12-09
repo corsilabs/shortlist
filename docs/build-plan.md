@@ -7,7 +7,7 @@ Milestones are ordered so that each one is demoable alone and the riskiest, most
 The core of the product. Runs on a laptop.
 
 - Load and validate `fact_sheet.yaml` against its schema.
-- Given a posting (pasted text) and the fact sheet, call Claude to produce a resume selection JSON. Any Claude access works for local development.
+- Given a posting (pasted text) and the fact sheet, call Claude to produce a resume selection JSON. Any Claude access works for local development; M1 calls the Claude API directly behind a `DraftingModel` interface (D29).
 - Resolve the selection against the fact sheet into render input (see `templates/resume.example.json`).
 - Implement the 12 hard checks, each with a failing fixture first.
 - Render DOCX (python-docx, fixed zip timestamps) and PDF (Typst).

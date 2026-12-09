@@ -10,6 +10,13 @@
 render input), then runs the file checks on what it wrote. Pass earlier resume.json files
 with ``--approved`` to compare titles and dates against resumes already approved.
 
+``tailor`` is the whole pipeline for one posting: a model drafts the selection, every hard
+check runs, a failing draft gets one repair, and the resume files and the report are
+written. It is the only command that calls a paid service. It needs a Claude API sign-in
+(``ant auth login``) or ANTHROPIC_API_KEY in the environment.
+
+    shortlist tailor posting.txt --fact-sheet data/private/fact_sheet.yaml --out out/
+
 ``report`` writes report.json and report.md: what the selection changes from the base
 resume (another selection file), how each reworded bullet differs from its fact, and
 which posting terms the resume covers. Terms come from ``--keywords`` (one per line),
@@ -29,16 +36,17 @@ from pathlib import Path
 
 from shortlist.errors import FactSheetError, RenderError
 from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
-from shortlist.rendering import RenderInput, canonical_json, render_docx, render_pdf, resolve
+from shortlist.pipeline import Evaluation, evaluate
+from shortlist.rendering import RenderInput, canonical_json
 from shortlist.report import Report, build_report, known_terms_in, to_markdown
 from shortlist.selection import Selection
+from shortlist.tailoring import DraftingModel, ModelError, tailor
+from shortlist.tailoring.claude_api import DEFAULT_MODEL, ClaudeApiModel
 from shortlist.validation import (
     DEFAULT_MAX_PAGES,
     CheckResult,
-    RenderedFiles,
     SelectionReport,
     Status,
-    validate_files,
     validate_selection,
 )
 
@@ -77,12 +85,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     report.add_argument("--base", type=Path, help="the base resume, as a selection file")
     report.add_argument("--keywords", type=Path, help="posting terms, one per line")
     report.add_argument("--posting", type=Path, help="posting text, searched for known skills")
+    draft = commands.add_parser(
+        "tailor", help="draft a resume for a posting with a model, then check and render it"
+    )
+    draft.add_argument("posting", type=Path, help="the posting as a text file")
+    draft.add_argument("--fact-sheet", type=Path, required=True)
+    draft.add_argument("--out", type=Path, required=True, help="directory to write into")
+    draft.add_argument("--base", type=Path, help="the base resume, as a selection file")
+    draft.add_argument("--model", default=DEFAULT_MODEL)
+    draft.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
+    draft.add_argument("--approved", type=Path, nargs="*", default=[], metavar="RESUME_JSON")
     args = parser.parse_args(argv)
 
     if args.command == "check-selection":
         return _check_selection(args.path, args.fact_sheet)
     if args.command == "render":
         return _render(args.path, args.fact_sheet, args.out, args.max_pages, args.approved)
+    if args.command == "tailor":
+        return _tailor(
+            args.posting,
+            args.fact_sheet,
+            args.out,
+            args.base,
+            drafting_model(args.model),
+            args.max_pages,
+            args.approved,
+        )
     if args.command == "report":
         return _report(args.path, args.fact_sheet, args.out, args.base, args.keywords, args.posting)
     return _check_fact_sheet(args.path)
@@ -117,53 +145,146 @@ def _check_selection(path: Path, fact_sheet_path: Path) -> int:
 def _render(
     path: Path, fact_sheet_path: Path, out_dir: Path, max_pages: int, approved_paths: list[Path]
 ) -> int:
-    checked = _run_selection_checks(path, fact_sheet_path)
-    if checked is None:
+    sheet = _load_sheet(fact_sheet_path)
+    raw = _load_json(path)
+    approved = _load_approved(approved_paths)
+    if sheet is None or raw is _UNREADABLE or approved is None:
         return 1
-    sheet, report = checked
-    _print_results(report.results)
-    if report.selection is None or not report.passed:
-        print("FAIL  not rendered: the selection must pass its checks first", file=sys.stderr)
-        return 1
-
     try:
-        approved = [
-            RenderInput.model_validate_json(approved_path.read_text(encoding="utf-8"))
-            for approved_path in approved_paths
-        ]
-    except (OSError, ValueError) as error:
-        print(f"FAIL  cannot read an --approved file ({type(error).__name__})", file=sys.stderr)
-        return 1
-
-    resume = resolve(report.selection, FactSheetIndex.build(sheet))
-    try:
-        files = RenderedFiles(pdf=render_pdf(resume), docx=render_docx(resume))
+        evaluation = evaluate(raw, sheet, approved=approved, max_pages=max_pages)
     except RenderError as error:
         print(f"FAIL  {error}", file=sys.stderr)
+        return 1
+    _print_results(evaluation.results)
+    return _write_resume(evaluation, out_dir, compared_with_approved=bool(approved))
+
+
+def _write_resume(evaluation: Evaluation, out_dir: Path, *, compared_with_approved: bool) -> int:
+    """Write the resume files of a draft that got as far as rendering, and say how it did."""
+    if evaluation.files is None or evaluation.resume is None:
+        print("FAIL  not rendered: the selection must pass its checks first", file=sys.stderr)
         return 1
 
     # The files are written even when a file check fails, so a failing draft can be opened
     # and looked at. The exit code and the FAIL lines say it must not be sent.
     out_dir.mkdir(parents=True, exist_ok=True)
     written = {
-        "resume.docx": files.docx,
-        "resume.pdf": files.pdf,
-        "resume.json": canonical_json(resume),
+        "resume.docx": evaluation.files.docx,
+        "resume.pdf": evaluation.files.pdf,
+        "resume.json": canonical_json(evaluation.resume),
     }
     for name, content in written.items():
         (out_dir / name).write_bytes(content)
-
-    results = validate_files(files, resume, approved=approved, max_pages=max_pages)
-    _print_results(results)
-    if not approved:
+    if not compared_with_approved:
         print("note  check 7 compared against no approved resumes (none given with --approved)")
     for name, content in written.items():
         digest = hashlib.sha256(content).hexdigest()
         print(f"wrote {out_dir / name}: {len(content)} bytes, sha256 {digest}")
-    if any(check.status is not Status.PASSED for check in results):
+    if not evaluation.passed:
         print("FAIL  the files did not pass every check; do not send them", file=sys.stderr)
         return 1
     return 0
+
+
+def drafting_model(name: str) -> DraftingModel:
+    """The model the ``tailor`` command uses. Tests replace this with a fake."""
+    return ClaudeApiModel(name)
+
+
+def _tailor(
+    posting_path: Path,
+    fact_sheet_path: Path,
+    out_dir: Path,
+    base_path: Path | None,
+    model: DraftingModel,
+    max_pages: int,
+    approved_paths: list[Path],
+) -> int:
+    sheet = _load_sheet(fact_sheet_path)
+    approved = _load_approved(approved_paths)
+    if sheet is None or approved is None:
+        return 1
+    base = None
+    if base_path is not None:
+        checked_base = _checked_selection(base_path, fact_sheet_path)
+        if checked_base is None:
+            return 1
+        base = checked_base[1]
+    try:
+        posting = posting_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"FAIL  {posting_path}: cannot read ({type(error).__name__})", file=sys.stderr)
+        return 1
+
+    try:
+        result = tailor(posting, sheet, model, approved=approved, max_pages=max_pages)
+    except (ModelError, RenderError) as error:
+        print(f"FAIL  {error}", file=sys.stderr)
+        return 1
+
+    for number, attempt in enumerate(result.drafts, start=1):
+        reply = attempt.reply
+        label = "draft" if number == 1 else "repair"
+        print(
+            f"{label} by {reply.model}: {reply.input_tokens} input tokens "
+            f"({reply.cached_input_tokens} more read from cache), {reply.output_tokens} output"
+        )
+        _print_results(attempt.evaluation.results)
+
+    final = result.final
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Every reply is kept as the model wrote it, so a draft the checks rejected can be read.
+    for number, attempt in enumerate(result.drafts, start=1):
+        (out_dir / f"draft-{number}.json").write_text(attempt.reply.text, encoding="utf-8")
+    selection_text = json.dumps(final.raw_selection, indent=2, ensure_ascii=False) + "\n"
+    (out_dir / "selection.json").write_text(selection_text, encoding="utf-8")
+    (out_dir / "posting_keywords.txt").write_text(
+        "".join(f"{term}\n" for term in final.keywords), encoding="utf-8"
+    )
+    print(f"wrote {len(result.drafts)} draft(s), selection.json and posting_keywords.txt")
+
+    status = _write_resume(final.evaluation, out_dir, compared_with_approved=bool(approved))
+    if final.evaluation.selection is not None and final.evaluation.files is not None:
+        index = FactSheetIndex.build(sheet)
+        report = build_report(final.evaluation.selection, index, base=base, keywords=final.keywords)
+        (out_dir / "report.json").write_bytes(canonical_json(report))
+        (out_dir / "report.md").write_text(to_markdown(report, index), encoding="utf-8")
+        _print_report(report)
+        print(f"wrote {out_dir / 'report.json'} and {out_dir / 'report.md'}")
+    if not result.passed:
+        print(
+            "FAIL  needs you: the draft still fails after its one repair; it was not retried",
+            file=sys.stderr,
+        )
+    return status
+
+
+_UNREADABLE = object()
+
+
+def _load_sheet(path: Path) -> FactSheet | None:
+    try:
+        return load_fact_sheet(path)
+    except FactSheetError as error:
+        print(f"FAIL  {path}: {len(error.issues)} issue(s)", file=sys.stderr)
+        return None
+
+
+def _load_json(path: Path) -> object:
+    """The file as parsed JSON, or ``_UNREADABLE`` after reporting why not."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"FAIL  {path}: cannot read as JSON ({type(error).__name__})", file=sys.stderr)
+        return _UNREADABLE
+
+
+def _load_approved(paths: Sequence[Path]) -> list[RenderInput] | None:
+    try:
+        return [RenderInput.model_validate_json(path.read_text(encoding="utf-8")) for path in paths]
+    except (OSError, ValueError) as error:
+        print(f"FAIL  cannot read an --approved file ({type(error).__name__})", file=sys.stderr)
+        return None
 
 
 def _report(
@@ -274,15 +395,11 @@ def _run_selection_checks(
     path: Path, fact_sheet_path: Path
 ) -> tuple[FactSheet, SelectionReport] | None:
     """Load both files and run the selection checks, or report why that was not possible."""
-    try:
-        sheet = load_fact_sheet(fact_sheet_path)
-    except FactSheetError as error:
-        print(f"FAIL  {fact_sheet_path}: {len(error.issues)} issue(s)", file=sys.stderr)
+    sheet = _load_sheet(fact_sheet_path)
+    if sheet is None:
         return None
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        print(f"FAIL  {path}: cannot read as JSON ({type(error).__name__})", file=sys.stderr)
+    raw = _load_json(path)
+    if raw is _UNREADABLE:
         return None
     return sheet, validate_selection(raw, sheet)
 

@@ -23,7 +23,7 @@ class Kind(StrEnum):
     CONTACT = "contact"  # uses ``parts``; each part stays on one line
     SECTION = "section"
     ENTRY = "entry"  # the bold first line of an employer, project or degree
-    POSITION = "position"  # ``label`` is a title; ``text`` is its dates, and location if any
+    POSITION = "position"  # ``label`` is a title or degree; ``text`` is its place and dates
     DETAIL = "detail"
     BULLET = "bullet"
     LABELLED = "labelled"  # ``label: text``, for skill groups
@@ -99,8 +99,12 @@ def _blocks(resume: RenderInput) -> Iterator[Block]:
     if resume.education:
         yield _section("Education")
         for degree in resume.education:
-            yield _entry(degree.credential)
-            yield _detail(_joined(degree.institution, degree.end))
+            # One line per degree: on a one-page resume the space belongs to experience.
+            yield Block(
+                kind=Kind.POSITION,
+                label=degree.credential,
+                text=_joined(degree.institution, degree.end),
+            )
 
     if resume.certifications:
         yield _section("Certifications")

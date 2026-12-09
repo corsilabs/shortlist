@@ -9,6 +9,8 @@ description = "Job-application agent: tailors resumes from a verified fact sheet
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    # The tailoring step calls the Claude API. Tests use a fake model and never call it.
+    "anthropic>=2.18,<3",
     "jsonschema>=4.21",
     "pydantic>=2.7",
     # Runtime, not dev: hard checks 8 to 11 read the rendered PDF with it.

@@ -82,7 +82,7 @@ def check_wording(
         if not word:
             continue
         if any(char.isdigit() for char in word):
-            if not mentions(source_text, word):
+            if not _number_is_sourced(word, source_text):
                 yield Issue("number-added", path, f"{word!r} is not in the cited fact")
         elif flag_new_terms:
             for position, part in enumerate(_parts(word)):
@@ -96,6 +96,20 @@ def check_wording(
                         "new-term", path, f"{part!r} is not in the cited fact or its skills"
                     )
         at_sentence_start = raw.endswith(_SENTENCE_END)
+
+
+def _number_is_sourced(word: str, source_text: str) -> bool:
+    """True if ``word`` is in the source, or is a compound whose every number is.
+
+    "9-day" restates a fact that says "9 days": the number is the same and only
+    the grammar changed. "8-day" does not, because "8" is not in the fact.
+    """
+    if mentions(source_text, word):
+        return True
+    numbers = [part for part in _parts(word) if any(char.isdigit() for char in part)]
+    return len(numbers) < len(_parts(word)) and all(
+        mentions(source_text, number) for number in numbers
+    )
 
 
 def _words(text: str) -> Iterator[str]:

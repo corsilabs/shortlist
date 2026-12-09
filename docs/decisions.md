@@ -134,6 +134,18 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
 
+### D29. M1 calls the Claude API directly, behind an interface — Proposed
+
+**Why.** The local pipeline needs a model before any AWS resource exists. Calling the Claude API needs only a Console sign-in, and the owner's subscription includes API credits. Bedrock bills through AWS (those credits do not apply) and means creating cloud resources a milestone early. The deployed system still uses Bedrock through AgentCore (D2); nothing about that changes.
+
+**How.** The tailoring step depends on a `DraftingModel` interface with one method. `ClaudeApiModel` is the only code that imports the SDK; the M3 Bedrock adapter replaces it. One request, no tools, structured output constrained to the selection schema inside an envelope that also carries `posting_keywords` for the report (closing B18). The instructions and fact sheet are cached system blocks; the posting goes last. Model: Sonnet 5.5 (D2). A failing draft gets one repair as a fresh request holding the posting, the failed draft and the failures (D24).
+
+**What the model is not sent.** The owner's name, email, phone, location and links, and each fact's private `evidence` note. Code copies contact details to the resume, so the model has no use for them.
+
+**Refusals.** The request opts into the API's server-side fallback, which retries a request a safety classifier declined on the model the API recommends. The reply records which model answered. Bedrock has no equivalent, so the M3 adapter must handle a refusal itself.
+
+**Consequences.** Tests use a fake model and never call the API or need credentials. Until M2 there is no prompt-injection screen in front of the model (rule 7's screen is a Guardrails filter); the M1 defences are that the posting is passed as data, the model has no tools, and every reply goes through the hard checks.
+
 ### D23. Deterministic DOCX and PDF from one JSON — Proposed, partly verified
 
 **Why.** Different ATS parsers favour different formats, so both are produced from the same content. python-docx builds the DOCX from a fixed template; rewriting the zip with fixed timestamps makes it byte-identical across runs (tested). Typst builds a tagged PDF with a fixed creation date, ligatures off and an embedded font. Both fit one Lambda zip of about 40 MB.
