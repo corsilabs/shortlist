@@ -71,7 +71,13 @@ on `main`.
 ## Dependencies
 
 Add one only when the standard library will not do, and say why in the pull request.
-Dependabot proposes updates weekly. `typst` stays pinned, because the PDF bytes depend on the
-compiler version. In `infra/`, versions are exact (`.npmrc` sets `save-exact`) and
+Dependabot proposes updates weekly. Three are held back by `ignore` rules in
+`.github/dependabot.yml`, and are upgraded by hand:
+
+- `typst` stays pinned, because the PDF bytes depend on the compiler version.
+- `typescript` stays below 6.1 until typescript-eslint and eslint-plugin-awscdk support newer.
+- `@types/node` stays on the Node major in `infra/.node-version`; move both together.
+
+In `infra/`, versions are exact (`.npmrc` sets `save-exact`) and
 `package-lock.json` is committed; CI installs with `npm ci`, which refuses a lock that does
 not match.
