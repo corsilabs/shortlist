@@ -1,0 +1,14 @@
+{
+  "description": "An earlier title at the employer is left out, so the whole tenure reads as the senior title.",
+  "target": "render_input",
+  "set": {},
+  "delete": [
+    "roles/0/positions/1"
+  ],
+  "expect": {
+    "check": 2,
+    "codes": [
+      "identity-mismatch"
+    ]
+  }
+}

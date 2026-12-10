@@ -1,0 +1,13 @@
+{
+  "description": "A bullet carries zero-width characters, which can hide or split words.",
+  "target": "files",
+  "set": {
+    "roles/1/bullets/0": "Built an event pipe\u200bline on AWS Lambda and SQS processing 2 million events a day."
+  },
+  "expect": {
+    "check": 11,
+    "codes": [
+      "zero-width-character"
+    ]
+  }
+}

@@ -1,84 +1,61 @@
 // Single-column, parser-safe resume. See docs/resume-format.md for the rules it follows.
-// NOT YET COMPILED: written without Typst installed. Compile and fix in milestone M1.
 //
-// Usage:  typst compile --input data=resume.example.json resume.typ resume.pdf
-// For byte-stable output also pass a fixed creation timestamp (see `typst compile --help`).
+// Compiled by src/shortlist/rendering/pdf.py, which passes the layout as JSON in
+// `sys.inputs.layout`, ignores system fonts and fixes the creation timestamp.
 //
-// Input is the *resolved* render input (templates/resume.example.json): the resume selection
-// merged with identity facts copied from the fact sheet by code.
+// The layout is a list of blocks (src/shortlist/rendering/layout.py). This file decides only
+// how each kind of block looks. Every string is inserted as text, never evaluated as markup.
 
-#let data = json(sys.inputs.at("data", default: "resume.example.json"))
-#let b = data.basics
+#let layout = json(bytes(sys.inputs.layout))
 
 #set document(
-  title: b.name + " - Resume",
-  author: b.name,
+  title: layout.title,
+  author: layout.author,
   date: datetime(year: 2000, month: 1, day: 1), // fixed, so output does not vary by day
 )
-#set page(paper: "us-letter", margin: (x: 0.75in, y: 0.7in))
-// Bundle this font with the Lambda and pass --font-path. Ligatures off so text extracts cleanly.
-#set text(font: "Libertinus Serif", size: 10.5pt, ligatures: false, hyphenate: false)
-#set par(justify: false, leading: 0.58em)
-#set list(indent: 0.9em, body-indent: 0.5em, spacing: 0.5em)
+#set page(paper: "us-letter", margin: (x: 0.6in, y: 0.5in))
+// Libertinus Serif ships inside the Typst compiler, so no font file is needed and the same
+// font is embedded on every machine. Ligatures off so text extracts cleanly.
+#set text(font: "Libertinus Serif", size: 10pt, ligatures: false, hyphenate: false)
+#set par(justify: false, leading: 0.52em, spacing: 0.52em)
+#set list(indent: 0.9em, body-indent: 0.5em, spacing: 0.52em)
+// A hyphenated word stays on one line. Broken after the hyphen, a parser that rejoins lines
+// reads "labor-" + "management" as "labormanagement". The box changes no characters.
+#show regex("[\p{L}\p{N}]+(-[\p{L}\p{N}]+)+"): it => box(it)
 
 // Real headings (not styled text) so the PDF is tagged and parsers can segment sections.
-#show heading.where(level: 1): it => block(below: 0.35em, text(size: 18pt, weight: "bold", it.body))
-#show heading.where(level: 2): it => block(above: 1em, below: 0.5em)[
-  #text(size: 11pt, weight: "bold", upper(it.body))
-  #v(-0.55em)
+#show heading.where(level: 1): it => block(below: 0.45em, text(size: 16pt, weight: "bold", it.body))
+#show heading.where(level: 2): it => block(above: 0.85em, below: 0.55em)[
+  #text(size: 10.5pt, weight: "bold", it.body)
+  #v(-0.6em)
   #line(length: 100%, stroke: 0.5pt)
 ]
 
-// Name and contact details in the body, at the very top. Never in a page header or footer.
-= #b.name
-
-#if "headline" in b and b.headline != none [#text(size: 11pt, b.headline) \ ]
-#{
-  let parts = (b.email,)
-  if "phone" in b and b.phone != none { parts.push(b.phone) }
-  parts.push(b.location)
-  for l in b.at("links", default: ()) { parts.push(l.url) }
-  parts.join("  |  ")
+#for (i, b) in layout.blocks.enumerate() {
+  // A list swallows the space above the block that follows it, so add it back.
+  if b.kind == "entry" and i > 0 and layout.blocks.at(i - 1).kind == "bullet" {
+    v(0.2em)
+  }
+  if b.kind == "name" {
+    heading(level: 1, b.text)
+  } else if b.kind == "headline" {
+    par(text(size: 10.5pt, b.text))
+  } else if b.kind == "contact" {
+    // Each part is boxed so an address or URL is never split across lines.
+    par(b.parts.map(part => box(part)).join([#h(0.5em)|#h(0.5em)]))
+  } else if b.kind == "section" {
+    heading(level: 2, b.text)
+  } else if b.kind == "entry" {
+    block(above: 0.7em, below: 0.52em, sticky: true, strong(b.text))
+  } else if b.kind == "position" {
+    par[#emph(b.label)#if b.text != "" [, #b.text]]
+  } else if b.kind == "detail" {
+    par(b.text)
+  } else if b.kind == "bullet" {
+    list.item(b.text)
+  } else if b.kind == "labelled" {
+    par[#strong(b.label + ":") #b.text]
+  } else {
+    panic("unknown block kind: " + b.kind)
+  }
 }
-
-== Summary
-#data.summary.join(" ")
-
-== Experience
-#for r in data.roles [
-  *#r.title* \
-  #r.employer#if "location" in r and r.location != none [, #r.location] \
-  #r.dates
-  #for bullet in r.bullets [
-    - #bullet
-  ]
-  #v(0.3em)
-]
-
-#if data.at("projects", default: ()).len() > 0 [
-  == Projects
-  #for p in data.projects [
-    *#p.name*#if "dates" in p and p.dates != none [ (#p.dates)]
-    #for bullet in p.bullets [
-      - #bullet
-    ]
-  ]
-]
-
-== Skills
-#for group in data.skills [
-  *#group.category:* #group.items.join(", ") \
-]
-
-== Education
-#for e in data.education [
-  *#e.credential* \
-  #e.institution#if "end" in e and e.end != none [, #e.end] \
-]
-
-#if data.at("certifications", default: ()).len() > 0 [
-  == Certifications
-  #for c in data.certifications [
-    #c.name, #c.issuer#if "issued" in c and c.issued != none [, #c.issued] \
-  ]
-]

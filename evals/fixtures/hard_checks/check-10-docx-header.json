@@ -1,0 +1,16 @@
+{
+  "description": "The DOCX has text in the page header.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_header",
+      "text": "Jordan Avery - Resume"
+    }
+  ],
+  "expect": {
+    "check": 10,
+    "codes": [
+      "header-footer"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "A skill is shown under a name the fact sheet does not declare.",
+  "target": "selection",
+  "set": {
+    "skills/2/display_as": "LLM search"
+  },
+  "delete": [],
+  "expect": {
+    "check": 4,
+    "codes": [
+      "bad-display-as"
+    ]
+  }
+}

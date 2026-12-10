@@ -1,0 +1,14 @@
+{
+  "description": "The selection lists an interest that is not in the fact sheet.",
+  "target": "selection",
+  "set": {
+    "interest_ids/0": "golf"
+  },
+  "delete": [],
+  "expect": {
+    "check": 1,
+    "codes": [
+      "unknown-interest"
+    ]
+  }
+}

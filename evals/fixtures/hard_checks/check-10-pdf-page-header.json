@@ -1,0 +1,17 @@
+{
+  "description": "The PDF has text in the page header.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_replace",
+      "old": "#set page(paper: \"us-letter\",",
+      "new": "#set page(header: [Resume], paper: \"us-letter\","
+    }
+  ],
+  "expect": {
+    "check": 10,
+    "codes": [
+      "header-footer"
+    ]
+  }
+}

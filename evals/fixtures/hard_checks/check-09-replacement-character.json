@@ -1,0 +1,17 @@
+{
+  "description": "A character did not survive into the file and reads back as U+FFFD.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_replace",
+      "old": "Terraform onboarding",
+      "new": "Terra\ufffdform onboarding"
+    }
+  ],
+  "expect": {
+    "check": 9,
+    "codes": [
+      "extraction-artifact"
+    ]
+  }
+}

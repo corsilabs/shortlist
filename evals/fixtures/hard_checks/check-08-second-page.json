@@ -1,0 +1,44 @@
+{
+  "description": "Too many bullets: the resume runs onto a second page.",
+  "target": "files",
+  "set": {
+    "roles/0/bullets": [
+      "Delivered customer integration number 1 from discovery through production rollout and handover.",
+      "Delivered customer integration number 2 from discovery through production rollout and handover.",
+      "Delivered customer integration number 3 from discovery through production rollout and handover.",
+      "Delivered customer integration number 4 from discovery through production rollout and handover.",
+      "Delivered customer integration number 5 from discovery through production rollout and handover.",
+      "Delivered customer integration number 6 from discovery through production rollout and handover.",
+      "Delivered customer integration number 7 from discovery through production rollout and handover.",
+      "Delivered customer integration number 8 from discovery through production rollout and handover.",
+      "Delivered customer integration number 9 from discovery through production rollout and handover.",
+      "Delivered customer integration number 10 from discovery through production rollout and handover.",
+      "Delivered customer integration number 11 from discovery through production rollout and handover.",
+      "Delivered customer integration number 12 from discovery through production rollout and handover.",
+      "Delivered customer integration number 13 from discovery through production rollout and handover.",
+      "Delivered customer integration number 14 from discovery through production rollout and handover.",
+      "Delivered customer integration number 15 from discovery through production rollout and handover.",
+      "Delivered customer integration number 16 from discovery through production rollout and handover.",
+      "Delivered customer integration number 17 from discovery through production rollout and handover.",
+      "Delivered customer integration number 18 from discovery through production rollout and handover.",
+      "Delivered customer integration number 19 from discovery through production rollout and handover.",
+      "Delivered customer integration number 20 from discovery through production rollout and handover.",
+      "Delivered customer integration number 21 from discovery through production rollout and handover.",
+      "Delivered customer integration number 22 from discovery through production rollout and handover.",
+      "Delivered customer integration number 23 from discovery through production rollout and handover.",
+      "Delivered customer integration number 24 from discovery through production rollout and handover.",
+      "Delivered customer integration number 25 from discovery through production rollout and handover.",
+      "Delivered customer integration number 26 from discovery through production rollout and handover.",
+      "Delivered customer integration number 27 from discovery through production rollout and handover.",
+      "Delivered customer integration number 28 from discovery through production rollout and handover.",
+      "Delivered customer integration number 29 from discovery through production rollout and handover.",
+      "Delivered customer integration number 30 from discovery through production rollout and handover."
+    ]
+  },
+  "expect": {
+    "check": 8,
+    "codes": [
+      "too-many-pages"
+    ]
+  }
+}

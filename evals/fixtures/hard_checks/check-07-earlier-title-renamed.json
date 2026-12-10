@@ -1,0 +1,13 @@
+{
+  "description": "An earlier approved resume gave a different title for the same job.",
+  "target": "approved_history",
+  "set": {
+    "0/roles/0/positions/1/title": "Associate Solutions Engineer"
+  },
+  "expect": {
+    "check": 7,
+    "codes": [
+      "history-rewritten"
+    ]
+  }
+}

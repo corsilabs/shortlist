@@ -1,6 +1,6 @@
 # rendering
 
-**Status:** not started. **Milestone:** M1.
+**Status:** the core is built and tested in `src/shortlist/rendering/` (resolve, layout, DOCX, PDF, canonical JSON). This Lambda adapter, the hashing of files into a manifest and the S3 writes are not started. **Milestone:** M1 for the core, M3 for the adapter.
 
 Resolves the selection against the fact sheet into render input, then builds DOCX (python-docx, fixed zip timestamps) and PDF (Typst, fixed date, ligatures off, embedded font). Hashes canonical JSON and both files. Renders twice and compares.
 

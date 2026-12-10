@@ -1,0 +1,15 @@
+{
+  "description": "A renderer writes the current time into the file, so two runs differ.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "unstable_renderer"
+    }
+  ],
+  "expect": {
+    "check": 12,
+    "codes": [
+      "unstable-render"
+    ]
+  }
+}

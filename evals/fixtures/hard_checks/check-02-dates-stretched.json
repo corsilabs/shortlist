@@ -1,0 +1,14 @@
+{
+  "description": "The printed dates start a year early.",
+  "target": "render_input",
+  "set": {
+    "roles/1/positions/0/dates": "Jun 2018 - Feb 2022"
+  },
+  "delete": [],
+  "expect": {
+    "check": 2,
+    "codes": [
+      "identity-mismatch"
+    ]
+  }
+}

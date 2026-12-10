@@ -1,20 +1,23 @@
-# Job application agent
+# Shortlist: a job application agent
 
-An AWS-native system that finds job postings, tailors a resume and cover letter to each one, puts every draft in front of a person for approval, and tracks each application through to interviews. The person submits every application by hand.
+[![CI](https://github.com/corsilabs/shortlist/actions/workflows/ci.yml/badge.svg)](https://github.com/corsilabs/shortlist/actions/workflows/ci.yml)
+
+An AWS-native system that finds job postings, tailors a resume and cover letter to each one the owner picks, puts every draft in front of a person for approval, and tracks each application through to interviews. The person submits every application by hand.
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-09):** design complete at v3, repo scaffolded, no service code written yet.
+**Status (2026-12-10):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 13 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step runs against the live API. CI runs on every pull request. No AWS code yet; from M2 everything is built on its deployed AWS path (D31).
 
 ## What it does
 
 1. **Finds jobs.** Polls company job boards on Greenhouse, Lever and Ashby directly. A Google Jobs search API is used only to discover new company boards.
 2. **Scores fit.** A small model extracts requirements and scores each posting against the owner's profile.
-3. **Tailors.** A drafting agent selects, orders and lightly rephrases bullets from a verified fact sheet. It never writes employers, titles, dates or contact details.
-4. **Validates and renders.** Code checks every draft, then renders identical content to DOCX and PDF.
-5. **Waits for approval.** The tracker shows a card with a diff against the base resume. The owner approves or denies with a reason.
-6. **Hands off for submission.** Approved applications appear under "Ready to submit" with the files and answers. The owner submits on the employer's site.
-7. **Tracks.** Forwarded email updates each application's status and adds confirmed interviews to a Google calendar.
+3. **Lets the owner pick.** Qualified postings appear in a Jobs list. The owner picks the ones worth a resume and passes on the rest with a reason.
+4. **Tailors.** For each picked posting, a drafting agent selects, orders and lightly rephrases bullets from a verified fact sheet. It never writes employers, titles, dates or contact details.
+5. **Validates and renders.** Code checks every draft, then renders identical content to DOCX and PDF.
+6. **Waits for approval.** The tracker shows a card with a diff against the base resume. The owner approves or denies with a reason.
+7. **Hands off for submission.** Approved applications appear under "Ready to submit" with the files and answers. The owner submits on the employer's site.
+8. **Tracks.** Forwarded email updates each application's status and adds confirmed interviews to a Google calendar.
 
 ## What it deliberately does not do
 
@@ -39,6 +42,8 @@ It is also a portfolio project for a forward deployed engineer (FDE) role: the d
 | [schemas/](schemas) | JSON Schemas: fact sheet, resume selection, manifest |
 | [data/](data) | Example fact sheet and profile. Real ones go in `data/private/`, which is git-ignored |
 | [templates/](templates) | The Typst resume template and its example input |
+| [src/shortlist/](src/shortlist) | The core Python library: pure, deterministic code with no AWS dependency. Services are thin adapters over it |
+| [tests/](tests) | Unit tests for the core library |
 | [services/](services) | One folder per Lambda or agent (empty skeletons with a README) |
 | [infra/](infra) | CDK app (skeleton) |
 | [web/](web) | Tracker front end (skeleton) |
@@ -49,3 +54,27 @@ It is also a portfolio project for a forward deployed engineer (FDE) role: the d
 
 1. Owner: work through [docs/open-questions.md](docs/open-questions.md), starting with the experience intake.
 2. Builder: read [AGENTS.md](AGENTS.md), then build milestone M1 in [docs/build-plan.md](docs/build-plan.md). M1 runs entirely on a laptop with no AWS account.
+
+## Development
+
+Needs Python 3.12. Every change goes through a pull request that passes CI; see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pre-commit install     # run the checks on every commit
+.venv/bin/pytest --cov           # tests; fails under 90% coverage
+.venv/bin/ruff check .           # lint
+.venv/bin/ruff format --check .  # formatting
+.venv/bin/mypy                   # strict type check
+.venv/bin/shortlist check-fact-sheet data/fact_sheet.example.yaml
+.venv/bin/shortlist render templates/resume_selection.example.json \
+  --fact-sheet data/fact_sheet.example.yaml --out out/   # runs the checks; writes resume.docx, resume.pdf, resume.json
+.venv/bin/shortlist report templates/resume_selection.example.json \
+  --fact-sheet data/fact_sheet.example.yaml --out out/ \
+  --base templates/resume_selection.base.example.json \
+  --keywords templates/posting_keywords.example.txt     # writes report.json and report.md
+
+# The only command that calls a paid service. Needs `ant auth login` or ANTHROPIC_API_KEY.
+.venv/bin/shortlist tailor posting.txt --fact-sheet data/fact_sheet.example.yaml --out out/
+```

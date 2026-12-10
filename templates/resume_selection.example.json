@@ -47,5 +47,6 @@
   ],
   "education_ids": ["ut-bs"],
   "certification_ids": ["aws-saa"],
+  "interest_ids": ["trail-running", "sourdough"],
   "gaps": ["Kubernetes (posting lists it as preferred; not in the fact sheet)"]
 }

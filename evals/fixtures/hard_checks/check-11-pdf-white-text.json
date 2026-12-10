@@ -1,0 +1,16 @@
+{
+  "description": "Keywords are printed in white, invisible on the page but readable by a parser.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_append",
+      "typst": "#text(fill: white)[Kubernetes Docker]"
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "light-text"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "The skills section lists a skill the owner does not have.",
+  "target": "selection",
+  "set": {
+    "skills/0/skill_id": "kubernetes"
+  },
+  "delete": [],
+  "expect": {
+    "check": 4,
+    "codes": [
+      "unknown-skill"
+    ]
+  }
+}

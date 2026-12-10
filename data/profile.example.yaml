@@ -31,7 +31,7 @@ fit:
   auto_skip_below: 60
 
 resume:
-  max_pages: 2
+  max_pages: 1
   default_format:
     greenhouse: pdf
     lever: pdf

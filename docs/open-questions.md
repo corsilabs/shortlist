@@ -55,17 +55,25 @@ Each needs you; an agent should not create these.
 
 1. **Board suggestions.** Should the agent suggest new company boards from companies similar to ones you approve? (Default: no, until the basics work.)
 2. **Cover letters.** Always, only when the form asks, or never? (Default: only when the form has a cover-letter field or you request one.)
-3. **Daily volume.** A cap on new approval cards per day so the queue stays reviewable? (Default: 15, highest fit first.)
+3. ~~**Daily volume.** A cap on new approval cards per day~~ Moot since D27 (2026-12-09): a card exists only for a posting you picked, so you set the volume yourself.
 4. **Notifications.** How to be told about new cards and "Needs you" items: email digest, or just the tracker?
-5. **Rescue path.** May you add a posting by pasting a URL? (Default: yes; it enters at fit scoring.)
+5. ~~**Rescue path.** May you add a posting by pasting a URL?~~ Resolved by D27 (2026-12-09): yes, by URL or pasted text. It is screened and scored, then joins the Jobs list.
 6. **Demo data.** For the video, real applications with details blurred, or a fictional candidate?
+
+### A8. A licence for the public repository — blocks nothing
+
+The repository is public (D31) with no licence file, so others may read the code but have no right to reuse it. That is a valid choice. If reuse should be allowed, MIT is the usual pick for a portfolio project. The owner decides.
+
+### A9. An AWS account and a deploy role — blocks the deployed half of M2
+
+Continuous delivery needs an AWS account for this project, a role that GitHub Actions assumes through OIDC (no long-lived keys), and a budget alarm. Creating them is the owner's call (`AGENTS.md` §8).
 
 ## B. Technical items to resolve
 
 | # | Item | Why it matters | How to resolve | Blocks |
 |---|---|---|---|---|
-| B1 | Is Typst PDF output byte-identical across runs and platforms? | Approval binds to file hashes | Render twice in CI on the Lambda architecture and compare | M1 |
-| B2 | `templates/resume.typ` has never been compiled | It may have syntax errors | Install Typst, compile against the example, fix | M1 |
+| B1 | Is Typst PDF output byte-identical across platforms? Across runs on one machine it is (tested 2026-12-09, macOS arm64) | Approval binds to file hashes | Render in CI on the Lambda architecture and compare with a local render | M3 |
+| B2 | ~~`templates/resume.typ` has never been compiled~~ Resolved 2026-12-09: it compiles and is covered by tests | | | |
 | B3 | Does the Guardrails grounding *source* count toward billed text units? | Grounding cost ranges $0.30–4.30 a month | Read `usage` on one real call | M3 |
 | B4 | Grounding threshold | 0.7 is a starting guess | Calibrate on fixtures: true rephrases vs fabricated ones | M3 |
 | B5 | Exact Bedrock inference-profile IDs for the 5.5 models | Needed in code | Bedrock console | M3 |
@@ -75,7 +83,16 @@ Each needs you; an agent should not create these.
 | B9 | Aurora cold start vs tracker first paint | 15–30 s resume would feel broken | Show a "waking up" state, or reconsider DSQL or DynamoDB | M4 |
 | B10 | ATS polling limits | None are documented | Start at 6 h; watch for 429s | M2 |
 | B11 | Embedding model and dimension | `postings.embedding` assumes 1024 | Choose when retrieval is built; may not be needed at this scale | M2 |
-| B12 | How "similarity ≥ 0.98" between expected and extracted text is measured | Check 9 needs a definition | Pick a metric (normalised token-level ratio), fix it in a test | M1 |
+| B12 | ~~How "similarity ≥ 0.98" between expected and extracted text is measured~~ Resolved 2026-12-09: difflib's ratio over whitespace-split tokens (2 × matching tokens ÷ total tokens), with a hyphen at a line end joined to the next word and bullet glyphs dropped. Fixed by `tests/test_file_checks.py` | | | |
+| B13 | Check 7 has no way to accept a deliberate correction. If the owner fixes a wrong title or date in the fact sheet, every later draft fails against the resumes approved before the fix | The owner would be blocked on every card for that employer | Let the owner acknowledge a correction on the Needs you card, recorded against the fact sheet version | M3 |
+| B14 | ~~Check 8 measures pages on the PDF only~~ Checked by hand 2026-12-09: the owner opened a full-page tailored DOCX (about 60 of 62 estimated lines) in Microsoft Word and it was one page. Still not an automated check: a scripted read of Word's page count failed, so a DOCX that runs long in Word would not be caught by code | | | |
+| B15 | Check 11 does not see text hidden behind a shape, placed off the page, or inside a PDF form object | Check 10 forbids the shapes and images this would need and the renderers produce none, but a file from elsewhere could carry them | Add position and form-object analysis if files ever come from outside the renderers | M6 |
+| B16 | How screening and scoring are triggered per posting | They were the first states of the application workflow. With D27 they run before an application exists, so they need their own trigger | Choose between a short Express workflow per posting and SQS → Lambda when the pollers are built | M2 |
+| B17 | A posting edited after the owner passed on it | A pass may no longer apply if the level, location or pay changed | Decide whether an edit clears `passed_at` or only flags the posting under the filter | M3 |
+| B18 | ~~Where the posting's keyword list comes from~~ Resolved 2026-12-09: the tailoring call returns `posting_keywords` beside the selection, and code sorts them into the three groups (D29) | | | |
+| B19 | ~~The tailoring step has never run against the live API~~ Resolved 2026-12-09: one live run on the example. The request was accepted, the first draft failed check 5, the one repair passed all checks, and the repair read the instructions and fact sheet from the cache | | | |
+| B20 | One page is tight for the owner's history. After the layout was tightened on 2026-12-09 (10 pt, 0.5 in margins, smaller gaps, one line per degree) the private sample fits one page at 9 bullets with every section kept; before, it did not fit at any count | A draft that keeps every optional section has room for about 9 bullets | See how live drafts do. If 9 is too few, let the model drop projects or interests, or revisit D25. The Word file's page count is still unchecked (B14) | M1 |
+| B21 | No prompt-injection screen in front of the model until M2 | Rule 7 calls for one. M1 relies on passing the posting as data, giving the model no tools, and the hard checks | Add the Guardrails prompt-attack filter with the scorer (M2); until then, tailor only postings the owner has read | M2 |
 
 ## C. Settled (do not reopen without new evidence)
 

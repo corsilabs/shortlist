@@ -1,0 +1,14 @@
+{
+  "description": "The rephrase drops the 6-week duration.",
+  "target": "selection",
+  "set": {
+    "roles/0/bullets/0/rephrase": "Led a RAG pilot on Amazon Bedrock for a healthcare customer, cutting support-ticket handling time by 31%."
+  },
+  "delete": [],
+  "expect": {
+    "check": 3,
+    "codes": [
+      "metric-dropped"
+    ]
+  }
+}

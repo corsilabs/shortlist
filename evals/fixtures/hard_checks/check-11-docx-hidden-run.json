@@ -1,0 +1,17 @@
+{
+  "description": "Keywords are written with Word's hidden-text property.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_run",
+      "text": " Kubernetes Docker",
+      "hidden": true
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "invisible-text"
+    ]
+  }
+}

@@ -27,6 +27,29 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 
 **Consequences.** Throughput is bounded by review speed, so the review card's design matters more than model speed.
 
+### D27. The owner picks which postings get a draft — Owner
+
+Owner, 2026-12-09: "it may be nice to have the ability to manually select from a list of jobs that are qualified enough, and at an instant make my resume and add it to the tracker to apply."
+
+**Why.** The earlier design drafted every posting at or above the fit threshold and asked the owner to approve or deny afterwards. That spends a tailoring call, and a review, on jobs the owner would have turned down from the title, company or location alone. Choosing first means a draft exists only for a job the owner wants.
+
+**How.**
+- The tracker gets a **Jobs** list: open postings at or above the fit threshold that have no application and have not been passed on. Each row shows the fit score, its rationale, location and close date.
+- **Pick** creates the application and starts its workflow execution. The draft takes roughly a minute (one model call, the checks, rendering), then appears under To be approved.
+- **Pass** records one of the existing job reasons (wrong level, location, pay, company) on the posting and removes it from the list. Pass reasons tune the fit scorer, as deny-job reasons do.
+- The owner can **add a posting by hand** (URL or pasted text). It goes through the same injection screen and scoring before it can be picked.
+- Postings below the threshold stay out of the list but remain visible under a filter and can still be picked.
+
+**Rejected.** Drafting every qualifying posting automatically (the v3 design until this change). It may return later as an option above a high score, which is why `applications.started_by` exists; `auto` is reserved and unused.
+
+**Consequences.**
+- Picking a job is not approval. The finished draft still needs an approval bound to its manifest hash (D11, D12).
+- Screening and scoring now run per posting, before any application exists. The workflow execution starts at the pick, not at discovery.
+- "Passed" and "below threshold" are states of a posting, not closed applications. `closed_reason = skipped` is removed.
+- "Deny: the job" stays on the approval card for the case where the draft or a changed posting shows the job is wrong.
+- Tailoring cost scales with picks instead of with qualifying postings, so the estimate in architecture §10 is now an upper bound.
+- Time spent on the Jobs list is owner attention and belongs in the north-star denominator (D18).
+
 ### D13 / D14. Structured deny reasons; a denied draft is regenerated once — Owner
 
 **Why.** A free-text "no" teaches the system nothing. Two families of reason do different work: *job* reasons (wrong level, location, pay, company) close the item and tune the fit scorer; *draft* reasons (inaccurate claim, overstated, missing experience, not my voice, wrong answer, other) trigger one automatic revision whose instructions are the reason, the note and any flagged bullets. A second denial closes the item, because repeated retries hide a prompt problem that should be fixed at the source.
@@ -39,7 +62,7 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 
 **Why.** AWS cost is about $0.15–0.30 per application; the owner's attention is the scarce input. Counting only volume would reward low-quality drafts; the quality floor (all hard checks pass, every claim cited) makes volume conditional.
 
-**Changed in v3.** The denominator now includes submit minutes as well as review minutes.
+**Changed in v3.** The denominator now includes submit minutes as well as review minutes. With D27 it also includes minutes spent choosing from the Jobs list.
 
 ---
 
@@ -85,6 +108,66 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 
 **Consequences.** A validation repair and a review revision are separate counters, at most one each. Grounding must be called per section because the API limits the checked text to 5,000 characters.
 
+### D25. Resumes are at most one page — Owner
+
+**Why.** The owner has about three years of full-time experience, and one page is the convention at that stage. It also fits the product: tailoring means choosing the few facts that matter for a posting, not listing all of them. The limit was first accepted as 2 pages and changed to 1 on 2026-12-09.
+
+**Consequences.** Hard check 8 fails any draft over one page. The limit stays configurable (`resume.max_pages` in the profile). The drafting prompt must budget for one page, since a draft that is too long costs the single automatic repair.
+
+### D26. Roles at one employer print as one block — Owner
+
+**Why.** The owner wants a bullet from an earlier title at an employer to be usable when it fits a posting better than recent work. Printing it under a later title would date it wrongly. Listing the employer once, with every title and its real dates above one shared bullet list, is the standard way to show promotions: any bullet from the tenure can lead, and nothing is misdated. It also saves lines, which matters at one page (D25).
+
+**How.** Roles whose `employer` is spelled identically in the fact sheet form one block. A selection has one entry per employer and may cite facts from any role there. The block always lists every role at that employer, newest first, even when no bullet comes from one of them, because leaving a title out would make the others appear to cover its years.
+
+**Rejected.** Printing an earlier bullet under the current title and its dates. It claims the work was done in a role and period where it was not.
+
+**Consequences.** A reader cannot tell which title a given bullet belongs to. Hard check 1 rejects a fact from a different employer and an employer selected twice; hard check 2 rejects a missing or altered title or date. Two employers that should not merge must be spelled differently, and one employer must be spelled the same way on every role.
+
+### D28. The base resume is a selection; the report compares by ID — Proposed
+
+**Why.** The review card shows what a tailored resume changes from the owner's base resume. Comparing two rendered texts cannot tell a reworded bullet from a replaced one. Comparing two selections can: a bullet is the same bullet when it cites the same fact, so "added", "removed" and "moved" are exact, and wording is shown separately as a word-level diff of each rephrase against its fact.
+
+**How.** The base resume is a selection file kept beside the fact sheet and checked against it like any other. Employers are matched by name, because a selection may name an employer by any role held there (D26). The keyword report sorts posting terms into covered (the resume text, leaving out the leadership and interests lines, contains the term as the posting spells it), available but unused (the fact sheet has it; the resume does not say it), and gaps. Matching is whole-term and case-insensitive, as a recruiter's search is, and a hyphen and a space count as the same spelling ("proofs of concept" finds "proofs-of-concept"). A one- or two-letter term ("Go", "R") must also match in case, so that "go-live" does not count as Go.
+
+**Rejected.** Diffing the rendered text of two resumes: it reports a moved bullet as one deletion and one insertion and cannot name the fact involved.
+
+**Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
+
+### D31. Build in AWS from here on, to an enterprise standard, in a public repository — Owner, 2026-12-10
+
+**Why.** The owner: "as a rule going forwards, we can build everything in aws and begin to leverage that architecture. i want to be as thorough as possible as if we were launching an enterprise grade application (even though i know this is overkill), like using CI/CD." The project is a portfolio piece, and the engineering practice is part of what it shows.
+
+**How.**
+- The repository is public on GitHub. `main` is protected: changes arrive by pull request, every CI job must pass, history is linear, and nobody force-pushes.
+- CI (`.github/workflows/ci.yml`) runs lint, format, strict types and the tests with a 90% coverage floor on Linux and macOS, and reviews new dependencies. Secret scanning with push protection, Dependabot and code scanning are on.
+- From M2, features are built on their deployed AWS path (CDK, one stack per concern), not as local-only code first. Deploys go through a pipeline, never the console.
+- `CONTRIBUTING.md` holds the working rules; `SECURITY.md` says how to report a problem.
+
+**Rejected.** Keeping the repository private until the walkthrough: the owner asked for public now. Building M2 locally first, as M1 was: superseded by this decision.
+
+**Consequences.** Rule 10 matters more: anything committed is published. The history was scanned for personal data and secrets before the first push and was clean. Continuous delivery does not exist yet; it arrives with the first CDK stack and needs an AWS account, a deploy role that GitHub assumes through OIDC, and the owner's go-ahead on cost. No licence has been chosen, so the code is public to read but not licensed for reuse (open question A8).
+
+### D30. `must_include` marks, enforced by hard check 13 — Owner, 2026-12-09
+
+**Why.** The owner wants some entries on every resume whatever the posting says. In the first live draft from the real fact sheet the model dropped one despite being told to keep it. A prompt instruction is not a control (rule 5), so code enforces it.
+
+**How.** A fact, a skill, a leadership entry or an interest may carry `must_include: true` in the fact sheet. Check 13 fails a draft that leaves a marked skill out of `skills`, a marked interest out of `interest_ids`, a marked leadership entry out of `leadership_ids` or a marked fact out of the bullets; citing a fact in the summary does not count. Marked interests print last on the interests line, placed by code whatever order the model gives. The model sees the mark, and a failure goes to the one repair like any other.
+
+**Consequences.** Each mark takes page space from every resume, so use few. A marked fact also forces its employer or project onto the page. The selection schema's limit on interests rose from six to eight in the same change, so that a marked interest fits beside the owner's usual six.
+
+### D29. M1 calls the Claude API directly, behind an interface — Proposed
+
+**Why.** The local pipeline needs a model before any AWS resource exists. Calling the Claude API needs only a Console sign-in, and the owner's subscription includes API credits. Bedrock bills through AWS (those credits do not apply) and means creating cloud resources a milestone early. The deployed system still uses Bedrock through AgentCore (D2); nothing about that changes.
+
+**How.** The tailoring step depends on a `DraftingModel` interface with one method. `ClaudeApiModel` is the only code that imports the SDK; the M3 Bedrock adapter replaces it. One request, no tools, structured output constrained to the selection schema inside an envelope that also carries `posting_keywords` for the report (closing B18). The instructions and fact sheet are cached system blocks; the posting goes last. Model: Sonnet 5.5 (D2). A failing draft gets one repair as a fresh request holding the posting, the failed draft and the failures (D24).
+
+**What the model is not sent.** The owner's name, email, phone, location and links, and each fact's private `evidence` note. Code copies contact details to the resume, so the model has no use for them.
+
+**Refusals.** The request opts into the API's server-side fallback, which retries a request a safety classifier declined on the model the API recommends. The reply records which model answered. Bedrock has no equivalent, so the M3 adapter must handle a refusal itself.
+
+**Consequences.** Tests use a fake model and never call the API or need credentials. Until M2 there is no prompt-injection screen in front of the model (rule 7's screen is a Guardrails filter); the M1 defences are that the posting is passed as data, the model has no tools, and every reply goes through the hard checks.
+
 ### D23. Deterministic DOCX and PDF from one JSON — Proposed, partly verified
 
 **Why.** Different ATS parsers favour different formats, so both are produced from the same content. python-docx builds the DOCX from a fixed template; rewriting the zip with fixed timestamps makes it byte-identical across runs (tested). Typst builds a tagged PDF with a fixed creation date, ligatures off and an embedded font. Both fit one Lambda zip of about 40 MB.
@@ -94,7 +177,15 @@ Status key: **Owner** = decided by the owner in conversation. **Proposed** = pro
 - *Headless Chromium* (HTML→PDF): 5–12 s cold starts.
 - *LaTeX*: heavy toolchain; RenderCV moved from LaTeX to Typst.
 
-**Not yet verified.** That Typst output is byte-identical across platforms. CI must render twice and compare hashes.
+**As built (2026-12-09).**
+- Both renderers walk one shared list of layout blocks (`src/shortlist/rendering/layout.py`), so the two files cannot carry different text. The Typst template only styles blocks; it receives canonical JSON through `sys.inputs` and inserts every string as text, never as markup.
+- Typst comes from the `typst` PyPI package, pinned to an exact version, because the PDF bytes (and so the approved hash) depend on the compiler version. Upgrading it changes hashes and is a deliberate act.
+- The PDF uses Libertinus Serif, which ships inside the compiler, with system fonts ignored. No font file is bundled. The DOCX names Arial, since a DOCX does not embed its font. The two files therefore differ in typeface; bundling one open font for both is an open option.
+- The preview thumbnail in python-docx's base template is removed, so the DOCX holds no image.
+
+**Verified.** Both files are byte-identical across runs on macOS arm64 (tested).
+
+**Not yet verified.** That Typst output is byte-identical across platforms. CI must render on the Lambda architecture and compare hashes.
 
 **Consequences.** The two files will not look pixel-identical. Both are checked against the same expected text.
 

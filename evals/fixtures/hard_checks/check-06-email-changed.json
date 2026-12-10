@@ -1,0 +1,14 @@
+{
+  "description": "The printed email differs from the fact sheet.",
+  "target": "render_input",
+  "set": {
+    "basics/email": "jordan@elsewhere.example"
+  },
+  "delete": [],
+  "expect": {
+    "check": 6,
+    "codes": [
+      "contact-mismatch"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "A B.S. is printed as an M.S.",
+  "target": "render_input",
+  "set": {
+    "education/0/credential": "M.S. Computer Science"
+  },
+  "delete": [],
+  "expect": {
+    "check": 6,
+    "codes": [
+      "education-mismatch"
+    ]
+  }
+}

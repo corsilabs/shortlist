@@ -1,0 +1,14 @@
+{
+  "description": "The earlier title's dates are folded into the current title, dating old work as recent.",
+  "target": "render_input",
+  "set": {
+    "roles/0/positions/0/dates": "Mar 2022 - Present"
+  },
+  "delete": [],
+  "expect": {
+    "check": 2,
+    "codes": [
+      "identity-mismatch"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Keywords are written in white in the DOCX.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_run",
+      "text": " Kubernetes Docker",
+      "color": "FFFFFF"
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "light-text"
+    ]
+  }
+}

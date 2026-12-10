@@ -1,0 +1,15 @@
+{
+  "description": "The PDF was written without tags.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_untagged"
+    }
+  ],
+  "expect": {
+    "check": 10,
+    "codes": [
+      "untagged"
+    ]
+  }
+}

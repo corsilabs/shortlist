@@ -1,6 +1,6 @@
 # Job application agent: architecture
 
-Status: v3, defaults accepted 2026-12-09. Companion docs: [decisions](decisions.md), [services](services.md), [data model](data-model.md), [build plan](build-plan.md), [open questions](open-questions.md).
+Status: v3, defaults accepted 2026-12-09; D27 (you pick which postings get a draft) added the same day. Companion docs: [decisions](decisions.md), [services](services.md), [data model](data-model.md), [build plan](build-plan.md), [open questions](open-questions.md).
 
 **Changes from v2**
 - **You submit every application yourself.** Agent-side submission is gone: AgentCore Browser, the `submit_application` tool, the CAPTCHA handoff and the submit idempotency key are all removed.
@@ -43,20 +43,23 @@ flowchart LR
     SERP[SerpApi Google Jobs<br/>daily, free tier] --> RES[Apply-link resolver]
     RES --> CB[(company_boards)]
     CB --> POLL[ATS pollers<br/>Greenhouse · Lever · Ashby<br/>6 h, ETag]
+    POLL --> SCR[Injection screen] --> FIT[Fit score<br/>Haiku 5.5]
   end
   subgraph Workflow["Step Functions Standard (one execution per application)"]
-    POLL --> SCR[Injection screen] --> FIT[Fit score<br/>Haiku 5.5]
-    FIT --> TAI[Tailor<br/>AgentCore Runtime, Sonnet 5.5]
+    TAI[Tailor<br/>AgentCore Runtime, Sonnet 5.5]
     TAI --> VAL[Validate<br/>code checks + grounding]
     VAL --> REN[Render DOCX + PDF<br/>hash]
     REN --> WAIT{{Await approval}}
     WAIT --> RTS{{Ready to submit}}
   end
   subgraph UI["Tracker (Amplify + Cognito)"]
+    J[Jobs]
     Q[To be approved]
     R[Ready to submit]
     NY[Needs you]
   end
+  FIT --> J
+  J -- you pick --> TAI
   WAIT <--> Q
   RTS <--> R
   VAL -. fails after repair .-> NY
@@ -70,7 +73,7 @@ flowchart LR
 
 ## 4. Application lifecycle
 
-There is one Step Functions Standard execution per application. Its execution ARN is the correlation ID: it serves as the AgentCore session ID and is recorded on the manifest.
+Steps 1–5 run per posting, before any application exists. An application, and its one Step Functions Standard execution, starts when you pick a posting (step 6, D27). The execution ARN is the correlation ID: it serves as the AgentCore session ID and is recorded on the manifest.
 
 | # | State | Implementation | On failure or edge case |
 |---|---|---|---|
@@ -78,32 +81,45 @@ There is one Step Functions Standard execution per application. Its execution AR
 | 2 | Poll boards | Every 6 h (±30 min jitter) per Greenhouse, Lever or Ashby board; SmartRecruiters and Workable daily. `If-None-Match` with the stored ETag, gzip, one request per host at a time, ≥1 s apart | 429/5xx → honor `Retry-After`, back off 1/5/30 min. A posting missing from 2 good fetches → **posting closed** |
 | 3 | Detect change | New = unseen ID. Edited = `updated_at` changed (Greenhouse) or the content hash changed (Lever, Ashby). Full description fetched only for new or edited postings. Greenhouse questions fetched with `?questions=true` | Duplicate across sources (company + req ID + URL) → stop |
 | 4 | Injection screen | Guardrails prompt-attack filter on the posting text | Blocked → Closed: unsafe posting |
-| 5 | Fit score | Haiku 5.5 extracts requirements and knockout questions and scores fit against your profile | Below threshold → Closed: skipped (visible under a filter) |
-| 6 | Tailor | AgentCore Runtime agent (Sonnet 5.5; Opus 5.5 only if evals justify it), invoked by `arn:aws:states:::aws-sdk:bedrockagentcore:invokeAgentRuntime`. Output: **resume selection JSON** (fact IDs, order, light rephrasing, skill IDs, cited summary), cover letter with fact citations, and answers to the posting's questions. Fact sheet and instructions are prompt-cached | Timeout → retry once → Needs you |
-| 7 | Validate | Hard checks from §6, then contextual grounding on rephrased text, section by section (5,000-character response limit) | Hard fail → **one automatic repair** with the failures as instructions → still failing → Needs you, with Approve disabled |
-| 8 | Render | One Python Lambda: DOCX via python-docx with fixed zip timestamps; PDF via Typst with a fixed timestamp, no ligatures, an embedded font and tagging. Canonical JSON is hashed; both files are stored in S3 under that hash. Render-twice check | Render mismatch → Needs you |
-| 9 | Manifest | S3: posting snapshot and hash, selection JSON, files, cover letter, answers, claim→fact map, keyword report, validation results. Aurora row with status `to_be_approved` | — |
-| 10 | Await approval | Lambda `.waitForTaskToken`, `TimeoutSeconds` = posting close date or 14 days. The tracker API holds the token | Timeout → Expired. Posting closed while waiting → Closed: posting closed |
-| 11 | Route decision | Choice state on the decision payload | See §5 |
-| 12 | Ready to submit | Second `.waitForTaskToken`. The card shows the apply link, both resume files, the cover letter and copy buttons for each answer. If the posting changed since drafting, a banner says so | Closed by your **"I submitted"** click, or by a matched ATS confirmation email. Posting closed → Closed: posting closed |
-| 13 | Submitted | Status `submitted`, with the submit timestamp and the confirmation email (if any) attached | Later email events move it on (§7) |
+| 5 | Fit score | Haiku 5.5 extracts requirements and knockout questions and scores fit against your profile | Below threshold → left out of the Jobs list (visible under a filter, and still pickable) |
+| 6 | Pick | The posting appears in the tracker's **Jobs** list with its score and rationale. **Pick** creates the application and starts the execution; **Pass** records a reason on the posting and removes it from the list. You can also add a posting by URL or pasted text; it is screened and scored first | Not picked → no application and no draft. The posting leaves the list when it closes |
+| 7 | Tailor | AgentCore Runtime agent (Sonnet 5.5; Opus 5.5 only if evals justify it), invoked by `arn:aws:states:::aws-sdk:bedrockagentcore:invokeAgentRuntime`. Output: **resume selection JSON** (fact IDs, order, light rephrasing, skill IDs, cited summary), cover letter with fact citations, and answers to the posting's questions. Fact sheet and instructions are prompt-cached | Timeout → retry once → Needs you |
+| 8 | Validate | Hard checks from §6, then contextual grounding on rephrased text, section by section (5,000-character response limit) | Hard fail → **one automatic repair** with the failures as instructions → still failing → Needs you, with Approve disabled |
+| 9 | Render | One Python Lambda: DOCX via python-docx with fixed zip timestamps; PDF via Typst with a fixed timestamp, no ligatures, an embedded font and tagging. Canonical JSON is hashed; both files are stored in S3 under that hash. Render-twice check | Render mismatch → Needs you |
+| 10 | Manifest | S3: posting snapshot and hash, selection JSON, files, cover letter, answers, claim→fact map, keyword report, validation results. Aurora row with status `to_be_approved` | — |
+| 11 | Await approval | Lambda `.waitForTaskToken`, `TimeoutSeconds` = posting close date or 14 days. The tracker API holds the token | Timeout → Expired. Posting closed while waiting → Closed: posting closed |
+| 12 | Route decision | Choice state on the decision payload | See §5 |
+| 13 | Ready to submit | Second `.waitForTaskToken`. The card shows the apply link, both resume files, the cover letter and copy buttons for each answer. If the posting changed since drafting, a banner says so | Closed by your **"I submitted"** click, or by a matched ATS confirmation email. Posting closed → Closed: posting closed |
+| 14 | Submitted | Status `submitted`, with the submit timestamp and the confirmation email (if any) attached | Later email events move it on (§7) |
 
 ## 5. Tracker and approval queue
 
 ### Sections
 
-**To be approved** · **Ready to submit** · **Needs you** · **Submitted** · **Interviewing** · **Closed** (with reason: skipped, denied, expired, unsafe, posting closed, rejected by employer)
+**Jobs** · **To be approved** · **Ready to submit** · **Needs you** · **Submitted** · **Interviewing** · **Closed** (with reason: denied, expired, unsafe, posting closed, rejected by employer)
+
+### The Jobs list
+
+Open postings at or above the fit threshold that you have neither picked nor passed on, sorted by fit score and then closing date. Each row shows the role, company, location, fit score with its rationale, closing date and a link to the raw posting.
+
+| Action | Reason required | Outcome |
+|---|---|---|
+| Pick | — | An application is created and drafted (about a minute), then appears under To be approved |
+| Pass | One of: wrong level, location, pay, company | The posting leaves the list. Reason feeds the fit scorer |
+| Add a posting | — | A URL or pasted text is screened and scored, then joins the list |
+
+Picking is not approving: the draft still needs its own approval. A filter shows postings below the threshold and ones you passed on, so either can be rescued.
 
 ### What an approval card shows
 
 - **Basics:** role, company, fit score, closing date, the short manifest hash, and a link to the raw posting (not only the agent's summary).
-- **Resume diff against your base resume, built from the data:**
+- **Resume diff against your base resume, built from the data.** The base resume is itself a selection, your general-purpose one (D28), so bullets are matched by fact ID and not by wording:
   - bullets added, removed and reordered
   - a word-level diff of each rephrased bullet against its fact
   - skill changes
 - **Keyword report**, in three groups:
   - terms in the posting that your draft covers
-  - terms you have but the draft leaves out
+  - terms you have but the draft leaves out, including a skill the draft lists under a different name than the posting uses
   - terms you lack, shown as gaps and never added
 - **Validation:** results and warnings (dropped roles, gaps the selection creates, uncited phrases).
 - **Extracted-text preview** of what an ATS parser will see.
@@ -115,7 +131,7 @@ There is one Step Functions Standard execution per application. Its execution AR
 | Decision | Reason required | Outcome |
 |---|---|---|
 | Approve | — | Moves to Ready to submit |
-| Deny: the job | One of: wrong level, location, pay, company | Closed. Reason feeds the fit scorer |
+| Deny: the job | One of: wrong level, location, pay, company | Closed. Reason feeds the fit scorer. Rarer now that you pick jobs first (D27); kept for when the draft or a changed posting shows the job is wrong |
 | Deny: the draft | One of: inaccurate claim, overstated, missing experience, not my voice, wrong answer, other. A note is required for "inaccurate claim" and "other"; may flag specific bullets | First denial: **automatic revision** using your reason, note and flagged bullets (rule: remove or rewrite, never add claims). The revision is validated again and returns to the queue. Second denial: Closed |
 
 ### Mechanics
@@ -142,7 +158,7 @@ A versioned YAML or JSON file in S3, and the single source of truth. It holds:
 - roles: employer, title, location and dates
 - bullets, each with a stable `fact_id`, its skill IDs and its numbers
 - skills, each with aliases and a first-used date
-- education, certifications and contact details
+- education, certifications, leadership, interests and contact details
 
 It follows the JSON Resume shape, with IDs added.
 
@@ -164,18 +180,19 @@ Single column with standard section headings. Contact details sit in the body at
 
 A failed check blocks the draft and triggers one repair.
 
-1. The JSON passes its schema, and every fact ID exists under the right role.
-2. Employer, title, location and dates match the fact sheet exactly.
+1. The JSON passes its schema, and every fact ID exists under the right employer or project. Each employer appears once.
+2. Employer, location, and every title held there with its dates match the fact sheet exactly. No title is left out.
 3. Rephrased bullets keep every number exactly and add no technology beyond that fact's skills and aliases.
 4. Skills come only from the fact sheet or its aliases.
 5. Every summary sentence cites a fact and passes check 3.
-6. Education, certifications and contact details match exactly.
-7. Titles and dates match every previously approved version.
-8. Page count is at most 2 (configurable).
-9. Text extracted from the PDF and the DOCX matches the expected text at ≥ 0.98 similarity. There are no `U+FFFD` or `(cid:` artifacts, and the name and email appear in the first 300 characters.
+6. Education, certifications, leadership, interests and contact details match exactly.
+7. Titles and dates match every previously approved version. A job that was current when approved may have ended since, and a new title may be added; nothing already approved may be renamed, removed or re-dated.
+8. Page count is at most 1 (configurable). Measured on the PDF; a DOCX has no page count until a word processor lays it out.
+9. Text extracted from the PDF and the DOCX matches the expected text at ≥ 0.98 similarity (token-level ratio; whitespace and line wrapping ignored). There are no `U+FFFD` or `(cid:` artifacts, and the name and email appear in the first 300 characters.
 10. Layout lint: no tables, text boxes, images or header/footer content; fonts are embedded; the PDF is tagged.
-11. No hidden text: no tiny or light-colored text, no zero-width characters, and no keyword lists in the metadata.
+11. No hidden text: no tiny or light-colored text, no text in an invisible mode, no zero-width characters, and no keyword lists in the metadata.
 12. Rendering twice produces identical hashes.
+13. Every fact, skill, leadership entry and interest the owner marked `must_include` is on the resume (D30).
 
 After the hard checks, a **grounding layer** runs Guardrails contextual grounding (Standard tier, threshold around 0.7, calibrated by evals) on each rephrased bullet and on the cover letter, section by section.
 
@@ -233,7 +250,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | Knowledge | Fact sheet (versioned, S3) + pgvector retrieval | Fact sheet is the source of truth; retrieval only aids selection | Kept |
 | Data | Aurora Serverless v2 PostgreSQL, **min 0 ACU (auto-pause)**, Data API, no RDS Proxy; S3 | Tracker, decisions, embeddings, files | **Changed:** auto-pause; cold start about 15 s |
 | Email | SES inbound, S3, Lambda | Status updates, submission confirmation, interview detection | Kept; confirmation matching added |
-| UI | Amplify + Cognito | Tracker, approval queue, Ready to submit | Kept; new section |
+| UI | Amplify + Cognito | Tracker, Jobs list, approval queue, Ready to submit | Kept; new sections |
 | Evals | AgentCore Evaluations + CodeBuild in CDK Pipelines | Suite gates deploys; online sampling | Kept |
 | Observability | CloudWatch, X-Ray/ADOT, Bedrock invocation logging (KMS, retention) | One trace per application | Kept |
 | Security | KMS, Secrets Manager, CloudTrail, IAM least privilege | — | Kept |
@@ -268,10 +285,17 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D22 | Resume = structured selection over the fact sheet; facts copied by the renderer, never generated | **New** |
 | D23 | Deterministic DOCX + PDF rendering (python-docx + Typst), hash-stable | **New** |
 | D24 | Validation failures get one automatic repair; if it still fails, the card goes to Needs you with Approve disabled | **New** (resolves v2 open question 3) |
+| D25 | Resumes are at most one page (owner, 2026-12-09; first accepted as two) | **New** |
+| D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
+| D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
+| D30 | The owner can mark a fact, skill, leadership entry or interest `must_include`; hard check 13 enforces it | **New** |
+| D31 | Build in AWS from here on, to an enterprise standard, in a public repository with protected `main` and CI | **New** |
+| D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
+| D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
 ## 10. Cost estimate (us-east-1, verified prices, 2026-12-09)
 
-Workload: about 1,300 postings scored and about 170 tailored drafts a month.
+Workload: about 1,300 postings scored and about 170 tailored drafts a month. The 170 assumed every qualifying posting was drafted; now that you pick (D27), tailoring and grounding scale with your picks and these totals are an upper bound.
 
 | Line | Low | Central | High |
 |---|---|---|---|
@@ -319,9 +343,9 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month.
 
 Accepted as proposed on 2026-12-09.
 
-1. **Fit threshold:** auto-skip below 60/100. Skipped jobs stay visible under a "Skipped" filter so you can rescue one and retune the threshold.
+1. **Fit threshold:** 60/100. Postings at or above it appear in the Jobs list for you to pick or pass on (D27, which replaced automatic drafting). Postings below it stay visible under a filter so you can rescue one and retune the threshold.
 2. **Expiry:** an unapproved card expires at the posting's close date, or after 14 days if the posting has none. A Ready to submit card has no expiry; it closes when the posting disappears from the board.
 3. **Calendar:** confirmed times are added automatically (D16); proposed times go to Needs you.
-4. **Page limit:** at most 2 pages.
+4. **Page limit:** at most 1 page. Accepted as 2 pages; the owner changed it to 1 later on 2026-12-09.
 5. **Default file:** DOCX unless the ATS is Greenhouse, Lever or Ashby, where PDF is the default.
 6. **Discovery queries:** you write the 5–8 saved Google Jobs queries. Should the agent suggest new boards from companies similar to the ones you approve?

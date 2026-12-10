@@ -1,0 +1,16 @@
+{
+  "description": "The PDF contains a table.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "pdf_append",
+      "typst": "#table(columns: 2, [], [])"
+    }
+  ],
+  "expect": {
+    "check": 10,
+    "codes": [
+      "table"
+    ]
+  }
+}

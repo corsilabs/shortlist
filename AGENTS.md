@@ -26,8 +26,10 @@ These are settled. Do not redesign around them, and do not propose features that
 - Human in the loop: "on the interface of my tracker, there is a 'to be approved' section where i can approve or deny the results. if I deny, i should specify the reason why."
 - A denied draft: "Regenerate once." A second denial closes the item.
 - Submission: manual. "we dont even need to make a chrome extension for now I can manually submit answers and resume, the big item is a tailored resume to the job with the tracking board."
+- Which jobs get a resume: the owner picks. "it may be nice to have the ability to manually select from a list of jobs that are qualified enough, and at an instant make my resume and add it to the tracker to apply." Nothing is drafted automatically (D27).
 - Account: Google Workspace (not consumer Gmail).
-- Defaults accepted on 2026-12-09: auto-skip below fit 60/100; unapproved cards expire at the posting's close date or after 14 days; resumes at most 2 pages; DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
+- Engineering standard, 2026-12-10: "as a rule going forwards, we can build everything in aws and begin to leverage that architecture. i want to be as thorough as possible as if we were launching an enterprise grade application (even though i know this is overkill), like using CI/CD." The repository is public (D31).
+- Defaults accepted on 2026-12-09: postings below fit 60/100 are left out of the Jobs list; unapproved cards expire at the posting's close date or after 14 days; resumes at most 1 page (the owner changed this from 2 later the same day); DOCX by default except on Greenhouse, Lever and Ashby, where PDF is the default; confirmed interviews are added to the calendar automatically.
 
 Everything else in `docs/decisions.md` was proposed by the design work and not objected to. Treat those as the current plan, open to challenge with evidence.
 
@@ -62,6 +64,7 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **Tests first for validators.** Each hard check gets a failing fixture before the check is written. These fixtures seed the eval suite.
 - **Secrets:** Secrets Manager only. Never commit keys, and never echo them into logs or chat.
 - **Docs:** when a decision changes, update `docs/decisions.md` and the architecture doc in the same change.
+- **Workflow:** follow `CONTRIBUTING.md`. Branch from `main`, open a pull request, and let CI pass; never push to `main`. The repository is public, so treat every commit as published.
 
 ## 7. What to build next
 
@@ -71,7 +74,7 @@ M1 is blocked on one thing from the owner: a filled-in fact sheet (see `docs/int
 
 ## 8. Things an agent should ask the owner before doing
 
-- Creating any cloud resource, account or API key.
-- Spending money (anything beyond free tiers).
+- Creating an account or an API key, or the first AWS resources in a new account or environment.
+- Spending money (anything beyond free tiers). Building in AWS is approved as the approach (D31); say what a step will cost before it costs anything.
 - Changing a rule in §2 or a decision in §3.
-- Committing or pushing (the owner has not asked for commits yet).
+- Merging a pull request into `main`. Committing to a branch and pushing it for review is expected.

@@ -1,0 +1,17 @@
+{
+  "description": "Keywords are written at one point in the DOCX.",
+  "target": "files",
+  "tamper": [
+    {
+      "kind": "docx_run",
+      "text": " Kubernetes Docker",
+      "size": 1
+    }
+  ],
+  "expect": {
+    "check": 11,
+    "codes": [
+      "tiny-text"
+    ]
+  }
+}

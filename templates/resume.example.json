@@ -16,10 +16,12 @@
   ],
   "roles": [
     {
-      "title": "Senior Solutions Engineer",
       "employer": "Northwind Systems",
       "location": "Austin, TX",
-      "dates": "Mar 2022 - Present",
+      "positions": [
+        { "title": "Senior Solutions Engineer", "dates": "Jul 2023 - Present" },
+        { "title": "Solutions Engineer", "dates": "Mar 2022 - Jun 2023" }
+      ],
       "bullets": [
         "Led a 6-week RAG pilot on Amazon Bedrock for a healthcare customer, cutting support-ticket handling time by 31%.",
         "Built a Terraform onboarding module adopted by 14 enterprise customers, reducing average deployment time from 9 days to 2.",
@@ -27,10 +29,11 @@
       ]
     },
     {
-      "title": "Software Engineer",
       "employer": "Tessel Labs",
       "location": "Remote",
-      "dates": "Jun 2019 - Feb 2022",
+      "positions": [
+        { "title": "Software Engineer", "dates": "Jun 2019 - Feb 2022" }
+      ],
       "bullets": [
         "Built an event pipeline on AWS Lambda and SQS processing 2 million events a day.",
         "Reduced p95 API latency from 820 ms to 240 ms by redesigning the PostgreSQL query layer and adding caching."
@@ -40,7 +43,7 @@
   "projects": [
     {
       "name": "Job application agent",
-      "dates": "Dec 2026 - Present",
+      "url": "https://github.com/example/job-agent",
       "bullets": [
         "Designed an AWS-native agentic workflow with human approval, grounding enforced by code, and an eval suite that gates deploys."
       ]
@@ -58,5 +61,7 @@
   ],
   "certifications": [
     { "name": "AWS Certified Solutions Architect – Associate", "issuer": "Amazon Web Services", "issued": "Apr 2023" }
-  ]
+  ],
+  "interests": ["Trail running", "Sourdough baking"],
+  "leadership": []
 }

@@ -24,7 +24,7 @@ roles:
     employer: Northwind Systems
     title: Senior Solutions Engineer
     location: Austin, TX
-    start: "2022-03"
+    start: "2023-07"
     end: present
     employment_type: full_time
     context: B2B data platform, about 400 employees. Customer-facing engineering team of six.
@@ -42,6 +42,17 @@ roles:
         metrics: ["14", "9 days", "2"]
         tags: [automation, reuse]
         strength: core
+
+  # Same employer as the role above, so the two print as one block with both titles
+  # and one shared bullet list (decision D26).
+  - id: northwind-se
+    employer: Northwind Systems
+    title: Solutions Engineer
+    location: Austin, TX
+    start: "2022-03"
+    end: "2023-06"
+    employment_type: full_time
+    facts:
       - id: northwind-workshops
         text: Ran 20+ technical workshops for customer engineering teams and executives.
         skills: [communication]
@@ -106,6 +117,16 @@ certifications:
     name: AWS Certified Solutions Architect – Associate
     issuer: Amazon Web Services
     issued: "2023-04"
+
+# Optional. Printed as a single "Interests" line to show some personality.
+interests:
+  - { id: trail-running, text: Trail running }
+  - { id: sourdough, text: Sourdough baking }
+  - { id: chess, text: Chess }
+
+# Optional. Offices held in clubs, teams and volunteer groups. Printed as one "Leadership" line.
+leadership:
+  - { id: mentor-lead, text: "Volunteer mentor lead, Code for Austin" }
 
 voice_samples:
   - "I like the first two weeks of a customer engagement best: nobody agrees on the problem yet, and my job is to find the one worth solving."

@@ -1,0 +1,20 @@
+{
+  "description": "The files were rendered from an older draft that still had a role the current draft dropped.",
+  "target": "files",
+  "expected": "original",
+  "set": {
+    "summary": [
+      "A different summary written for another posting entirely, about data engineering and analytics work."
+    ]
+  },
+  "delete": [
+    "projects/0",
+    "roles/1"
+  ],
+  "expect": {
+    "check": 9,
+    "codes": [
+      "text-mismatch"
+    ]
+  }
+}

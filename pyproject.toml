@@ -1,0 +1,66 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "shortlist"
+version = "0.1.0"
+description = "Job-application agent: tailors resumes from a verified fact sheet, with human approval."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # The tailoring step calls the Claude API. Tests use a fake model and never call it.
+    "anthropic>=2.18,<3",
+    "jsonschema>=4.21",
+    "pydantic>=2.7",
+    # Runtime, not dev: hard checks 8 to 11 read the rendered PDF with it.
+    "pypdf>=5.0",
+    "python-docx>=1.2,<2",
+    "pyyaml>=6.0",
+    # Pinned: the PDF bytes, and so the approved hash, depend on the compiler version.
+    "typst==0.15.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.10",
+    "pre-commit>=4.0",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.5",
+    "types-jsonschema",
+    "types-pyyaml",
+]
+
+[project.scripts]
+shortlist = "shortlist.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shortlist"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+source = ["shortlist"]
+branch = true
+
+[tool.coverage.report]
+# Measured at 95% on 2026-12-10. The floor stops a change from landing untested code.
+fail_under = 90
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PTH", "N", "C4", "PT"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
