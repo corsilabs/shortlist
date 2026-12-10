@@ -134,6 +134,22 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
 
+### D33. Region us-east-2 (Ohio), not us-east-1 — Owner, 2026-12-10
+
+**Why.** The owner already runs other infrastructure in us-east-2, and one region is easier to see and manage. Nothing had been deployed, so the switch costs only a setting and these docs.
+
+**How.** Every stack deploys to us-east-2, and `cdk bootstrap` runs there. Checked against AWS documentation on 2026-12-10, every service the design uses is available in Ohio:
+- Claude Sonnet 5.5 and Haiku 5.5: us-east-2 is a source Region for the `us.` profile (served from us-east-1, us-east-2 or us-west-2) and supports `global.`. In-Region inference is not offered, the same as in us-east-1, so nothing the design relied on is lost.
+- Bedrock Guardrails Standard tier, through the `us.guardrail.v1:0` profile.
+- AgentCore Runtime, Gateway, Policy and Evaluations. Evaluations launched in Ohio at GA.
+- SES email receiving (`inbound-smtp.us-east-2.amazonaws.com`).
+- Aurora Serverless v2 with the Data API and auto-pause (PostgreSQL 16.3 or later).
+- Lambda, Step Functions, EventBridge, S3, KMS, Secrets Manager, Cognito, API Gateway and Amplify.
+
+**Rejected.** Staying in us-east-1: no service the design needs is missing from Ohio. The features the research tied to us-east-1 or us-west-2 are ones the design does not use: the Step Functions AgentCore harness step (rejected in D1), Automated Reasoning checks, and the higher Runtime session quota, which a single user never reaches.
+
+**Consequences.** Two items are still unconfirmed for Ohio (open question B22): AgentCore Identity, which an AWS announcement from 2024 lists in Ohio but no current list was found for; and prices. The cost estimate was priced in us-east-1 and the Ohio figures were not found on AWS's pricing pages. Shortlist should live in its own AWS account, apart from the owner's existing infrastructure in this region.
+
 ### D32. Deploys run on GitHub Actions and reach AWS through OIDC — Owner, 2026-12-10
 
 Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval suite runs).
@@ -149,7 +165,7 @@ Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval su
 
 **Rejected.** CDK Pipelines (AWS CodePipeline and CodeBuild): a second place to watch, small extra AWS charges, and its multi-account strength is unused here. A long-lived AWS access key stored as a GitHub secret: the credential most often leaked, and it never expires on its own.
 
-**Consequences.** Needs, once, with the owner's go-ahead: an IAM OIDC identity provider for `token.actions.githubusercontent.com`, the deploy role, and `cdk bootstrap` in us-east-1 (open question A9). Workflows that deploy need `permissions: id-token: write`; CI keeps its read-only token. Production deploys will use a GitHub environment so they can require a manual approval. How dev and prod are separated (two accounts or one) is still to decide.
+**Consequences.** Needs, once, with the owner's go-ahead: an IAM OIDC identity provider for `token.actions.githubusercontent.com`, the deploy role, and `cdk bootstrap` in us-east-2 (D33; open question A9). Workflows that deploy need `permissions: id-token: write`; CI keeps its read-only token. Production deploys will use a GitHub environment so they can require a manual approval. How dev and prod are separated (two accounts or one) is still to decide.
 
 ### D31. Build in AWS from here on, to an enterprise standard, in a public repository — Owner, 2026-12-10
 

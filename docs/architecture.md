@@ -291,10 +291,13 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D30 | The owner can mark a fact, skill, leadership entry or interest `must_include`; hard check 13 enforces it | **New** |
 | D31 | Build in AWS from here on, to an enterprise standard, in a public repository with protected `main` and CI | **New** |
 | D32 | Deploys run on GitHub Actions and reach AWS through OIDC; replaces CDK Pipelines | **New** |
+| D33 | Region us-east-2 (Ohio) instead of us-east-1 | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
-## 10. Cost estimate (us-east-1, verified prices, 2026-12-09)
+## 10. Cost estimate (us-east-1 prices, verified 2026-12-09)
+
+The system deploys to us-east-2 (D33). These figures are us-east-1 prices; the Ohio prices have not been confirmed yet (B22).
 
 Workload: about 1,300 postings scored and about 170 tailored drafts a month. The 170 assumed every qualifying posting was drafted; now that you pick (D27), tailoring and grounding scale with your picks and these totals are an upper bound.
 
@@ -329,7 +332,7 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 | `calendar.app.created` | Allows creating secondary calendars and managing events on them. Sensitivity class is not published; it doesn't matter for an Internal app |
 | AgentCore Identity offline access | **Not automatic.** `access_type=offline` must be set, and `prompt=consent` should be |
 | Aurora Serverless v2 idle cost | Confirmed: scales to 0 ACU; resumes in about 15 s (30 s or more after 24 h paused); about $2–15 a month idle. RDS Proxy and open connections prevent pausing |
-| Claude on Bedrock | Haiku, Sonnet and Opus 5.5 available in us-east-1 through `us.` or `global.` profiles only. **No batch inference for 5.5 models** |
+| Claude on Bedrock | Haiku, Sonnet and Opus 5.5 available in us-east-1 and us-east-2 (D33) through `us.` or `global.` profiles only. **No batch inference for 5.5 models** |
 | Step Functions to AgentCore | The optimized integration is for the harness only. A Runtime agent is invoked through the GA SDK integration. `.waitForTaskToken` waits up to 1 year on Standard workflows |
 | Guardrails grounding | Can run standalone through `ApplyGuardrail`. Response limit is 5,000 characters, so check per section. The Standard tier needs a cross-Region profile, and an update without `tierConfig` resets the guardrail to Classic |
 | ATS resume formats | Greenhouse and Lever accept both PDF and DOCX. Greenhouse lists tables, columns and headers/footers as parse breakers. The idea that ATSs auto-reject on keyword score is mostly a myth; knockout questions are the real filter |

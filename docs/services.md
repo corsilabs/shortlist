@@ -1,6 +1,6 @@
 # Services
 
-What each service does in this system, how to configure it, and what goes wrong. Prices are us-east-1, checked 2026-12-09; re-check before relying on them. Raw notes with URLs: `research_notes/Unverified items check/`.
+What each service does in this system, how to configure it, and what goes wrong. The system deploys to us-east-2 (D33). Prices are us-east-1, checked 2026-12-09, and the Ohio prices are not confirmed yet (B22); re-check before relying on them. Raw notes with URLs: `research_notes/Unverified items check/`.
 
 ## AWS
 
@@ -22,7 +22,7 @@ What each service does in this system, how to configure it, and what goes wrong.
 
 ### Amazon Bedrock (Claude)
 - **Role.** Haiku 5.5: requirement extraction, fit scoring, email classification. Sonnet 5.5: tailoring. Opus 5.5: only if evals justify it.
-- **Config.** Use inference profiles (`global.` or `us.` prefix; confirm exact IDs in the console). 5.5 models have no in-Region option in us-east-1. Use the `bedrock-runtime` endpoint.
+- **Config.** Use inference profiles (`global.` or `us.` prefix; confirm exact IDs in the console). 5.5 models have no in-Region option in us-east-1 or us-east-2. Use the `bedrock-runtime` endpoint.
 - **Prompt caching.** Cache the fact sheet and instructions (1-hour TTL). Minimum 512 tokens per checkpoint, at most 4.
 - **Gotchas.** No batch inference on 5.5 models. Haiku 5.5 prompts over 100k tokens cost 5× more, so never send a whole board in one prompt.
 - **Price (global, per million tokens in/out).** Haiku 5.5 $0.10/$0.50; Sonnet 5.5 $2.00/$10.00; Opus 5.5 $4.00/$20.00. Cache reads cost 5% of input.

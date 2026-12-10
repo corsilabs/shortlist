@@ -2,7 +2,7 @@
 
 **Status:** not started.
 
-AWS CDK app (TypeScript), us-east-1. Planned stacks, one per concern:
+AWS CDK app (TypeScript), us-east-2 (D33). Planned stacks, one per concern:
 
 | Stack | Contents |
 |---|---|

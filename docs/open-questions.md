@@ -45,7 +45,7 @@ Proposal: the plain single-column layout in [`resume-format.md`](resume-format.m
 ### A6. Accounts and access — blocks M2, M3, M5
 
 Each needs you; an agent should not create these.
-- AWS account, region us-east-1, Bedrock model access for Claude Haiku 5.5 and Sonnet 5.5, and a monthly budget figure for the alarm (estimate: $15–45).
+- AWS account (a separate account for Shortlist, D33), region us-east-2, Bedrock model access for Claude Haiku 5.5 and Sonnet 5.5, and a monthly budget figure for the alarm (estimate: $15–45).
 - SerpApi account (free tier) and its key, stored in Secrets Manager.
 - Google Workspace: a Cloud project under your org, OAuth consent screen set to Internal, Calendar API enabled; and admin-console access in case Calendar must be marked Trusted.
 - A domain or subdomain you control for SES receiving (an MX record), and the Gmail forwarding filter.
@@ -93,6 +93,7 @@ Continuous delivery needs an AWS account for this project, a role that GitHub Ac
 | B19 | ~~The tailoring step has never run against the live API~~ Resolved 2026-12-09: one live run on the example. The request was accepted, the first draft failed check 5, the one repair passed all checks, and the repair read the instructions and fact sheet from the cache | | | |
 | B20 | One page is tight for the owner's history. After the layout was tightened on 2026-12-09 (10 pt, 0.5 in margins, smaller gaps, one line per degree) the private sample fits one page at 9 bullets with every section kept; before, it did not fit at any count | A draft that keeps every optional section has room for about 9 bullets | See how live drafts do. If 9 is too few, let the model drop projects or interests, or revisit D25. The Word file's page count is still unchecked (B14) | M1 |
 | B21 | No prompt-injection screen in front of the model until M2 | Rule 7 calls for one. M1 relies on passing the posting as data, giving the model no tools, and the hard checks | Add the Guardrails prompt-attack filter with the scorer (M2); until then, tailor only postings the owner has read | M2 |
+| B22 | Two things unconfirmed in us-east-2 (D33) | AgentCore Identity: a 2024 AWS announcement lists Ohio, but no current Region list was found. Prices: the cost estimate is us-east-1, and the Ohio figures were not on AWS's pricing pages | Check Identity in the console in Ohio before M5. Compare prices with the Price List API region files (`AmazonBedrockFoundationModels`, `AmazonRDS`, `AWSLambda`, `AWSStepFunctions`) before the first deploy that costs money | M2 |
 
 ## C. Settled (do not reopen without new evidence)
 
