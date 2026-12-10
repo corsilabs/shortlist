@@ -173,7 +173,7 @@ Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval su
 
 **How.**
 - The repository is public on GitHub. `main` is protected: changes arrive by pull request, every CI job must pass, history is linear, and nobody force-pushes.
-- CI (`.github/workflows/ci.yml`) runs lint, format, strict types and the tests with a 90% coverage floor on Linux and macOS, and reviews new dependencies. Secret scanning with push protection, Dependabot and code scanning are on.
+- CI (`.github/workflows/ci.yml`) runs lint, format, strict types and the tests with a 90% coverage floor on Linux, and reviews new dependencies. The tests also run on macOS weekly, outside the required checks (owner, 2026-12-10: macOS runners queued 5 to 15 minutes per pull request, and from M2 the system runs on Linux). Secret scanning with push protection, Dependabot and code scanning are on.
 - From M2, features are built on their deployed AWS path (CDK, one stack per concern), not as local-only code first. Deploys go through a pipeline, never the console.
 - `CONTRIBUTING.md` holds the working rules; `SECURITY.md` says how to report a problem.
 
