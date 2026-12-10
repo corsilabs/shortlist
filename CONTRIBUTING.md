@@ -71,7 +71,12 @@ on `main`.
 ## Dependencies
 
 Add one only when the standard library will not do, and say why in the pull request.
-Dependabot proposes updates weekly. Three are held back by `ignore` rules in
+Dependabot proposes updates monthly, at least 7 days after each release. Its minor and patch
+updates to development tools (`python-dev-tools`, `infra-dev-tools`) merge on their own once
+CI passes; every other update needs the owner's review (D34). If a Dependabot pull request
+falls behind `main`, comment `@dependabot rebase` on it.
+
+Three packages are held back by `ignore` rules in
 `.github/dependabot.yml`, and are upgraded by hand:
 
 - `typst` stays pinned, because the PDF bytes depend on the compiler version.
