@@ -50,7 +50,7 @@ Everything else in `docs/decisions.md` was proposed by the design work and not o
 Prices, limits and API behaviour were checked against primary sources on **2026-12-09** and are summarised in `docs/architecture.md` §11. They will drift. Before you build against a number, re-check it. Items known to be unverified are listed in `docs/open-questions.md` §B.
 
 Three findings contradict common assumptions, so do not "correct" them back:
-- Claude 5.5 models on Bedrock have **no batch inference** and no in-Region option in us-east-1; use `global.` or `us.` inference profiles.
+- Claude 5.5 models on Bedrock have **no batch inference** and no in-Region option in us-east-1 or us-east-2; use `global.` or `us.` inference profiles.
 - The Step Functions optimized AgentCore integration is for the **harness** only. A custom Runtime agent is called through the AWS SDK integration.
 - AgentCore Identity does **not** request Google offline access by default.
 
@@ -58,7 +58,7 @@ Three findings contradict common assumptions, so do not "correct" them back:
 
 - **Language:** Python 3.12 for Lambdas and the agent; TypeScript for CDK and the web app.
 - **IaC:** AWS CDK, one stack per concern (data, workflow, agent, email, web, pipeline). Everything is in code, including the Guardrail tier.
-- **Region:** us-east-1.
+- **Region:** us-east-2 (Ohio), D33. The design docs were first written for us-east-1, and their prices still are.
 - **IDs:** fact IDs are stable, human-readable slugs (`acme-2023-latency`). Never renumber them; approved resumes reference them.
 - **Determinism:** rendering must be byte-stable. Fixed timestamps, canonical JSON (sorted keys, UTF-8, no insignificant whitespace) before hashing.
 - **Tests first for validators.** Each hard check gets a failing fixture before the check is written. These fixtures seed the eval suite.
