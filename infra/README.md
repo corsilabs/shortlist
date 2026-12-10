@@ -11,6 +11,8 @@ AWS CDK app (TypeScript), us-east-1. Planned stacks, one per concern:
 | `AgentStack` | AgentCore Runtime agent, Gateway and Cedar policy, Identity provider, Guardrail (Standard tier; set `tierConfig` on every update) |
 | `EmailStack` | SES receipt rule, raw-mail bucket, triage Lambda |
 | `WebStack` | Cognito user pool, API Gateway, Amplify hosting |
-| `PipelineStack` | CDK Pipelines with a CodeBuild step that runs `evals/` and blocks on failure |
+| `DeployAccessStack` | The GitHub OIDC identity provider and the deploy role that GitHub Actions assumes (D32). Deployed once by hand with the owner's go-ahead; everything after goes through the workflow |
+
+Deploys run on GitHub Actions, not CDK Pipelines (D32): `cdk synth` and `cdk diff` on every pull request, `cdk deploy` on merge to `main`, with the eval suite between dev and prod.
 
 See [docs/services.md](../docs/services.md) for per-service configuration and gotchas.

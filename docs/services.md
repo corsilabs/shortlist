@@ -80,8 +80,11 @@ What each service does in this system, how to configure it, and what goes wrong.
 - **KMS, Secrets Manager.** Customer-managed key for the token vault and buckets; SerpApi key and Google client secret in Secrets Manager.
 - **CloudTrail, Budgets.** Audit trail; an alarm at a monthly cost threshold.
 
-### CDK + CDK Pipelines
-- **Role.** All infrastructure, and the pipeline whose CodeBuild step runs the eval suite before deploy.
+### CDK, deployed by GitHub Actions (D32)
+- **Role.** All infrastructure as TypeScript, one stack per concern. GitHub Actions runs `cdk synth` and `cdk diff` on pull requests and `cdk deploy` on merges to `main`, with the eval suite between dev and prod.
+- **Configuration.** IAM OIDC identity provider for `token.actions.githubusercontent.com` with audience `sts.amazonaws.com`. A deploy role whose trust policy requires `sub` to match this repository on `main` (or a named environment), allowed only to assume the CDK bootstrap roles. `cdk bootstrap` once per account and region.
+- **Gotchas.** A deploying workflow needs `permissions: id-token: write`, and only that job should have it. Pin `aws-actions/configure-aws-credentials` to a commit like the other actions. Never widen the trust policy's `sub` to a wildcard over the whole repository: that would let any branch deploy.
+- **Cost.** GitHub Actions minutes are free for a public repository; OIDC, IAM and CloudFormation cost nothing. Bootstrap creates a small S3 bucket and an ECR repository, which cost cents a month.
 
 ## External
 
