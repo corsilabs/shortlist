@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+/**
+ * Entry point for the CDK app. `cdk synth`, `cdk diff` and `cdk deploy` run this file.
+ *
+ * The account comes from the caller's AWS credentials (CDK sets CDK_DEFAULT_ACCOUNT); CI
+ * synthesizes with no credentials, and the template then refers to "this account".
+ */
+import { App, Validations } from "aws-cdk-lib";
+import { AwsSolutionsChecks } from "cdk-nag";
+import { config } from "../lib/config.js";
+import { DeployAccessStack } from "../lib/deploy-access-stack.js";
+
+const app = new App();
+const account = process.env["CDK_DEFAULT_ACCOUNT"];
+const env = account === undefined ? { region: config.region } : { account, region: config.region };
+
+new DeployAccessStack(app, "DeployAccess", {
+  stackName: "shortlist-deploy-access",
+  env,
+  githubOwner: config.github.owner,
+  githubRepo: config.github.repo,
+  deployEnvironment: config.deployEnvironment,
+  bootstrapQualifier: config.bootstrapQualifier,
+  monthlyBudgetUsd: config.monthlyBudgetUsd,
+});
+
+// cdk-nag checks every stack against the AWS Solutions rules; a finding fails synth.
+Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));

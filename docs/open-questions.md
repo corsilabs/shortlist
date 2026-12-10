@@ -66,7 +66,7 @@ The repository is public (D31) with no licence file, so others may read the code
 
 ### A9. An AWS account and a deploy role — blocks the deployed half of M2
 
-Continuous delivery needs an AWS account for this project, a role that GitHub Actions assumes through OIDC (no long-lived keys), and a budget alarm. Creating them is the owner's call (`AGENTS.md` §8).
+Continuous delivery needs an AWS account for this project, a role that GitHub Actions assumes through OIDC (no long-lived keys), and a budget alarm. Creating them is the owner's call (`AGENTS.md` §8). The role and the alarm are written as `DeployAccessStack` in `infra/`; what remains is the account, `cdk bootstrap`, and the first deploy (`infra/README.md`). The budget is set at $50 a month; change `monthlyBudgetUsd` in `infra/lib/config.ts` if you want another figure.
 
 ## B. Technical items to resolve
 
