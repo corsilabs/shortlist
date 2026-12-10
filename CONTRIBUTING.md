@@ -31,8 +31,19 @@ To run them on every commit:
 .venv/bin/pre-commit install
 ```
 
-Continuous integration (`.github/workflows/ci.yml`) runs the same four on Linux and macOS,
-plus a review of any dependency a pull request adds. All of them are required on `main`.
+For the CDK app in `infra/` (Node 24):
+
+```bash
+cd infra && npm ci
+npm run lint        # ESLint (typescript-eslint strict, eslint-plugin-awscdk) and Prettier
+npm run typecheck   # tsc, strict
+npm test            # template tests, including the pinned deploy-role trust policy
+npm run synth       # cdk synth with cdk-nag's AWS Solutions checks
+```
+
+Continuous integration (`.github/workflows/ci.yml`) runs the Python checks on Linux and macOS,
+the infra checks, and a review of any dependency a pull request adds. All of them are required
+on `main`.
 
 ## Standards
 
@@ -53,4 +64,6 @@ plus a review of any dependency a pull request adds. All of them are required on
 
 Add one only when the standard library will not do, and say why in the pull request.
 Dependabot proposes updates weekly. `typst` stays pinned, because the PDF bytes depend on the
-compiler version.
+compiler version. In `infra/`, versions are exact (`.npmrc` sets `save-exact`) and
+`package-lock.json` is committed; CI installs with `npm ci`, which refuses a lock that does
+not match.
