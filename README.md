@@ -6,7 +6,7 @@ An AWS-native system that finds job postings, tailors a resume and cover letter 
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-10):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 13 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step runs against the live API. CI runs on every pull request. The first CDK stack, which lets GitHub Actions deploy, is written and tested but not deployed; from M2 everything is built on its deployed AWS path (D31).
+**Status (2026-12-10):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 13 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step runs against the live API. CI runs on every pull request. Shortlist has its own AWS account, and GitHub Actions deploys to it through OIDC after the owner approves; from M2 everything is built on its deployed AWS path (D31).
 
 ## What it does
 

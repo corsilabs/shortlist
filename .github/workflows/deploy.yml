@@ -1,0 +1,57 @@
+# Continuous delivery (D32): a merge to main that changes the infrastructure deploys every
+# CDK stack to the shortlist AWS account, after the owner approves the run.
+#
+# How the AWS access works: this job runs in the `production` GitHub environment, which
+# requires the owner's approval and accepts only `main`. GitHub gives the job a short-lived
+# token for that environment, and AWS exchanges it for one-hour credentials on the role
+# `shortlist-github-deploy` (infra/lib/deploy-access-stack.ts). No AWS key is stored here.
+#
+# Review the change in the pull request's "CDK diff" summary before approving the deploy.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# One deploy at a time; a newer one waits rather than cancelling one already running.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for its signed token
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: infra/.node-version
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      # The same tests CI ran; never deploy a template whose security tests fail.
+      - run: npm test
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-${{ github.run_id }}
+          aws-region: us-east-2
+      # The owner approved this run; CloudFormation rolls back any stack that fails.
+      - run: npx cdk deploy --all --require-approval never

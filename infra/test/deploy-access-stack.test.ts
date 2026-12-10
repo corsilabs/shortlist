@@ -42,33 +42,75 @@ function properties(resource: Json): Json {
 }
 
 const { stack, template } = synth();
-const role = properties(onlyResource(template, "AWS::IAM::Role"));
+const PR_SUBJECT = "repo:corsilabs/shortlist:pull_request";
 
-describe("deploy role trust policy", () => {
-  test("trusts only this repository's production environment, through GitHub's provider", () => {
-    const oidcLogicalId = Object.keys(template.findResources("AWS::IAM::OIDCProvider"))[0];
-    assert.deepEqual(role["AssumeRolePolicyDocument"], {
-      Version: "2012-10-17",
-      Statement: [
-        {
-          Effect: "Allow",
-          Action: "sts:AssumeRoleWithWebIdentity",
-          Principal: { Federated: { Ref: oidcLogicalId } },
-          Condition: {
-            StringEquals: {
-              [`${GITHUB_OIDC_HOST}:aud`]: "sts.amazonaws.com",
-              [`${GITHUB_OIDC_HOST}:sub`]: EXPECTED_SUBJECT,
-            },
+function roleNamed(name: string): Json {
+  const found = Object.values(template.findResources("AWS::IAM::Role")).filter(
+    (r) => properties(r)["RoleName"] === name,
+  );
+  assert.equal(found.length, 1, `expected exactly one role named ${name}`);
+  return properties(found[0] as Json);
+}
+
+const deployRole = roleNamed("shortlist-github-deploy");
+const diffRole = roleNamed("shortlist-github-diff");
+
+/** The only trust policy either role may have: GitHub's provider, STS audience, one subject. */
+function githubTrust(subject: string): Json {
+  const oidcLogicalId = Object.keys(template.findResources("AWS::IAM::OIDCProvider"))[0];
+  return {
+    Version: "2012-10-17",
+    Statement: [
+      {
+        Effect: "Allow",
+        Action: "sts:AssumeRoleWithWebIdentity",
+        Principal: { Federated: { Ref: oidcLogicalId } },
+        Condition: {
+          StringEquals: {
+            [`${GITHUB_OIDC_HOST}:aud`]: "sts.amazonaws.com",
+            [`${GITHUB_OIDC_HOST}:sub`]: subject,
           },
         },
-      ],
-    });
-  });
+      },
+    ],
+  };
+}
 
-  test("has no wildcard subject and no pattern operator", () => {
-    const text = JSON.stringify(role["AssumeRolePolicyDocument"]);
-    assert.ok(!text.includes("*"), "a wildcard would let other repos or branches deploy");
-    assert.ok(!text.includes("StringLike"), "StringLike allows patterns; use StringEquals");
+/** A policy allowing sts:AssumeRole and sts:TagSession on exactly these bootstrap roles. */
+function mayAssume(sid: string, kinds: readonly string[]): Json[] {
+  // CloudFormation fills in the partition ("aws") when it deploys.
+  const arns = kinds.map((kind) => ({
+    "Fn::Join": [
+      "",
+      [
+        "arn:",
+        { Ref: "AWS::Partition" },
+        `:iam::${ACCOUNT}:role/cdk-hnb659fds-${kind}-role-${ACCOUNT}-us-east-2`,
+      ],
+    ],
+  }));
+  return [
+    {
+      PolicyName: sid,
+      PolicyDocument: {
+        Version: "2012-10-17",
+        Statement: [
+          {
+            Sid: sid,
+            Effect: "Allow",
+            Action: ["sts:AssumeRole", "sts:TagSession"],
+            // IAM writes a single resource as a string, several as a list.
+            Resource: arns.length === 1 ? arns[0] : arns,
+          },
+        ],
+      },
+    },
+  ];
+}
+
+describe("deploy role", () => {
+  test("trusts only this repository's production environment, through GitHub's provider", () => {
+    assert.deepEqual(deployRole["AssumeRolePolicyDocument"], githubTrust(EXPECTED_SUBJECT));
   });
 
   test("the configured subject matches the documented one", () => {
@@ -77,50 +119,51 @@ describe("deploy role trust policy", () => {
       EXPECTED_SUBJECT,
     );
   });
+
+  test("may only assume the four CDK bootstrap roles in this account and region", () => {
+    assert.deepEqual(
+      deployRole["Policies"],
+      mayAssume("AssumeCdkBootstrapRoles", [
+        "deploy",
+        "file-publishing",
+        "image-publishing",
+        "lookup",
+      ]),
+    );
+  });
 });
 
-describe("deploy role permissions", () => {
-  test("may only assume the four CDK bootstrap roles in this account and region", () => {
-    // CloudFormation fills in the partition ("aws") when it deploys.
-    const resolvedArns = ["deploy", "file-publishing", "image-publishing", "lookup"].map(
-      (kind) => ({
-        "Fn::Join": [
-          "",
-          [
-            "arn:",
-            { Ref: "AWS::Partition" },
-            `:iam::${ACCOUNT}:role/cdk-hnb659fds-${kind}-role-${ACCOUNT}-us-east-2`,
-          ],
-        ],
-      }),
-    );
-    assert.deepEqual(role["Policies"], [
-      {
-        PolicyName: "AssumeCdkBootstrapRoles",
-        PolicyDocument: {
-          Version: "2012-10-17",
-          Statement: [
-            {
-              Sid: "AssumeCdkBootstrapRoles",
-              Effect: "Allow",
-              Action: ["sts:AssumeRole", "sts:TagSession"],
-              Resource: resolvedArns,
-            },
-          ],
-        },
-      },
-    ]);
+describe("diff role", () => {
+  test("trusts only pull requests from this repository, through GitHub's provider", () => {
+    assert.deepEqual(diffRole["AssumeRolePolicyDocument"], githubTrust(PR_SUBJECT));
   });
 
-  test("has no managed policies and no separate policy resources", () => {
-    assert.equal(role["ManagedPolicyArns"], undefined);
+  test("may only assume the read-only CDK lookup role", () => {
+    assert.deepEqual(diffRole["Policies"], mayAssume("AssumeCdkLookupRole", ["lookup"]));
+  });
+});
+
+describe("both roles", () => {
+  for (const [name, role] of [
+    ["deploy", deployRole],
+    ["diff", diffRole],
+  ] as const) {
+    test(`${name}: no wildcard subject and no pattern operator`, () => {
+      const text = JSON.stringify(role["AssumeRolePolicyDocument"]);
+      assert.ok(!text.includes("*"), "a wildcard would let other repos or branches in");
+      assert.ok(!text.includes("StringLike"), "StringLike allows patterns; use StringEquals");
+    });
+
+    test(`${name}: no managed policies, sessions at most one hour`, () => {
+      assert.equal(role["ManagedPolicyArns"], undefined);
+      assert.equal(role["MaxSessionDuration"], 3600);
+    });
+  }
+
+  test("are the only roles and policies in the stack", () => {
+    template.resourceCountIs("AWS::IAM::Role", 2);
     template.resourceCountIs("AWS::IAM::Policy", 0);
     template.resourceCountIs("AWS::IAM::ManagedPolicy", 0);
-    template.resourceCountIs("AWS::IAM::Role", 1);
-  });
-
-  test("sessions last at most one hour", () => {
-    assert.equal(role["MaxSessionDuration"], 3600);
   });
 });
 
