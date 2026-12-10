@@ -160,7 +160,7 @@ Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval su
 - CDK still defines all infrastructure. Only the thing that runs `cdk deploy` changes.
 - A pull request runs CI plus `cdk synth` and `cdk diff`; nothing is deployed.
 - A merge to `main` runs a deploy workflow. It asks GitHub for a short-lived signed identity token and exchanges it with AWS STS for temporary credentials (`AssumeRoleWithWebIdentity`). No AWS access key is stored anywhere.
-- The deploy role's trust policy accepts only tokens from `corsilabs/shortlist` on `main` (later, a named GitHub environment), so a fork or an unmerged branch cannot deploy. The role may do only what CDK deploys need: assume the CDK bootstrap roles.
+- The deploy role's trust policy accepts only tokens for the `production` GitHub environment of `corsilabs/shortlist` (subject `repo:corsilabs/shortlist:environment:production`), so a fork, an unmerged branch or a job outside that environment cannot deploy. The environment requires the owner's approval and accepts only `main`. Built in `infra/lib/deploy-access-stack.ts`; a test fails if the policy is widened. The role may do only what CDK deploys need: assume the CDK bootstrap roles.
 - The eval suite (D17) runs as a job in the same workflow, after the deploy to dev and before the deploy to prod. A failing suite stops the line.
 
 **Rejected.** CDK Pipelines (AWS CodePipeline and CodeBuild): a second place to watch, small extra AWS charges, and its multi-account strength is unused here. A long-lived AWS access key stored as a GitHub secret: the credential most often leaked, and it never expires on its own.

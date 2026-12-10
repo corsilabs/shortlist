@@ -10,6 +10,15 @@ updates:
         patterns: ["*"]
         # typst is pinned on purpose: the PDF bytes depend on the compiler version.
         exclude-patterns: ["typst"]
+  - package-ecosystem: npm
+    directory: /infra
+    schedule:
+      interval: weekly
+    groups:
+      infra:
+        patterns: ["*"]
+        # typescript-eslint supports TypeScript below 6.1; raise it when that changes.
+        exclude-patterns: ["typescript"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

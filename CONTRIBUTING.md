@@ -39,6 +39,19 @@ owner runs the local pipeline on a Mac. That run is not a required check: macOS 
 queue for many minutes, and the system itself runs on Linux. A failure emails whoever last
 edited that workflow's schedule; fix it in a normal pull request. Run it by hand from the
 Actions tab ("Run workflow").
+For the CDK app in `infra/` (Node 24):
+
+```bash
+cd infra && npm ci
+npm run lint        # ESLint (typescript-eslint strict, eslint-plugin-awscdk) and Prettier
+npm run typecheck   # tsc, strict
+npm test            # template tests, including the pinned deploy-role trust policy
+npm run synth       # cdk synth with cdk-nag's AWS Solutions checks
+```
+
+Continuous integration (`.github/workflows/ci.yml`) runs the Python checks on Linux and macOS,
+the infra checks, and a review of any dependency a pull request adds. All of them are required
+on `main`.
 
 ## Standards
 
@@ -59,4 +72,6 @@ Actions tab ("Run workflow").
 
 Add one only when the standard library will not do, and say why in the pull request.
 Dependabot proposes updates weekly. `typst` stays pinned, because the PDF bytes depend on the
-compiler version.
+compiler version. In `infra/`, versions are exact (`.npmrc` sets `save-exact`) and
+`package-lock.json` is committed; CI installs with `npm ci`, which refuses a lock that does
+not match.
