@@ -60,6 +60,14 @@ Each needs you; an agent should not create these.
 5. ~~**Rescue path.** May you add a posting by pasting a URL?~~ Resolved by D27 (2026-12-09): yes, by URL or pasted text. It is screened and scored, then joins the Jobs list.
 6. **Demo data.** For the video, real applications with details blurred, or a fictional candidate?
 
+### A8. A licence for the public repository — blocks nothing
+
+The repository is public (D31) with no licence file, so others may read the code but have no right to reuse it. That is a valid choice. If reuse should be allowed, MIT is the usual pick for a portfolio project. The owner decides.
+
+### A9. An AWS account and a deploy role — blocks the deployed half of M2
+
+Continuous delivery needs an AWS account for this project, a role that GitHub Actions assumes through OIDC (no long-lived keys), and a budget alarm. Creating them is the owner's call (`AGENTS.md` §8).
+
 ## B. Technical items to resolve
 
 | # | Item | Why it matters | How to resolve | Blocks |

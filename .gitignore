@@ -24,3 +24,8 @@ out/
 *.docx
 
 .DS_Store
+
+# tool caches
+.coverage
+.mypy_cache/
+.ruff_cache/
