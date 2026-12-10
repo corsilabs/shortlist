@@ -20,6 +20,7 @@ export const BOOTSTRAP_ROLE_KINDS = [
   "image-publishing",
   "lookup",
 ] as const;
+export type BootstrapRoleKind = (typeof BOOTSTRAP_ROLE_KINDS)[number];
 
 export interface DeployAccessStackProps extends StackProps {
   /** GitHub organization or user that owns the repository. */
@@ -43,16 +44,22 @@ export interface DeployAccessStackProps extends StackProps {
  * environment. The role can do one thing: assume the CDK bootstrap roles, which do the
  * deploy. The stack also holds the account's budget alarm.
  *
+ * A second, read-only role lets pull requests show `cdk diff`. It trusts any pull request
+ * from this repository (forks cannot get a token) and can only assume CDK's lookup role,
+ * which reads but cannot change anything and is denied kms:Decrypt.
+ *
  * Deployed once by hand. Deleting it would cut off every later deploy, so termination
  * protection is on.
  */
 export class DeployAccessStack extends Stack {
-  /** The role GitHub Actions assumes. */
+  /** The role GitHub Actions assumes to deploy. */
   public readonly deployRole: IRole;
+  /** The read-only role GitHub Actions assumes to show `cdk diff` on a pull request. */
+  public readonly diffRole: IRole;
 
   public constructor(scope: Construct, id: string, props: DeployAccessStackProps) {
     super(scope, id, {
-      description: "Shortlist: GitHub OIDC trust, deploy role and budget alarm (D32)",
+      description: "Shortlist: GitHub OIDC trust, deploy and diff roles, budget alarm (D32)",
       terminationProtection: true,
       ...props,
     });
@@ -62,38 +69,52 @@ export class DeployAccessStack extends Stack {
       clientIds: ["sts.amazonaws.com"],
     });
 
-    const subject = `repo:${props.githubOwner}/${props.githubRepo}:environment:${props.deployEnvironment}`;
-
-    const deployRole = new Role(this, "DeployRole", {
-      roleName: "shortlist-github-deploy",
-      description: `Assumed by GitHub Actions for ${subject}; may only assume the CDK bootstrap roles`,
-      maxSessionDuration: Duration.hours(1),
-      // StringEquals, never StringLike: a wildcard here would let other repositories,
-      // branches or environments deploy. The tests fail if this is widened.
-      assumedBy: new WebIdentityPrincipal(provider.oidcProviderArn, {
+    const repo = `repo:${props.githubOwner}/${props.githubRepo}`;
+    // StringEquals, never StringLike: a wildcard here would let other repositories,
+    // branches or environments in. The tests fail if either trust policy is widened.
+    const trustGitHub = (subject: string) =>
+      new WebIdentityPrincipal(provider.oidcProviderArn, {
         StringEquals: {
           [`${GITHUB_OIDC_HOST}:aud`]: "sts.amazonaws.com",
           [`${GITHUB_OIDC_HOST}:sub`]: subject,
         },
-      }),
+      });
+    const bootstrapRoleArn = (kind: BootstrapRoleKind) =>
+      `arn:${this.partition}:iam::${this.account}:role/` +
+      `cdk-${props.bootstrapQualifier}-${kind}-role-${this.account}-${this.region}`;
+    // The CDK CLI tags its sessions, so it needs sts:TagSession as well as sts:AssumeRole.
+    const mayAssume = (sid: string, kinds: readonly BootstrapRoleKind[]) =>
+      new PolicyDocument({
+        statements: [
+          new PolicyStatement({
+            sid,
+            actions: ["sts:AssumeRole", "sts:TagSession"],
+            resources: kinds.map(bootstrapRoleArn),
+          }),
+        ],
+      });
+
+    const deploySubject = `${repo}:environment:${props.deployEnvironment}`;
+    this.deployRole = new Role(this, "DeployRole", {
+      roleName: "shortlist-github-deploy",
+      description: `Assumed by GitHub Actions for ${deploySubject}; may only assume the CDK bootstrap roles`,
+      maxSessionDuration: Duration.hours(1),
+      assumedBy: trustGitHub(deploySubject),
       inlinePolicies: {
-        AssumeCdkBootstrapRoles: new PolicyDocument({
-          statements: [
-            new PolicyStatement({
-              sid: "AssumeCdkBootstrapRoles",
-              // The CDK CLI tags its sessions, so it needs sts:TagSession as well.
-              actions: ["sts:AssumeRole", "sts:TagSession"],
-              resources: BOOTSTRAP_ROLE_KINDS.map(
-                (kind) =>
-                  `arn:${this.partition}:iam::${this.account}:role/` +
-                  `cdk-${props.bootstrapQualifier}-${kind}-role-${this.account}-${this.region}`,
-              ),
-            }),
-          ],
-        }),
+        AssumeCdkBootstrapRoles: mayAssume("AssumeCdkBootstrapRoles", BOOTSTRAP_ROLE_KINDS),
       },
     });
-    this.deployRole = deployRole;
+
+    const diffSubject = `${repo}:pull_request`;
+    this.diffRole = new Role(this, "DiffRole", {
+      roleName: "shortlist-github-diff",
+      description: `Assumed by GitHub Actions for ${diffSubject}; may only assume the read-only CDK lookup role`,
+      maxSessionDuration: Duration.hours(1),
+      assumedBy: trustGitHub(diffSubject),
+      inlinePolicies: {
+        AssumeCdkLookupRole: mayAssume("AssumeCdkLookupRole", ["lookup"]),
+      },
+    });
 
     // The email is a deploy-time parameter so it never appears in the repository.
     const alertEmail = new CfnParameter(this, "BudgetAlertEmail", {
@@ -138,6 +159,10 @@ export class DeployAccessStack extends Stack {
     new CfnOutput(this, "DeployRoleArn", {
       description: "Set as the AWS_DEPLOY_ROLE_ARN repository variable on GitHub",
       value: this.deployRole.roleArn,
+    });
+    new CfnOutput(this, "DiffRoleArn", {
+      description: "Set as the AWS_DIFF_ROLE_ARN repository variable on GitHub",
+      value: this.diffRole.roleArn,
     });
   }
 }

@@ -64,9 +64,9 @@ Each needs you; an agent should not create these.
 
 The repository is public (D31) with no licence file, so others may read the code but have no right to reuse it. That is a valid choice. If reuse should be allowed, MIT is the usual pick for a portfolio project. The owner decides.
 
-### A9. An AWS account and a deploy role — blocks the deployed half of M2
+### A9. An AWS account and a deploy role — resolved 2026-12-10
 
-Continuous delivery needs an AWS account for this project, a role that GitHub Actions assumes through OIDC (no long-lived keys), and a budget alarm. Creating them is the owner's call (`AGENTS.md` §8). The role and the alarm are written as `DeployAccessStack` in `infra/`; what remains is the account, `cdk bootstrap`, and the first deploy (`infra/README.md`). The budget is set at $50 a month; change `monthlyBudgetUsd` in `infra/lib/config.ts` if you want another figure.
+Shortlist has its own member account in the owner's AWS Organization, reached through IAM Identity Center (no long-lived keys). CDK is bootstrapped in us-east-2, and `DeployAccessStack` is deployed: the GitHub OIDC provider, the deploy role, and a $50 monthly budget alarm. The `production` GitHub environment requires the owner's approval and accepts only `main`. See `infra/README.md`. To change the budget, edit `monthlyBudgetUsd` in `infra/lib/config.ts`.
 
 ## B. Technical items to resolve
 

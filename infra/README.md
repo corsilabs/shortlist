@@ -1,18 +1,18 @@
 # infra
 
-**Status:** `DeployAccessStack` is written and tested, not yet deployed. The other stacks are
-not started.
+**Status:** `DeployAccessStack` is deployed to the Shortlist account in us-east-2. The other
+stacks are not started.
 
 AWS CDK app (TypeScript), us-east-2 (D33). Planned stacks, one per concern:
 
-| Stack               | Contents                                                                                                                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DeployAccessStack` | The GitHub OIDC identity provider, the deploy role that GitHub Actions assumes (D32), and the account's budget alarm. Deployed once by hand; everything after goes through the workflow. **Built.** |
-| `DataStack`         | Aurora Serverless v2 (min 0 ACU, Data API), S3 buckets, KMS key                                                                                                                                     |
-| `WorkflowStack`     | Step Functions state machine, service Lambdas, EventBridge schedules                                                                                                                                |
-| `AgentStack`        | AgentCore Runtime agent, Gateway and Cedar policy, Identity provider, Guardrail (Standard tier; set `tierConfig` on every update)                                                                   |
-| `EmailStack`        | SES receipt rule, raw-mail bucket, triage Lambda                                                                                                                                                    |
-| `WebStack`          | Cognito user pool, API Gateway, Amplify hosting                                                                                                                                                     |
+| Stack               | Contents                                                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DeployAccessStack` | The GitHub OIDC identity provider, the deploy role and the read-only diff role that GitHub Actions assumes (D32), and the account's budget alarm. First deployed by hand; every change since goes through the workflow. **Deployed.** |
+| `DataStack`         | Aurora Serverless v2 (min 0 ACU, Data API), S3 buckets, KMS key                                                                                                                                                                       |
+| `WorkflowStack`     | Step Functions state machine, service Lambdas, EventBridge schedules                                                                                                                                                                  |
+| `AgentStack`        | AgentCore Runtime agent, Gateway and Cedar policy, Identity provider, Guardrail (Standard tier; set `tierConfig` on every update)                                                                                                     |
+| `EmailStack`        | SES receipt rule, raw-mail bucket, triage Lambda                                                                                                                                                                                      |
+| `WebStack`          | Cognito user pool, API Gateway, Amplify hosting                                                                                                                                                                                       |
 
 Deploys run on GitHub Actions, not CDK Pipelines (D32): `cdk synth` and `cdk diff` on every
 pull request, `cdk deploy` on merge to `main`, with the eval suite between dev and prod.
@@ -40,18 +40,44 @@ pull request, `cdk deploy` on merge to `main`, with the eval suite between dev a
 No AWS key is stored anywhere. `test/deploy-access-stack.test.ts` pins the trust policy and
 the permissions exactly; widening either fails CI.
 
-## First deploy (the owner, once)
+## Deploying
 
-Needs an AWS account for Shortlist alone (the budget covers the whole account, and an account
-can hold only one GitHub OIDC provider) and an AWS CLI profile, here `shortlist`, signed in
-through IAM Identity Center.
+Changes reach AWS only through a pull request:
+
+1. **Pull request.** CI runs the infra checks (lint, types, tests, synth). The **Infra diff**
+   workflow shows what would change in AWS, in its run summary, using the read-only role
+   `shortlist-github-diff`.
+2. **Merge to `main`.** If `infra/` changed, the **Deploy** workflow starts and waits in the
+   `production` environment.
+3. **Approve.** The owner approves the run on GitHub (Actions → the run → Review deployments).
+   The job then assumes `shortlist-github-deploy` and runs `cdk deploy --all`.
+
+Repository variables: `AWS_DIFF_ROLE_ARN` (repository) and `AWS_DEPLOY_ROLE_ARN` (on the
+`production` environment). They are role addresses, not secrets.
+
+## Working locally
+
+Sign in through IAM Identity Center with the `shortlist` profile, which points at the
+Shortlist account:
 
 ```bash
+aws sso login --profile shortlist
 cd infra && npm ci
-npx cdk bootstrap aws://ACCOUNT_ID/us-east-2 --profile shortlist
-npx cdk deploy DeployAccess --profile shortlist --parameters BudgetAlertEmail=YOUR_EMAIL
+npx cdk diff --profile shortlist
 ```
 
-The deploy prints `DeployRoleArn`. Cost: the OIDC provider and role are free, and the first
-two AWS budgets are free. `cdk bootstrap` creates an S3 bucket and an ECR repository that
-cost cents a month while nearly empty.
+Deploy from a laptop only to recover from a broken pipeline; everything else goes through
+the workflow.
+
+## How it was set up (once, 2026-12-10)
+
+- A member account `shortlist` in the owner's AWS Organization, with access through IAM
+  Identity Center. Its root user has no password.
+- `cdk bootstrap aws://ACCOUNT_ID/us-east-2 --termination-protection`
+- `cdk deploy DeployAccess --parameters BudgetAlertEmail=...` (the email is stored only in the
+  stack's parameters, never in the repository; later deploys reuse it)
+- The `production` GitHub environment (required reviewer: the owner; branch: `main`) and the two
+  repository variables.
+
+Cost: the OIDC provider, roles and the first two budgets are free; the bootstrap bucket and
+container repository cost cents a month while nearly empty.

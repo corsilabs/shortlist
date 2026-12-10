@@ -1,0 +1,60 @@
+# Shows what a pull request would change in AWS (D32), as a summary on the workflow run.
+#
+# Uses the read-only role `shortlist-github-diff`, which trusts pull requests from this
+# repository and can only assume CDK's lookup role (read-only, denied kms:Decrypt). Pull
+# requests from forks get no token, and Dependabot's are skipped. Not a required check:
+# it informs the review and the deploy approval; it does not gate the merge.
+name: Infra diff
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra-diff.yml"
+
+permissions: {}
+
+concurrency:
+  group: infra-diff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    name: CDK diff
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for its signed token
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: infra/.node-version
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DIFF_ROLE_ARN }}
+          role-session-name: diff-${{ github.run_id }}
+          aws-region: us-east-2
+      # --method=template compares templates with read access only; a change-set diff would
+      # need the deploy role.
+      - name: cdk diff
+        run: |
+          set -o pipefail
+          npx cdk diff --method=template --no-color 2>&1 | tee diff.txt
+          {
+            echo "## CDK diff"
+            echo
+            echo '```'
+            cat diff.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
