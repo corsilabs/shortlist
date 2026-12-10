@@ -134,6 +134,20 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
 
+### D31. Build in AWS from here on, to an enterprise standard, in a public repository — Owner, 2026-12-10
+
+**Why.** The owner: "as a rule going forwards, we can build everything in aws and begin to leverage that architecture. i want to be as thorough as possible as if we were launching an enterprise grade application (even though i know this is overkill), like using CI/CD." The project is a portfolio piece, and the engineering practice is part of what it shows.
+
+**How.**
+- The repository is public on GitHub. `main` is protected: changes arrive by pull request, every CI job must pass, history is linear, and nobody force-pushes.
+- CI (`.github/workflows/ci.yml`) runs lint, format, strict types and the tests with a 90% coverage floor on Linux and macOS, and reviews new dependencies. Secret scanning with push protection, Dependabot and code scanning are on.
+- From M2, features are built on their deployed AWS path (CDK, one stack per concern), not as local-only code first. Deploys go through a pipeline, never the console.
+- `CONTRIBUTING.md` holds the working rules; `SECURITY.md` says how to report a problem.
+
+**Rejected.** Keeping the repository private until the walkthrough: the owner asked for public now. Building M2 locally first, as M1 was: superseded by this decision.
+
+**Consequences.** Rule 10 matters more: anything committed is published. The history was scanned for personal data and secrets before the first push and was clean. Continuous delivery does not exist yet; it arrives with the first CDK stack and needs an AWS account, a deploy role that GitHub assumes through OIDC, and the owner's go-ahead on cost. No licence has been chosen, so the code is public to read but not licensed for reuse (open question A8).
+
 ### D30. `must_include` marks, enforced by hard check 13 — Owner, 2026-12-09
 
 **Why.** The owner wants some entries on every resume whatever the posting says. In the first live draft from the real fact sheet the model dropped one despite being told to keep it. A prompt instruction is not a control (rule 5), so code enforces it.

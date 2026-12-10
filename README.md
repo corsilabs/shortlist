@@ -1,10 +1,12 @@
-# Job application agent
+# Shortlist: a job application agent
+
+[![CI](https://github.com/corsilabs/shortlist/actions/workflows/ci.yml/badge.svg)](https://github.com/corsilabs/shortlist/actions/workflows/ci.yml)
 
 An AWS-native system that finds job postings, tailors a resume and cover letter to each one the owner picks, puts every draft in front of a person for approval, and tracks each application through to interviews. The person submits every application by hand.
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-09):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 13 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step has run once against the live API, on the example. No AWS code yet.
+**Status (2026-12-10):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 13 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step runs against the live API. CI runs on every pull request. No AWS code yet; from M2 everything is built on its deployed AWS path (D31).
 
 ## What it does
 
@@ -55,13 +57,15 @@ It is also a portfolio project for a forward deployed engineer (FDE) role: the d
 
 ## Development
 
-Needs Python 3.12.
+Needs Python 3.12. Every change goes through a pull request that passes CI; see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest                 # tests
-.venv/bin/ruff check src tests   # lint
+.venv/bin/pre-commit install     # run the checks on every commit
+.venv/bin/pytest --cov           # tests; fails under 90% coverage
+.venv/bin/ruff check .           # lint
+.venv/bin/ruff format --check .  # formatting
 .venv/bin/mypy                   # strict type check
 .venv/bin/shortlist check-fact-sheet data/fact_sheet.example.yaml
 .venv/bin/shortlist render templates/resume_selection.example.json \

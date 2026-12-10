@@ -289,6 +289,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D26 | Roles at one employer print as one block: every title with its own dates, one shared bullet list | **New** |
 | D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
 | D30 | The owner can mark a fact, skill, leadership entry or interest `must_include`; hard check 13 enforces it | **New** |
+| D31 | Build in AWS from here on, to an enterprise standard, in a public repository with protected `main` and CI | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

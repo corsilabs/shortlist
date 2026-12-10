@@ -1,0 +1,19 @@
+# Weekly pull requests for outdated dependencies. Each one runs CI like any other change.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+        # typst is pinned on purpose: the PDF bytes depend on the compiler version.
+        exclude-patterns: ["typst"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

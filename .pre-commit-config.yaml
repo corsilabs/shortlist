@@ -1,0 +1,26 @@
+# Local hooks that run the same tools as CI, from the project's own virtualenv, so the
+# versions cannot drift apart. Install once with: .venv/bin/pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: .venv/bin/ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: .venv/bin/ruff format --check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy
+        entry: .venv/bin/mypy
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: no-private-data
+        name: no files from data/private or out
+        entry: these paths hold personal data and must not be committed
+        language: fail
+        files: ^(data/private/(?!README\.md$)|out/)
