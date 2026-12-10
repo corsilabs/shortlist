@@ -55,7 +55,7 @@ The core of the product. Runs on a laptop.
 
 ## M6. Evals, observability, pipeline
 
-- Eval suite from fixtures and real denials; CodeBuild gate in CDK Pipelines.
+- Eval suite from fixtures and real denials; a job in the GitHub Actions deploy workflow that blocks prod on failure (D32).
 - Traces keyed by execution ARN; cost per application; Budgets alarm.
 
 **Done when:** a deliberately bad prompt change is blocked by the pipeline.

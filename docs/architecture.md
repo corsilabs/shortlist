@@ -251,10 +251,10 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | Data | Aurora Serverless v2 PostgreSQL, **min 0 ACU (auto-pause)**, Data API, no RDS Proxy; S3 | Tracker, decisions, embeddings, files | **Changed:** auto-pause; cold start about 15 s |
 | Email | SES inbound, S3, Lambda | Status updates, submission confirmation, interview detection | Kept; confirmation matching added |
 | UI | Amplify + Cognito | Tracker, Jobs list, approval queue, Ready to submit | Kept; new sections |
-| Evals | AgentCore Evaluations + CodeBuild in CDK Pipelines | Suite gates deploys; online sampling | Kept |
+| Evals | AgentCore Evaluations + a job in the GitHub Actions deploy workflow | Suite gates deploys; online sampling | Changed (D32) |
 | Observability | CloudWatch, X-Ray/ADOT, Bedrock invocation logging (KMS, retention) | One trace per application | Kept |
 | Security | KMS, Secrets Manager, CloudTrail, IAM least privilege | — | Kept |
-| IaC | CDK + CDK Pipelines | Everything, including the guardrail tier (`tierConfig` on every update) | Kept |
+| IaC | CDK, deployed by GitHub Actions through OIDC | Everything, including the guardrail tier (`tierConfig` on every update) | Changed (D32) |
 | Removed | AgentCore Browser, `submit_application`, submit idempotency key, Chrome extension | — | **Removed** |
 
 ## 9. Decision log
@@ -290,6 +290,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D28 | The base resume is a selection file; the diff compares selections by ID | **New** |
 | D30 | The owner can mark a fact, skill, leadership entry or interest `must_include`; hard check 13 enforces it | **New** |
 | D31 | Build in AWS from here on, to an enterprise standard, in a public repository with protected `main` and CI | **New** |
+| D32 | Deploys run on GitHub Actions and reach AWS through OIDC; replaces CDK Pipelines | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

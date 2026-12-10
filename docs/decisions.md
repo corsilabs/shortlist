@@ -134,6 +134,23 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
 
+### D32. Deploys run on GitHub Actions and reach AWS through OIDC — Owner, 2026-12-10
+
+Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval suite runs).
+
+**Why.** CI already runs on GitHub Actions (D31). Running deploys there too keeps every check and every deploy in one place, next to the pull request that caused it, which is easier to follow and to show. CDK Pipelines' main strength, a self-updating pipeline that fans out to many AWS accounts, does not apply to a one-person project. GitHub Actions minutes are free for a public repository.
+
+**How.**
+- CDK still defines all infrastructure. Only the thing that runs `cdk deploy` changes.
+- A pull request runs CI plus `cdk synth` and `cdk diff`; nothing is deployed.
+- A merge to `main` runs a deploy workflow. It asks GitHub for a short-lived signed identity token and exchanges it with AWS STS for temporary credentials (`AssumeRoleWithWebIdentity`). No AWS access key is stored anywhere.
+- The deploy role's trust policy accepts only tokens from `corsilabs/shortlist` on `main` (later, a named GitHub environment), so a fork or an unmerged branch cannot deploy. The role may do only what CDK deploys need: assume the CDK bootstrap roles.
+- The eval suite (D17) runs as a job in the same workflow, after the deploy to dev and before the deploy to prod. A failing suite stops the line.
+
+**Rejected.** CDK Pipelines (AWS CodePipeline and CodeBuild): a second place to watch, small extra AWS charges, and its multi-account strength is unused here. A long-lived AWS access key stored as a GitHub secret: the credential most often leaked, and it never expires on its own.
+
+**Consequences.** Needs, once, with the owner's go-ahead: an IAM OIDC identity provider for `token.actions.githubusercontent.com`, the deploy role, and `cdk bootstrap` in us-east-1 (open question A9). Workflows that deploy need `permissions: id-token: write`; CI keeps its read-only token. Production deploys will use a GitHub environment so they can require a manual approval. How dev and prod are separated (two accounts or one) is still to decide.
+
 ### D31. Build in AWS from here on, to an enterprise standard, in a public repository — Owner, 2026-12-10
 
 **Why.** The owner: "as a rule going forwards, we can build everything in aws and begin to leverage that architecture. i want to be as thorough as possible as if we were launching an enterprise grade application (even though i know this is overkill), like using CI/CD." The project is a portfolio piece, and the engineering practice is part of what it shows.
@@ -252,11 +269,11 @@ The fact sheet is the source of truth. pgvector retrieval may shortlist relevant
 
 ### D9 / D10. Amplify and Cognito for the tracker; CDK for everything — Proposed
 
-Standard, low-effort choices that keep the whole system in one cloud and one IaC tool.
+Standard, low-effort choices that keep the whole system in one cloud and one IaC tool. The deploy pipeline is GitHub Actions with OIDC, not CDK Pipelines (D32).
 
 ### D17. An eval suite gates deploys — Proposed
 
-20–50 tasks seeded from real denials. Code evaluators for the hard checks, trajectory evaluators for step order, LLM judges for relevance and voice. Report pass^k rather than single-run pass rates. Runs in CodeBuild inside CDK Pipelines; a failing suite blocks the deploy.
+20–50 tasks seeded from real denials. Code evaluators for the hard checks, trajectory evaluators for step order, LLM judges for relevance and voice. Report pass^k rather than single-run pass rates. Runs as a job in the GitHub Actions deploy workflow, between dev and prod (D32); a failing suite blocks the deploy.
 
 ### D4. AgentCore Browser — Removed
 
