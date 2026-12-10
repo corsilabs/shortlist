@@ -292,6 +292,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D31 | Build in AWS from here on, to an enterprise standard, in a public repository with protected `main` and CI | **New** |
 | D32 | Deploys run on GitHub Actions and reach AWS through OIDC; replaces CDK Pipelines | **New** |
 | D33 | Region us-east-2 (Ohio) instead of us-east-1 | **New** |
+| D34 | Dependabot dev-tool minor and patch updates auto-merge; monthly, with a 7-day cooldown | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

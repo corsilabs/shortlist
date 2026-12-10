@@ -1,14 +1,28 @@
-# Weekly pull requests for outdated dependencies. Each one runs CI like any other change.
+# Monthly pull requests for outdated dependencies. Each one runs CI like any other change.
+#
+# D34: development tools are grouped apart from everything else, and their minor and patch
+# updates merge on their own once CI passes (.github/workflows/dependabot-auto-merge.yml).
+# Every other update waits for the owner. A dependency goes in the first group it matches.
+#
+# cooldown: Dependabot waits 7 days after a release before proposing it, so a poisoned
+# release is usually found and withdrawn before it reaches us. Security updates skip it.
+#
 # An `ignore` rule stops Dependabot proposing a version; each one says when to lift it.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    cooldown:
+      default-days: 7
     groups:
-      python:
+      python-dev-tools:
+        patterns: ["mypy", "pre-commit", "pytest", "pytest-cov", "ruff", "types-*"]
+        update-types: ["minor", "patch"]
+      python-runtime:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       # Pinned on purpose: the PDF bytes depend on the compiler version. Upgrade by hand,
       # with a check that rendering is still byte-stable.
@@ -16,10 +30,26 @@ updates:
   - package-ecosystem: npm
     directory: /infra
     schedule:
-      interval: weekly
+      interval: monthly
+    cooldown:
+      default-days: 7
     groups:
-      infra:
+      infra-dev-tools:
+        patterns:
+          - "@eslint/js"
+          - "@types/node"
+          - "cdk-nag"
+          - "eslint"
+          - "eslint-plugin-awscdk"
+          - "prettier"
+          - "tsx"
+          - "typescript"
+          - "typescript-eslint"
+        update-types: ["minor", "patch"]
+      # aws-cdk-lib, constructs and the aws-cdk CLI decide what gets deployed.
+      infra-cdk:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       # typescript-eslint and eslint-plugin-awscdk support TypeScript below 6.1.
       # Lift this when both support a newer TypeScript.
@@ -31,7 +61,9 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

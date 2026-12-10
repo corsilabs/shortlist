@@ -1,0 +1,66 @@
+# D34: Dependabot's minor and patch updates to development tools merge on their own.
+#
+# This job only turns on auto-merge. Branch protection still requires every check to pass
+# before GitHub merges, so a broken update never lands. Anything else (runtime packages, the
+# CDK packages, GitHub Actions, any major version) is left open for the owner to review.
+#
+# Hardening: runs only for Dependabot's own pull requests in this repository; reads
+# Dependabot's metadata through a pinned action that verifies the commits are Dependabot's;
+# passes every value through environment variables, never into the script text.
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    name: Auto-merge dev-tool updates
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'corsilabs/shortlist'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Turn on auto-merge if every update is a dev-tool minor or patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GROUP: ${{ steps.meta.outputs.dependency-group }}
+          NAMES: ${{ steps.meta.outputs.dependency-names }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          MAINTAINER_CHANGES: ${{ steps.meta.outputs.maintainer-changes }}
+        run: |
+          leave() { echo "Left for review: $1"; exit 0; }
+
+          # The dev-tool groups in .github/dependabot.yml. A mismatch between the two files
+          # only ever leaves an update for review; it can never merge something extra.
+          case "$GROUP" in
+            python-dev-tools|infra-dev-tools) ;;
+            *) leave "group '${GROUP:-none}' is not a dev-tool group" ;;
+          esac
+
+          case "$UPDATE_TYPE" in
+            version-update:semver-minor|version-update:semver-patch) ;;
+            *) leave "update type '${UPDATE_TYPE:-unknown}' is not minor or patch" ;;
+          esac
+
+          # A new maintainer is a classic sign of a taken-over package.
+          [ "$MAINTAINER_CHANGES" != "true" ] || leave "a package changed maintainers"
+
+          IFS=', ' read -r -a names <<< "$NAMES"
+          [ "${#names[@]}" -gt 0 ] || leave "no dependency names"
+          for name in "${names[@]}"; do
+            case "$name" in
+              mypy|pre-commit|pytest|pytest-cov|ruff|types-*) ;;
+              @eslint/js|@types/node|cdk-nag|eslint|eslint-plugin-awscdk|prettier|tsx|typescript|typescript-eslint) ;;
+              *) leave "'$name' is not a dev tool" ;;
+            esac
+          done
+
+          gh pr merge --auto --squash "$PR_URL"
+          echo "Auto-merge on: $NAMES ($UPDATE_TYPE). It merges when the required checks pass."

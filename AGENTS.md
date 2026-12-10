@@ -77,4 +77,4 @@ M1 is blocked on one thing from the owner: a filled-in fact sheet (see `docs/int
 - Creating an account or an API key, or the first AWS resources in a new account or environment.
 - Spending money (anything beyond free tiers). Building in AWS is approved as the approach (D31); say what a step will cost before it costs anything.
 - Changing a rule in §2 or a decision in §3.
-- Merging a pull request into `main`. Committing to a branch and pushing it for review is expected.
+- Merging a pull request into `main`. Committing to a branch and pushing it for review is expected. The one standing exception is D34: Dependabot's minor and patch updates to development tools merge on their own once CI passes.

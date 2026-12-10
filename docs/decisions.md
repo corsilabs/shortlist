@@ -134,6 +134,20 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Consequences.** The owner must write and maintain one base selection. A change to the fact sheet version means the base selection is re-checked, since check 1 ties a selection to a version. A gap is reported and never acted on; no code path adds a term because a posting asked for it (rule 2). "Available" searches skills and fact text only, so a term found only in a certification or degree name shows as a gap.
 
+### D34. Dependabot dev-tool updates merge on their own; everything else waits for the owner — Owner, 2026-12-10
+
+**Why.** The owner wants the project to need as little upkeep as possible. Most dependency updates are to development tools (linters, type checkers, the test runner), which never run in AWS or touch personal data; the worst a bad one can do is turn a check red. Reading each of those by hand costs attention for almost no safety.
+
+**How.**
+- Dependabot runs monthly, not weekly, and waits 7 days after a release before proposing it (`cooldown`). Most poisoned releases are found and withdrawn within days. Security updates skip the cooldown.
+- Development tools are grouped apart from everything else in `.github/dependabot.yml`: `python-dev-tools` and `infra-dev-tools`.
+- `.github/workflows/dependabot-auto-merge.yml` turns on auto-merge for a Dependabot pull request only if it is in a dev-tool group, every package in it is on the workflow's allowlist, the update is minor or patch, and no package changed maintainers. Branch protection still requires every check to pass before GitHub merges.
+- Everything else waits for the owner: runtime packages (they handle personal data and the API key), `aws-cdk-lib`, `constructs` and the `aws-cdk` CLI (they decide what is deployed), GitHub Actions (they run in CI, and deploys hold AWS credentials), and every major version.
+
+**Rejected.** Auto-merging every passing update: CI catches breakage but not a malicious release, and the proposed `@types/node` 26 update (closed 2026-12-10) passed CI while being wrong for Node 24. Reviewing every update by hand: the owner's attention is the scarce resource (§1 of AGENTS.md). Weekly updates: three times the pull requests for no real gain on a project this size.
+
+**Consequences.** This is a standing approval for one class of merge into `main` (AGENTS.md §8). A merge made by the workflow's token does not start other workflows, so CI does not re-run on `main` after an auto-merged dev-tool update; the same checks already passed on the pull request, against an up-to-date `main`. With strict branch protection, when one Dependabot pull request merges the others fall behind; comment `@dependabot rebase` on them. A mismatch between the groups and the allowlist only ever leaves an update for review.
+
 ### D33. Region us-east-2 (Ohio), not us-east-1 — Owner, 2026-12-10
 
 **Why.** The owner already runs other infrastructure in us-east-2, and one region is easier to see and manage. Nothing had been deployed, so the switch costs only a setting and these docs.
