@@ -31,6 +31,14 @@ To run them on every commit:
 .venv/bin/pre-commit install
 ```
 
+Continuous integration (`.github/workflows/ci.yml`) runs the same four on Linux, plus a
+review of any dependency a pull request adds. All of them are required on `main`.
+
+The tests also run on macOS once a week (`.github/workflows/macos-weekly.yml`), because the
+owner runs the local pipeline on a Mac. That run is not a required check: macOS runners can
+queue for many minutes, and the system itself runs on Linux. A failure emails whoever last
+edited that workflow's schedule; fix it in a normal pull request. Run it by hand from the
+Actions tab ("Run workflow").
 For the CDK app in `infra/` (Node 24):
 
 ```bash

@@ -54,15 +54,15 @@ jobs:
       - run: mypy
 
   test:
-    # Two operating systems, because rendering must be byte-stable and parser-safe on both
-    # the owner's laptop (macOS) and the Lambda runtime (Linux). No test calls a paid service.
+    # Linux, the runtime the system deploys to (Lambda). macOS runs weekly instead, in
+    # macos-weekly.yml, because its runners can queue for many minutes. No test calls a
+    # paid service.
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
-      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
