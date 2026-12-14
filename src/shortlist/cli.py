@@ -33,20 +33,35 @@ needs the same sign-ins as ``score``. Run it by hand; CI checks the set without 
 
     shortlist eval-scoring --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json
 
+``seed-boards`` loads the boards file into ``company_boards`` through the Data API: new
+boards are added, a changed company name is updated, and a listed board that was disabled
+is enabled again. It never touches what the poller keeps (ETag, last poll, failures,
+back-off). A board missing from the file stays as it is unless ``--disable-missing`` is
+given; it is then disabled, never deleted. ``--dry-run`` prints the changes and writes
+nothing. It needs AWS credentials and the database settings the Lambdas use:
+``DB_CLUSTER_ARN``, ``DB_SECRET_ARN`` and ``DB_NAME`` (the ``shortlist-data`` stack's
+outputs ``ClusterArn``, ``SecretArn`` and ``DatabaseName``), and ``AWS_REGION``
+(us-east-2 by default). It prints the ``ats/token`` of each board it changes, which
+reflects the job search; keep that output out of public places.
+
+    shortlist seed-boards data/private/boards.yaml --dry-run
+
 ``report`` writes report.json and report.md: what the selection changes from the base
 resume (another selection file), how each reworded bullet differs from its fact, and
 which posting terms the resume covers. Terms come from ``--keywords`` (one per line),
 from ``--posting`` (posting text, searched for skills the fact sheet names), or both.
 
-Except for ``score``, output is limited to counts, IDs, posting terms and issue locations.
-Fact text and contact details are never printed, so the output is safe to paste into a
-chat or a log. ``score`` prints the model's rationale, which may describe your experience.
+Except for ``score`` and ``seed-boards``, output is limited to counts, IDs, posting terms
+and issue locations. Fact text and contact details are never printed, so the output is safe
+to paste into a chat or a log. ``score`` prints the model's rationale, which may describe
+your experience.
 The report files do quote fact text; they belong with the resume files.
 """
 
 import argparse
 import hashlib
 import json
+import os
 import sys
 from collections.abc import Callable, Sequence
 from datetime import date
@@ -58,6 +73,8 @@ from shortlist.errors import FactSheetError, RenderError
 from shortlist.evals.scoring_cases import Case, EvalError, load_suite, problems
 from shortlist.evals.scoring_live import Run, run_live, summary_lines, to_json
 from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
+from shortlist.intake.dataapi_store import StoreConfigurationError, data_api_store, error_code
+from shortlist.intake.seed import BoardCatalog, BoardsFileError, load_boards_file, plan_seed
 from shortlist.llm import LanguageModel, ModelError
 from shortlist.llm.claude_api import SCORING, TAILORING, ClaudeApiModel
 from shortlist.pipeline import Evaluation, evaluate
@@ -154,6 +171,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--case", action="append", default=[], help="run only this case; may be repeated"
     )
     evals.add_argument("--out", type=Path, required=True, help="JSON file to write")
+    seed = commands.add_parser(
+        "seed-boards", help="add or update company_boards from a boards file, through the Data API"
+    )
+    seed.add_argument("path", type=Path, nargs="?", default=Path("data/private/boards.yaml"))
+    seed.add_argument("--dry-run", action="store_true", help="print the changes, write nothing")
+    seed.add_argument(
+        "--disable-missing",
+        action="store_true",
+        help="disable enabled boards that are not in the file (never deletes them)",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "check-selection":
@@ -190,6 +217,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.case,
             args.out,
         )
+    if args.command == "seed-boards":
+        return _seed_boards(args.path, args.dry_run, args.disable_missing)
     if args.command == "report":
         return _report(args.path, args.fact_sheet, args.out, args.base, args.keywords, args.posting)
     return _check_fact_sheet(args.path)
@@ -398,6 +427,35 @@ def _eval_scoring(
     out.write_text(json.dumps(to_json(result), indent=2, ensure_ascii=False) + "\n", "utf-8")
     print(f"wrote {out}")
     return 0 if result.pass_k == 1.0 and result.stopped is None else 1
+
+
+def board_catalog() -> BoardCatalog:
+    """The live database, from the same environment variables the Lambdas read."""
+    return data_api_store(os.environ)
+
+
+def _seed_boards(path: Path, dry_run: bool, disable_missing: bool) -> int:
+    try:
+        wanted = load_boards_file(path)
+        catalog = board_catalog()
+    except (BoardsFileError, StoreConfigurationError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    try:
+        plan = plan_seed(catalog.all_boards(), wanted, disable_missing=disable_missing)
+        for change in plan.changes:
+            print(f"{'would ' if dry_run else ''}{change.action} {change.name}")
+        if not dry_run and plan.changes:
+            catalog.apply_board_plan(plan)
+    # The database's own message can name the cluster; the code is enough to act on.
+    except Exception as error:
+        code = error_code(error) or type(error).__name__
+        print(f"error: the database refused the request ({code})", file=sys.stderr)
+        return 1
+    print(f"{len(wanted)} boards in {path.name}: {plan.summary()}")
+    if dry_run:
+        print("dry run: nothing written")
+    return 0
 
 
 def fetch_board(board: Board) -> FetchResult:
