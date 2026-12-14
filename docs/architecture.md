@@ -297,9 +297,9 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
-## 10. Cost estimate (us-east-1 prices, verified 2026-12-09)
+## 10. Cost estimate (us-east-2 prices, checked 2026-12-14)
 
-The system deploys to us-east-2 (D33). These figures are us-east-1 prices; the Ohio prices have not been confirmed yet (B22).
+The system deploys to us-east-2 (D33). The estimate was first priced in us-east-1 on 2026-12-09. On 2026-12-14 the AWS Price List API gave the same unit price in us-east-2 for every line below, so the figures stand for Ohio (B22, §11).
 
 Workload: about 1,300 postings scored and about 170 tailored drafts a month. The 170 assumed every qualifying posting was drafted; now that you pick (D27), tailoring and grounding scale with your picks and these totals are an upper bound.
 
@@ -312,7 +312,8 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 | Aurora (auto-pause, 1 GB) | $1.90 | $7.30 | $14.50 |
 | Step Functions | $0.20 | $0.25 | $0.40 |
 | AgentCore Runtime, Gateway and Identity | $0.50 | $1.00 | $2.00 |
-| **Total** | **≈ $15** | **≈ $29** | **≈ $45** |
+| Customer-managed KMS key and the database secret | $1.40 | $1.40 | $1.40 |
+| **Total** | **≈ $16** | **≈ $31** | **≈ $47** |
 
 - **Prompt caching** of the fact sheet and instructions cuts the tailoring input cost by about two-thirds.
 - **`global.` profiles** cost about 9% less than `us.` profiles.
@@ -334,6 +335,8 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 | `calendar.app.created` | Allows creating secondary calendars and managing events on them. Sensitivity class is not published; it doesn't matter for an Internal app |
 | AgentCore Identity offline access | **Not automatic.** `access_type=offline` must be set, and `prompt=consent` should be |
 | Aurora Serverless v2 idle cost | Confirmed: scales to 0 ACU; resumes in about 15 s (30 s or more after 24 h paused); about $2–15 a month idle. RDS Proxy and open connections prevent pausing |
+| Ohio prices (B22, checked 2026-12-14) | **Same as us-east-1** for every line in §10, from the Price List API: Aurora Serverless v2 $0.12 per ACU-hour, storage $0.10 per GB-month, I/O $0.20 per million, backup beyond the free allowance $0.021 per GB-month, Data API $0.35 per million requests; Lambda (arm64) $0.0000133334 per GB-second and $0.20 per million requests; Step Functions $0.025 per 1,000 transitions; S3 Standard $0.023 per GB-month; KMS $1 per key a month and $0.03 per 10,000 requests; Secrets Manager $0.40 per secret a month; Guardrails content filters $0.15 and grounding $0.10 per 1,000 text units; Haiku 5.5 $0.10 / $0.50 and Sonnet 5.5 $2.00 / $10.00 per million input / output tokens through `global.` (10% more through `us.`). AgentCore was not re-priced |
+| AgentCore Identity in Ohio (B22, checked 2026-12-14) | **Available.** Its control-plane API answers in us-east-2 (read-only calls: the token vault, workload identities, OAuth2 credential providers), and the Systems Manager Region service list includes `bedrock-agentcore` for us-east-2 |
 | Claude on Bedrock | Haiku, Sonnet and Opus 5.5 available in us-east-1 and us-east-2 (D33) through `us.` or `global.` profiles only. **No batch inference for 5.5 models** |
 | Step Functions to AgentCore | The optimized integration is for the harness only. A Runtime agent is invoked through the GA SDK integration. `.waitForTaskToken` waits up to 1 year on Standard workflows |
 | Guardrails grounding | Can run standalone through `ApplyGuardrail`. Response limit is 5,000 characters, so check per section. The Standard tier needs a cross-Region profile, and an update without `tierConfig` resets the guardrail to Classic |

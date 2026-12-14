@@ -19,7 +19,10 @@ export const config = {
   deployEnvironment: "production",
   /** CDK's default bootstrap qualifier. It is part of the bootstrap role names. */
   bootstrapQualifier: "hnb659fds",
-  /** Monthly cost alarm for the whole account, in US dollars. The estimate is $15–45. */
+  /**
+   * Monthly cost alarm for the whole account, in US dollars. The estimate is $16–47 a month
+   * (docs/architecture.md §10, us-east-2 prices checked 2026-12-14).
+   */
   monthlyBudgetUsd: 50,
   /**
    * D35: prompt-attack filter strength. HIGH blocks the most; if live postings show false

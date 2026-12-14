@@ -162,7 +162,7 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Rejected.** Staying in us-east-1: no service the design needs is missing from Ohio. The features the research tied to us-east-1 or us-west-2 are ones the design does not use: the Step Functions AgentCore harness step (rejected in D1), Automated Reasoning checks, and the higher Runtime session quota, which a single user never reaches.
 
-**Consequences.** Two items are still unconfirmed for Ohio (open question B22): AgentCore Identity, which an AWS announcement from 2024 lists in Ohio but no current list was found for; and prices. The cost estimate was priced in us-east-1 and the Ohio figures were not found on AWS's pricing pages. Shortlist should live in its own AWS account, apart from the owner's existing infrastructure in this region.
+**Consequences.** Two items are still unconfirmed for Ohio (open question B22): AgentCore Identity, which an AWS announcement from 2024 lists in Ohio but no current list was found for; and prices. The cost estimate was priced in us-east-1 and the Ohio figures were not found on AWS's pricing pages. Shortlist should live in its own AWS account, apart from the owner's existing infrastructure in this region. **2026-12-14:** both confirmed. The Price List API gives the same unit prices in us-east-2 as in us-east-1 for everything the estimate uses, and AgentCore Identity's API answers in us-east-2.
 
 ### D32. Deploys run on GitHub Actions and reach AWS through OIDC — Owner, 2026-12-10
 

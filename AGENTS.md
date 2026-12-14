@@ -91,7 +91,7 @@ Three findings contradict common assumptions, so do not "correct" them back:
 
 ### Next, in order
 
-2. **Check Ohio prices (B22)** before the first stack that costs money.
+2. ~~**Check Ohio prices (B22)**~~ Done 2026-12-14: every unit price in the estimate is the same in us-east-2 as in us-east-1, and AgentCore Identity is available there (`docs/architecture.md` §11).
 3. **`DataStack`:**
    - a database that pauses when idle, for `company_boards` and `postings`;
    - S3 storage;
