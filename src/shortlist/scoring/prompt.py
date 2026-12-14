@@ -44,6 +44,11 @@ required clearance, licence, location or work authorization. Empty if there are 
 exactly as written there. Empty if none.
 - `must_haves_missing`: each of the person's `must_have` entries that this posting lacks, \
 copied exactly as written there. Empty if none.
+
+These two lists come only from the person's search preferences, never from the posting. \
+If the person's `deal_breakers` or `must_have` list is empty, return an empty list for the \
+matching field. The posting's own requirements go in `requirements`, and a requirement the \
+person lacks lowers the score and belongs in the rationale.
 - `score`: 0 to 100.
 - `rationale`: two or three plain sentences a busy person can scan. Say the main reason for \
 the score and the biggest gap.
@@ -120,6 +125,22 @@ def posting_message(posting: Posting, company: str) -> str:
     ]
     body = _neutralise("\n".join(lines))
     return f"<posting>\n{body}\n</posting>\n\nScore this posting."
+
+
+def repair_message(posting: Posting, company: str, previous_reply: str, problem: str) -> str:
+    """Ask once more, given the rejected reply and what was wrong with it.
+
+    A fresh request, not a continued conversation. The rejected reply is
+    quoted as data, so text in it cannot close its tag.
+    """
+    first = posting_message(posting, company).removesuffix("Score this posting.")
+    quoted = previous_reply.replace("</previous_reply", "<\\/previous_reply")
+    return (
+        f"{first}Your previous reply was rejected.\n\n"
+        f"<previous_reply>\n{quoted}\n</previous_reply>\n\n"
+        f"<problem>\n{problem}\n</problem>\n\n"
+        "Score this posting again with the problem fixed. Keep what was not at fault."
+    )
 
 
 def screened_text(posting: Posting, company: str) -> str:

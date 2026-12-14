@@ -16,7 +16,7 @@ Screens posting text for prompt injection (Guardrails), then Haiku 5.5 extracts 
 | `shortlist.scoring.profile` | Reads only `search`, the minimum base pay and the threshold from the profile file; attestations never load |
 | `shortlist.fact_sheet.experience` | Counts years of experience from role dates: each month once, so overlapping roles are not added twice. The scorer is handed this number and told not to count for itself (rule 4) |
 | `shortlist.scoring.prompt` | Instructions, the cached context (preferences, the counted years, and an experience summary with no contact details), the posting message, and the reply schema generated from the pydantic model |
-| `shortlist.scoring.score` | Calls the model, checks the reply, and applies the three rules |
+| `shortlist.scoring.score` | Calls the model, checks the reply (one repair if it is rejected, as in D24), and applies the three rules |
 | `shortlist.scoring.assess` | The entry point: excluded company → no description → screen → score |
 
 Tests: `tests/test_screening.py`, `tests/test_scoring.py`, and `tests/test_architecture.py`, which keeps `llm` and `screening` independent and keeps `scoring` out of tailoring, rendering, validation and the report.
