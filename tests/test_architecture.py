@@ -2,16 +2,37 @@
 
 Discovery polls public job boards. It must not reach into resume rendering,
 validation or tailoring: those hold the owner's facts and the model calls.
+
+The screen and the model boundary depend on nothing but themselves, so either
+can be swapped (Bedrock for the Claude API) without touching a caller. Scoring
+reads postings, the fact sheet, the screen and the model boundary; it must not
+reach into tailoring, rendering, validation or the report.
 """
 
 import ast
 from pathlib import Path
 
+import pytest
+
 SRC = Path(__file__).resolve().parent.parent / "src" / "shortlist"
 
-# What discovery may import from this project. Anything else is a new
+SHARED = ("shortlist._base", "shortlist.canonical", "shortlist.errors")
+
+# What each package may import from this project. Anything else is a new
 # dependency to decide on, not to add by accident.
-DISCOVERY_MAY_IMPORT = ("shortlist._base", "shortlist.canonical", "shortlist.discovery")
+MAY_IMPORT: dict[str, tuple[str, ...]] = {
+    "discovery": (*SHARED, "shortlist.discovery"),
+    "llm": (*SHARED, "shortlist.llm"),
+    "screening": (*SHARED, "shortlist.screening"),
+    "scoring": (
+        *SHARED,
+        "shortlist.scoring",
+        "shortlist.discovery.models",
+        "shortlist.fact_sheet",
+        "shortlist.llm",
+        "shortlist.screening",
+    ),
+}
 
 
 def project_imports(path: Path) -> set[str]:
@@ -24,20 +45,27 @@ def project_imports(path: Path) -> set[str]:
     return {name for name in found if name == "shortlist" or name.startswith("shortlist.")}
 
 
-def allowed(module: str) -> bool:
-    return any(module == ok or module.startswith(f"{ok}.") for ok in DISCOVERY_MAY_IMPORT)
+def allowed(module: str, permitted: tuple[str, ...]) -> bool:
+    return any(module == ok or module.startswith(f"{ok}.") for ok in permitted)
 
 
-def test_discovery_imports_only_shared_modules_and_itself() -> None:
-    files = sorted((SRC / "discovery").rglob("*.py"))
-    assert files, "discovery package not found"
+@pytest.mark.parametrize("package", sorted(MAY_IMPORT))
+def test_package_imports_only_what_it_is_allowed(package: str) -> None:
+    files = sorted((SRC / package).rglob("*.py"))
+    assert files, f"{package} package not found"
     violations = {
         f"{path.relative_to(SRC)} imports {module}"
         for path in files
         for module in project_imports(path)
-        if not allowed(module)
+        if not allowed(module, MAY_IMPORT[package])
     }
     assert not violations, sorted(violations)
+
+
+def test_the_model_boundary_is_shared_not_owned_by_tailoring() -> None:
+    assert (SRC / "llm" / "claude_api.py").is_file()
+    assert not (SRC / "tailoring" / "claude_api.py").exists()
+    assert not (SRC / "tailoring" / "model.py").exists()
 
 
 def test_canonical_json_is_shared_not_owned_by_rendering() -> None:

@@ -21,4 +21,9 @@ export const config = {
   bootstrapQualifier: "hnb659fds",
   /** Monthly cost alarm for the whole account, in US dollars. The estimate is $15–45. */
   monthlyBudgetUsd: 50,
+  /**
+   * D35: prompt-attack filter strength. HIGH blocks the most; if live postings show false
+   * positives, lower it here and record the evidence in docs/decisions.md.
+   */
+  promptAttackStrength: "HIGH",
 } as const;

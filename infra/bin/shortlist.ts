@@ -9,6 +9,7 @@ import { App, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { config } from "../lib/config.js";
 import { DeployAccessStack } from "../lib/deploy-access-stack.js";
+import { GuardrailStack } from "../lib/guardrail-stack.js";
 
 const app = new App();
 const account = process.env["CDK_DEFAULT_ACCOUNT"];
@@ -24,6 +25,12 @@ new DeployAccessStack(app, "DeployAccess", {
   deployEnvironment: config.deployEnvironment,
   bootstrapQualifier: config.bootstrapQualifier,
   monthlyBudgetUsd: config.monthlyBudgetUsd,
+});
+
+new GuardrailStack(app, "Guardrail", {
+  stackName: "shortlist-guardrail",
+  env,
+  promptAttackStrength: config.promptAttackStrength,
 });
 
 // cdk-nag checks every stack against the AWS Solutions rules; a finding fails synth.

@@ -207,7 +207,7 @@ Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval su
 
 **Why.** The local pipeline needs a model before any AWS resource exists. Calling the Claude API needs only a Console sign-in, and the owner's subscription includes API credits. Bedrock bills through AWS (those credits do not apply) and means creating cloud resources a milestone early. The deployed system still uses Bedrock through AgentCore (D2); nothing about that changes.
 
-**How.** The tailoring step depends on a `DraftingModel` interface with one method. `ClaudeApiModel` is the only code that imports the SDK; the M3 Bedrock adapter replaces it. One request, no tools, structured output constrained to the selection schema inside an envelope that also carries `posting_keywords` for the report (closing B18). The instructions and fact sheet are cached system blocks; the posting goes last. Model: Sonnet 5.5 (D2). A failing draft gets one repair as a fresh request holding the posting, the failed draft and the failures (D24).
+**How.** The tailoring step depends on a model interface with one method (since D35, `LanguageModel` in the shared `shortlist.llm` package). `ClaudeApiModel` is the only code that imports the SDK; the M3 Bedrock adapter replaces it. One request, no tools, structured output constrained to the selection schema inside an envelope that also carries `posting_keywords` for the report (closing B18). The instructions and fact sheet are cached system blocks; the posting goes last. Model: Sonnet 5.5 (D2). A failing draft gets one repair as a fresh request holding the posting, the failed draft and the failures (D24).
 
 **What the model is not sent.** The owner's name, email, phone, location and links, and each fact's private `evidence` note. Code copies contact details to the resume, so the model has no use for them.
 
@@ -250,6 +250,36 @@ Replaces CDK Pipelines (the pipeline part of D10, and where D17 said the eval su
 - *Workday's CXS endpoint*: unofficial and fragile. Workday postings arrive only through the search API as "manual source".
 
 **Consequences.** A `company_boards` table and a per-ATS poller. Polling etiquette is fixed: every 6 hours with jitter, one request per host at a time, at least 1 second apart, back off on 429. SmartRecruiters' robots.txt disallows bots, so only targeted companies are polled there, once a day.
+
+### D35. Screen, then score; code caps the score — Proposed, 2026-12-14
+
+**What.** Every new or edited posting goes through four steps, in `shortlist.scoring.assess_posting`:
+1. A company the owner excluded is dropped by code, before anything is paid for.
+2. A posting with no description waits for one (Greenhouse lists carry none).
+3. The injection screen checks exactly the text the scorer will read. A blocked posting is marked unsafe and never sent to a model.
+4. Haiku 5.5 extracts the requirements and knockout questions and proposes a score from 0 to 100. Code then applies three rules that can only lower it.
+
+**Why.** Rule 7 says outside text is screened before a model reads it. Screening the exact message, not the raw posting, means nothing the model sees went unchecked. A model score is a judgement, so the parts of it that are facts about the owner's own preferences are enforced in code, the same way fact IDs are (rule 5):
+- *Deal breakers and must-haves.* The model copies entries from the profile's `deal_breakers` and `must_have` lists. An entry that is not in the profile word for word rejects the reply, because the model invented it. Any real hit keeps the score below the threshold.
+- *Pay.* If the posting states a top of range below `minimum_base_usd`, the score stays below the threshold.
+
+Each lowered score records why, so the tracker can show it.
+
+**How.**
+- *The screen* is an interface, `PromptScreen`. `GuardrailsScreen` calls `ApplyGuardrail` with `source="INPUT"`, which evaluates all of the content as user input. Long text is checked in 5,000-character pieces that overlap by 500, so a short attack split across a boundary is still seen whole. The screen fails closed: an error or an unknown answer is no verdict, and no verdict means no model call.
+- *The model boundary* moved from `shortlist.tailoring` to a shared `shortlist.llm` package (`LanguageModel`, `ModelRequest`, `ClaudeApiModel`), with one `ModelSettings` per step: Sonnet 5.5 at high effort for tailoring, Haiku 5.5 at medium effort for scoring. The server-side refusal fallback stays on for Sonnet; Haiku has no fallback, so its requests do not ask for one.
+- *What the scorer sees.* The owner's search preferences (without excluded companies or saved queries), the minimum base pay, and a summary of their experience: roles, dates, fact text, skills, education and certifications. It does not see the name, contact details, `evidence` notes or any attestation; the profile loader reads only `search`, `compensation.minimum_base_usd` and `fit.auto_skip_below`.
+- *The reply* is generated from a pydantic model, so the schema and the check cannot drift. Every field is required. Model text is cleaned to printable, single-spaced characters and bounded; a reply over a bound is rejected, not trimmed.
+- An architecture test keeps `llm` and `screening` free of every other project package, and keeps `scoring` out of tailoring, rendering, validation and the report.
+
+**Rejected.**
+- *A local keyword or regex screen.* Easy to evade and easy to trip on ordinary postings ("ignore" and "instructions" appear in real job ads). The managed filter is the control; the posting-as-data prompt and the absence of tools are the backstops.
+- *Trusting the model's score as given.* A posting that told the model to rate it highly, or a model that misread a deal breaker, would reach the Jobs list.
+- *Repairing a bad scoring reply.* Scoring is cheap and nothing depends on one reply; a failed posting stays unscored and is tried on the next run.
+
+**Where the guardrail lives.** In its own `GuardrailStack`, not the planned `AgentStack`: scoring needs it in M2, before any agent exists, and email triage will use the same one. One filter: prompt attack on input, Standard tier, strength HIGH, block. Callers use a published version, never DRAFT; the version's description carries a hash of the configuration, so a change publishes a new version. Strength is set in `infra/lib/config.ts` and is calibrated on live postings: lower it only with evidence of false positives, recorded here.
+
+**Consequences.** The guardrail has no standing cost; each check is billed per 1,000 characters. `shortlist score` runs the whole path on one live board for a demo or a calibration run. How a posting reaches `assess_posting` in AWS is still B16. The 5,000-character piece size rests on an input limit not found in AWS's documentation (B23).
 
 ---
 

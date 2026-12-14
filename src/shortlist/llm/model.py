@@ -1,8 +1,9 @@
-"""The boundary between the pipeline and whichever service runs the model.
+"""What every caller sends a model, and what it gets back.
 
-The tailoring step depends only on ``DraftingModel``. Today one adapter calls
-the Claude API directly; the deployed system will call Bedrock through
-AgentCore. Tests use a fake, so they never spend money or need credentials.
+A request has a stable part (``instructions`` and ``context``), which the
+service can cache because it is the same for every posting, and a part that
+changes every time (``message``). The reply is text that must match ``schema``;
+the caller still parses and checks it, because a model can be wrong.
 """
 
 from collections.abc import Mapping
@@ -14,8 +15,8 @@ from typing import Any, Protocol
 class ModelRequest:
     instructions: str
     """The rules. The same text for every posting."""
-    fact_sheet: str
-    """What the model may choose from. The same text until the fact sheet changes."""
+    context: str
+    """What the model works from, such as the fact sheet. The same until it changes."""
     message: str
     """The posting, and on a repair the failed draft and what was wrong with it."""
     schema: Mapping[str, Any]
@@ -40,7 +41,7 @@ class ModelError(Exception):
     """
 
 
-class DraftingModel(Protocol):
+class LanguageModel(Protocol):
     def complete(self, request: ModelRequest) -> ModelReply:
         """Return the model's reply, or raise ``ModelError``."""
         ...
