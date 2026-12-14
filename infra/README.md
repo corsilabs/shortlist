@@ -1,8 +1,9 @@
 # infra
 
 **Status:** `DeployAccessStack` is deployed to the Shortlist account in us-east-2.
-`GuardrailStack` is deployed. `DataStack` is written and tested, and deploys when its pull
-request merges and the owner approves the run. The other stacks are not started.
+`GuardrailStack` and `DataStack` are deployed. `IntakeStack` is written and tested, and deploys
+when its pull request merges and the owner approves the run; its schedule ships disabled. The
+other stacks are not started.
 
 AWS CDK app (TypeScript), us-east-2 (D33). Planned stacks, one per concern:
 
@@ -11,6 +12,7 @@ AWS CDK app (TypeScript), us-east-2 (D33). Planned stacks, one per concern:
 | `DeployAccessStack` | The GitHub OIDC identity provider, the deploy role and the read-only diff role that GitHub Actions assumes (D32), and the account's budget alarm. First deployed by hand; every change since goes through the workflow. **Deployed.** |
 | `GuardrailStack`    | The prompt-attack Guardrail every posting and inbound email passes (rule 7, D35): Standard tier, US guardrail profile, one published version. No standing cost; billed per check                                                      |
 | `DataStack`         | Aurora Serverless v2 PostgreSQL (0–2 ACU, auto-pause, Data API) in an isolated VPC, the documents bucket, the data key, and the schema migrations (D36). About $1.50 a month idle                                                     |
+| `IntakeStack`       | The 6-hourly board poll (EventBridge Scheduler, off until the handlers are wired), the SQS scoring queue and dead-letter queue, the poll and scoring Lambdas, two alarms and the `shortlist-alerts` topic (D37). Cents a month        |
 | `WorkflowStack`     | Step Functions state machine, service Lambdas, EventBridge schedules                                                                                                                                                                  |
 | `AgentStack`        | AgentCore Runtime agent, Gateway and Cedar policy, Identity provider, grounding Guardrail (Standard tier; set `tierConfig` on every update)                                                                                           |
 | `EmailStack`        | SES receipt rule, raw-mail bucket, triage Lambda                                                                                                                                                                                      |
@@ -28,6 +30,9 @@ pull request, `cdk deploy` on merge to `main`, with the eval suite between dev a
 | `lib/deploy-access-stack.ts` | `DeployAccessStack`                                                              |
 | `lib/guardrail-stack.ts`     | `GuardrailStack`                                                                 |
 | `lib/data-stack.ts`          | `DataStack`; its migration Lambda ships `src/shortlist/migrations`               |
+| `lib/intake-stack.ts`        | `IntakeStack`                                                                    |
+| `lib/intake-code.ts`         | The intake Lambdas' bundle: `shortlist`, the schemas and the locked packages     |
+| `lambda/`                    | The intake Lambdas' package list, its hash-pinned lock, and the import scan      |
 | `test/`                      | Template tests (`node:test` and `aws-cdk-lib/assertions`); no AWS account needed |
 | `cdk.json`                   | How the CDK CLI runs the app, and CDK's recommended feature flags                |
 
