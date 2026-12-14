@@ -25,8 +25,12 @@ export type BootstrapRoleKind = (typeof BOOTSTRAP_ROLE_KINDS)[number];
 export interface DeployAccessStackProps extends StackProps {
   /** GitHub organization or user that owns the repository. */
   readonly githubOwner: string;
+  /** The owner's permanent numeric GitHub ID. */
+  readonly githubOwnerId: number;
   /** Repository whose workflows may deploy. */
   readonly githubRepo: string;
+  /** The repository's permanent numeric GitHub ID. */
+  readonly githubRepoId: number;
   /** GitHub environment a deploy job must run in. */
   readonly deployEnvironment: string;
   /** Qualifier used when the account was bootstrapped. */
@@ -69,7 +73,10 @@ export class DeployAccessStack extends Stack {
       clientIds: ["sts.amazonaws.com"],
     });
 
-    const repo = `repo:${props.githubOwner}/${props.githubRepo}`;
+    // GitHub's immutable subject format: names plus permanent IDs.
+    const repo =
+      `repo:${props.githubOwner}@${String(props.githubOwnerId)}` +
+      `/${props.githubRepo}@${String(props.githubRepoId)}`;
     // StringEquals, never StringLike: a wildcard here would let other repositories,
     // branches or environments in. The tests fail if either trust policy is widened.
     const trustGitHub = (subject: string) =>
