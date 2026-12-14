@@ -37,4 +37,17 @@ export const config = {
     /** The most the database may scale to while awake: 2 ACU is at most $0.24 an hour. */
     maxCapacityAcu: 2,
   },
+  /**
+   * D37: whether the 6-hourly intake schedule fires. Off until the handlers' adapters (the
+   * Data API store, the Bedrock model, the S3 loader) are wired: until then the deployed
+   * handlers refuse to run, and every run would only raise the error alarm.
+   */
+  intakeScheduleEnabled: false,
+  /**
+   * D2, D35: the Bedrock model ID the scorer calls, a `global.` inference profile for
+   * Haiku 5.5 (about 9% cheaper than `us.`). Checked with
+   * `aws bedrock list-inference-profiles --region us-east-2` on 2026-12-14. IntakeStack
+   * derives the IAM resources from it, so it must start with `global.`.
+   */
+  scoringModelId: "global.anthropic.claude-haiku-5-5",
 } as const;
