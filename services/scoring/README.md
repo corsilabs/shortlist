@@ -4,8 +4,8 @@
 
 Screens posting text for prompt injection (Guardrails), then Haiku 5.5 extracts requirements and knockout questions and scores fit 0-100 against the profile. Code can only lower that score: a deal breaker, a missing must-have or pay under the owner's minimum keeps a posting below the threshold (D35). Postings at or above the threshold appear in the tracker's Jobs list for the owner to pick or pass on (D27); those below it are kept and shown only under a filter.
 
-- **Triggered by:** each new or edited posting, before any application exists (mechanism open: B16)
-- **Writes:** postings.requirements, fit_score, fit_rationale; status `unsafe` when the screen blocks
+- **Triggered by:** one SQS message per new or edited posting, before any application exists (D37). Batch size 1, at most 2 at once; 3 attempts, then a dead-letter queue
+- **Writes:** postings.requirements, fit_score, fit_rationale, dispatched_hash; status `unsafe` when the screen blocks
 
 ## Code
 
@@ -24,7 +24,7 @@ Tests: `tests/test_screening.py`, `tests/test_scoring.py`, and `tests/test_archi
 ## Not done yet
 
 - Deploying the Guardrail (`infra/lib/guardrail-stack.ts`), then a live run: `shortlist score` fetches one board, screens and scores a few postings, and writes JSON (B21).
-- The trigger in AWS (B16) and where results are stored (the DataStack).
+- The queue and the scoring Lambda in CDK, the Data API store, a Bedrock `LanguageModel`, and loading the profile and fact sheet from S3. The consumer loop is built (`shortlist.intake.handle_scoring_records`, D37).
 - Using pass and deny reasons to tune the scorer (D27).
 
 Design context: [architecture](../../docs/architecture.md), [decisions](../../docs/decisions.md) (D35), [services](../../docs/services.md), [data model](../../docs/data-model.md).

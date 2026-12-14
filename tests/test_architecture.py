@@ -9,6 +9,8 @@ reads postings, the fact sheet, the screen and the model boundary; it must not
 reach into tailoring, rendering, validation or the report.
 
 The migrations ship alone as a Lambda (D36), so they may import only themselves.
+Intake is the scheduled run (D37): it joins discovery to the screen and the
+scorer, and stays out of tailoring, rendering, validation and the report too.
 """
 
 import ast
@@ -42,6 +44,14 @@ MAY_IMPORT: dict[str, tuple[str, ...]] = {
         "shortlist.discovery.models",
         "shortlist.fact_sheet",
         "shortlist.llm",
+        "shortlist.screening",
+    ),
+    "intake": (
+        *SHARED,
+        "shortlist.intake",
+        "shortlist.discovery",
+        "shortlist.llm",
+        "shortlist.scoring",
         "shortlist.screening",
     ),
 }

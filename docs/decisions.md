@@ -285,6 +285,42 @@ Each lowered score records why, so the tracker can show it.
 
 **Consequences.** The guardrail has no standing cost; each check is billed per 1,000 characters. `shortlist score` runs the whole path on one live board for a demo or a calibration run. How a posting reaches `assess_posting` in AWS is still B16. The 5,000-character piece size rests on an input limit not found in AWS's documentation (B23).
 
+### D37. Postings reach the scorer through an SQS queue — Proposed, 2026-12-14
+
+**What.** Resolves B16. The scheduled run is split in two Lambdas joined by a standard SQS queue:
+- *Poll* (EventBridge Scheduler, every 6 hours with a 30-minute flexible window): polls each due board, saves what changed, and sends one message per new or edited posting. It calls no model and has no Bedrock permission.
+- *Score* (the queue's consumer, batch size 1, at most 2 at once): screens and scores one posting and writes the result. A failure goes back to the queue; after the third attempt the message moves to a dead-letter queue, and an alarm fires.
+
+**Why, in numbers.** Model and guardrail costs are the same whichever trigger is chosen, so the choice turns on time and retries. Latency per posting is assumed at about 5 seconds (one guardrail call per 5,000 characters, one Haiku call, two on a repair); measure it on the first run.
+
+| | Inline in the poll Lambda | SQS → scoring Lambda (chosen) | Express workflow per posting |
+|---|---|---|---|
+| Steady state (about 1,300 postings a month, §10: about 11 per 6-hour run) | About 1 minute a run: fits | Fits | Fits |
+| First poll of about 15 boards (the three checked live listed 718, 309 and 907; say 5,000 postings) | 15-minute cap: about 160 a run, so about 8 days | About 3.5 hours at 2 at once | Similar to SQS, with a concurrency cap still needed |
+| A failure | Tried again at the next run, 6 hours later, with no attempt limit | Tried again within minutes, 3 attempts, then a dead-letter queue | Retries per state; no dead-letter queue of its own |
+| One slow posting or board | Delays every board after it | Isolated | Isolated |
+| Extra cost | None | Inside the free tiers (SQS and Lambda: 1 million requests a month; Lambda 400,000 GB-s, against about 3,300 GB-s here) | Pennies, plus a state machine to own |
+
+Scoring a 5,000-posting first poll costs about $6 once at the §10 central prices (about $0.0012 a posting for scoring and screening together); the steady state stays about $1.60 a month.
+
+**How.**
+- `shortlist.intake.run_daily` hands each posting to a `Dispatcher`. `QueueDispatcher` sends it; `InlineDispatcher` screens and scores it. The scoring Lambda runs `InlineDispatcher` for each message (`handle_scoring_records`), so screening and scoring have one code path, and going back to inline is one argument.
+- A posting is *pending* while its `content_hash` differs from its `dispatched_hash`, the hash last handed on. The run saves a poll first, in one transaction, and dispatches after, so a run that dies in between loses nothing: a board with a pending posting is fetched without its ETag next time, because a 304 has no text to score.
+- The consumer skips a message whose posting has changed or gone since it was sent; a newer message carries the new content. Delivery is at least once, so a posting can be scored twice: a fraction of a cent, and the same row.
+- A posting over the scorer's 60,000-character limit is recorded without a call, so it is not fetched and refused every run.
+- Each board is due when its `poll_interval` has passed, give or take an hour, and its `next_poll_after` (back-off or `Retry-After`) has passed. Boards never polled go first, then the oldest. The run stops starting work with 60 seconds left; what is left is pending for the next run.
+- Queue settings: scoring timeout 120 seconds, visibility timeout 720 seconds (six times the timeout), `ReportBatchItemFailures` on, maximum concurrency 2 on the event source mapping, `maxReceiveCount` 3, dead-letter retention 14 days.
+
+**Rejected.**
+- *Inline in the poll Lambda.* Simple, and it fits the steady state, but a first poll or a board that edits every posting at once takes days, a failure waits 6 hours, and a posting that always fails is retried forever.
+- *An Express workflow per posting.* Step Functions earns its place where there are waits and branches (D1). Screening then scoring is two calls in one function; a state machine would add a resource and a start call per posting without a capability the queue lacks.
+
+**Consequences.**
+- Three columns beyond the first data model: `company_boards.failures` and `next_poll_after`, so back-off and `Retry-After` outlive a run, and `postings.dispatched_hash`. `postings.requirements` also holds the scorer's knockout questions and the reasons code lowered a score.
+- The Data API store, the Bedrock scoring model and loading the profile and fact sheet from S3 are factories in `shortlist.intake.handler`; the deployed handlers refuse to run until they exist.
+- Greenhouse lists carry no description, so its postings are stored as "no description" until the per-job fetch is built.
+- Maximum concurrency 2 is a guess at a safe Bedrock rate for a new account; check the Haiku 5.5 quotas in us-east-2 before raising it.
+
 ---
 
 ## Email and calendar

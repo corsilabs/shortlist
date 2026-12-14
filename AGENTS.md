@@ -99,7 +99,10 @@ Three findings contradict common assumptions, so do not "correct" them back:
    - versioned SQL migrations for `company_boards` and `postings`, applied by a custom resource.
 
    It costs about $1.50 a month idle and $3–6 with a daily run. It deploys when the owner merges the pull request and approves the run in `production`; nothing is deployed yet.
-4. **The daily schedule.** An EventBridge-scheduled Lambda that polls the boards in `data/private/boards.yaml`, screens and scores new postings, and stores them. This meets M2's "done when" in `docs/build-plan.md`.
+4. **The daily schedule.** The logic is built in `src/shortlist/intake/` (D37, which resolves B16): `run_daily` polls the due boards, saves each poll through a `PostingStore`, and hands every new or edited posting to the scoring queue; the scoring Lambda's loop screens and scores it. Tested against an in-memory store and fakes only; never run live.
+   - Left: a Data API adapter for `PostingStore` (the three columns D37 adds, `company_boards.failures`, `next_poll_after` and `postings.dispatched_hash`, are already in D36's first migration); seeding `company_boards` from `data/private/boards.yaml`; a Bedrock `LanguageModel`; loading the profile and fact sheet from S3; and in CDK the EventBridge schedule, the SQS queue and dead-letter queue, and both Lambdas.
+   - Greenhouse postings stay unscored until the per-job description fetch is built.
+   - That wiring meets M2's "done when" in `docs/build-plan.md`.
 5. **SerpApi discovery.** It needs an account and a key from the owner, so ask first.
 
 ### Files and access a fresh session needs
