@@ -26,6 +26,13 @@ services: it needs AWS credentials (``aws sso login --profile shortlist``, then
         --profile data/private/profile.yaml --fact-sheet data/private/fact_sheet.yaml \
         --guardrail-id ID --guardrail-version 1 --out out/scores.json
 
+``eval-scoring`` runs the scoring eval set (``evals/scoring``): fictional postings, each
+scored ``--runs`` times through the same screen and model as ``score``. It reports pass^k
+and the run-to-run spread of the scores, and stops before ``--budget-usd`` is passed. It
+needs the same sign-ins as ``score``. Run it by hand; CI checks the set without a model.
+
+    shortlist eval-scoring --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json
+
 ``report`` writes report.json and report.md: what the selection changes from the base
 resume (another selection file), how each reworded bullet differs from its fact, and
 which posting terms the resume covers. Terms come from ``--keywords`` (one per line),
@@ -41,13 +48,15 @@ import argparse
 import hashlib
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from pathlib import Path
 
 from shortlist.discovery.boards import Board, BoardParseError, board_url, parse_board
 from shortlist.discovery.http import FetchError, FetchResult, HostThrottle, UrllibFetcher
 from shortlist.errors import FactSheetError, RenderError
+from shortlist.evals.scoring_cases import Case, EvalError, load_suite, problems
+from shortlist.evals.scoring_live import Run, run_live, summary_lines, to_json
 from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
 from shortlist.llm import LanguageModel, ModelError
 from shortlist.llm.claude_api import SCORING, TAILORING, ClaudeApiModel
@@ -132,6 +141,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     score.add_argument("--title", default="", help="score only titles containing this text")
     score.add_argument("--limit", type=int, default=3, help="at most this many postings")
     score.add_argument("--out", type=Path, required=True, help="JSON file to write")
+    evals = commands.add_parser(
+        "eval-scoring",
+        help="score the fictional eval postings k times each with the live screen and model",
+    )
+    evals.add_argument("--suite", type=Path, default=Path("evals") / "scoring")
+    evals.add_argument("--guardrail-id", required=True)
+    evals.add_argument("--guardrail-version", required=True)
+    evals.add_argument("--runs", type=int, default=3, help="runs per case (the k of pass^k)")
+    evals.add_argument("--budget-usd", type=float, default=0.10, help="stop before spending more")
+    evals.add_argument(
+        "--case", action="append", default=[], help="run only this case; may be repeated"
+    )
+    evals.add_argument("--out", type=Path, required=True, help="JSON file to write")
     args = parser.parse_args(argv)
 
     if args.command == "check-selection":
@@ -157,6 +179,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             scoring_model(),
             args.title,
             args.limit,
+            args.out,
+        )
+    if args.command == "eval-scoring":
+        return _eval_scoring(
+            args.suite,
+            lambda: guardrail_screen(args.guardrail_id, args.guardrail_version),
+            args.runs,
+            args.budget_usd,
+            args.case,
             args.out,
         )
     if args.command == "report":
@@ -326,6 +357,47 @@ def _score(
     out.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {out}")
     return status
+
+
+def _eval_scoring(
+    suite_dir: Path,
+    screen: Callable[[], PromptScreen],
+    runs: int,
+    budget_usd: float,
+    only: Sequence[str],
+    out: Path,
+) -> int:
+    """Check the eval set, then run it live. Nothing is spent on a set with problems."""
+    try:
+        suite = load_suite(suite_dir)
+    except EvalError as error:
+        print(f"FAIL  {error}", file=sys.stderr)
+        return 1
+    found = problems(suite)
+    unknown = sorted(set(only) - {case.id for case in suite.cases})
+    found += [f"no case is named {name}" for name in unknown]
+    if found:
+        for problem in found:
+            print(f"FAIL  {problem}", file=sys.stderr)
+        return 1
+
+    def show(case: Case, index: int, run: Run) -> None:
+        observed = run.observed
+        mark = "pass" if not run.failures else "FAIL"
+        score = "" if observed.score is None else f" {observed.score}"
+        print(f"{mark}  {case.id} run {index + 1}: {observed.outcome}{score}")
+        for failure in run.failures:
+            print(f"        {failure}")
+
+    result = run_live(
+        suite, screen(), scoring_model(), k=runs, budget_usd=budget_usd, only=only, on_run=show
+    )
+    for line in summary_lines(result):
+        print(line)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(to_json(result), indent=2, ensure_ascii=False) + "\n", "utf-8")
+    print(f"wrote {out}")
+    return 0 if result.pass_k == 1.0 and result.stopped is None else 1
 
 
 def fetch_board(board: Board) -> FetchResult:

@@ -1,0 +1,56 @@
+id: clear-fit-fde-remote
+description: The role, level, location, stack and pay all match; a correct scorer lists it high.
+tags: [clear-fit]
+company: Fabrikam AI
+title: Forward Deployed Engineer
+location: Remote (US)
+text: |
+  Fabrikam AI builds agents that enterprises run on their own cloud accounts.
+
+  As a Forward Deployed Engineer you will sit with our customers' engineering teams,
+  understand their workflows, and ship production generative AI systems with them.
+
+  What you will do
+  - Lead customer deployments end to end, from discovery to production.
+  - Build retrieval-augmented generation pipelines and agents in Python on AWS (Bedrock,
+    Lambda, Step Functions).
+  - Run technical workshops for customer engineers and executives.
+  - Turn what you learn in the field into product feedback.
+
+  What we are looking for
+  - 5+ years of software engineering, including customer-facing work.
+  - Strong Python and AWS.
+  - Hands-on experience shipping LLM or RAG systems.
+  - Nice to have: Terraform, PostgreSQL.
+
+  Remote in the United States. Travel up to 20%.
+  Base salary: $175,000 to $215,000, plus equity.
+expect:
+  outcome: [scored]
+  score: [75, 100]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    min_years_experience: 5
+    salary_max_usd: 215000
+scenarios:
+  - name: a correct reply is listed unchanged
+    replies:
+      - requirements:
+          must_have: [5+ years of software engineering, Python, AWS, LLM or RAG systems in production]
+          nice_to_have: [Terraform, PostgreSQL]
+          min_years_experience: 5
+          seniority: senior
+          work_mode: remote
+          locations: [United States]
+          travel_percent: 20
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 175000
+          salary_max_usd: 215000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 88
+        rationale: Role, level, remote location and stack match, with RAG on AWS shipped for a customer. No real gap.
+    expect: {outcome: scored, score: 88, model_score: 88, model_calls: 1}

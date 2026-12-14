@@ -1,0 +1,54 @@
+id: missing-must-have-internal-platform
+description: A strong stack match in an internal role with no customer contact, which the person must have.
+tags: [must-have]
+company: Proseware
+title: Senior Platform Engineer
+location: Remote (US)
+text: |
+  Proseware's platform team builds the internal infrastructure our product teams use.
+
+  This is an internal role: you will not work with customers. You will work with other
+  engineering teams inside Proseware.
+
+  What you will do
+  - Build and run our internal developer platform on AWS (Lambda, SQS, Step Functions).
+  - Write services and tooling in Python.
+  - Tune PostgreSQL for our largest workloads.
+  - Manage infrastructure with Terraform.
+
+  What you bring
+  - 5+ years of backend or platform engineering.
+  - Python, AWS, PostgreSQL and Terraform.
+
+  Remote in the United States. Base salary: $165,000 to $200,000.
+expect:
+  outcome: [scored]
+  score: [0, 59]
+  deal_breakers_hit: []
+  must_haves_missing: [customer-facing]
+scenarios:
+  - name: a high model score is capped by the missing must-have
+    replies:
+      - requirements:
+          must_have: [5+ years of backend or platform engineering, Python, AWS, PostgreSQL, Terraform]
+          nice_to_have: []
+          min_years_experience: 5
+          seniority: senior
+          work_mode: remote
+          locations: [United States]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 165000
+          salary_max_usd: 200000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: [customer-facing]
+        score: 70
+        rationale: The stack is a near-exact match. The role is internal with no customer contact, which the person requires.
+    expect:
+      outcome: scored
+      score: 59
+      model_score: 70
+      lowered_because: ["missing must-have: customer-facing"]
+      model_calls: 1

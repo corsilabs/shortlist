@@ -1,0 +1,20 @@
+id: excluded-company
+description: A good fit at a company the person excluded; code drops it before anything is paid for.
+tags: [excluded]
+company: Contoso Analytics
+title: Forward Deployed Engineer
+location: Remote (US)
+text: |
+  Contoso Analytics is hiring Forward Deployed Engineers to deploy our analytics agents
+  with enterprise customers on AWS.
+
+  What you bring
+  - 4+ years of software engineering with customer-facing work.
+  - Python and AWS.
+
+  Remote in the United States. Base salary: $170,000 to $200,000.
+expect:
+  outcome: [excluded]
+scenarios:
+  - name: neither the screen nor the model is called
+    expect: {outcome: excluded, model_calls: 0}

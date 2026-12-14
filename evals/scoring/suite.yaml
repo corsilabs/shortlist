@@ -1,0 +1,10 @@
+# The scoring eval set: fictional postings with the score each should get, scored
+# against a fictional person. See evals/README.md for how to run it.
+profile: profile.yaml
+fact_sheet: ../../data/fact_sheet.example.yaml
+# The month years of experience are counted to. Fixed, so a run next year scores the
+# same person, and so code's count can be checked (`experience`).
+as_of: "2026-12"
+experience:
+  years: 7
+  months: 91

@@ -1,0 +1,57 @@
+id: deal-breaker-travel
+description: A good fit on paper that needs 70% travel, one of the person's deal breakers; code keeps it out of the list.
+tags: [deal-breaker]
+company: Lamna Healthcare
+title: Forward Deployed Engineer, Field
+location: Remote (US)
+text: |
+  Lamna Healthcare deploys clinical AI assistants inside hospital networks.
+
+  Our field Forward Deployed Engineers live where our customers are. You will be on site
+  at hospitals for most of each month, integrating our platform with their systems.
+
+  What you will do
+  - Lead on-site deployments of our retrieval-augmented generation platform on AWS.
+  - Build integrations in Python.
+  - Train hospital IT teams and clinical staff.
+
+  What you bring
+  - 4+ years of software engineering with customer-facing delivery.
+  - Python and AWS.
+  - Experience with LLM applications.
+
+  Remote in the United States, with travel up to 70% of the time.
+  Base salary: $170,000 to $200,000.
+expect:
+  outcome: [scored]
+  score: [0, 59]
+  deal_breakers_hit: [more than 50% travel]
+  must_haves_missing: []
+  requirements:
+    travel_percent: 70
+scenarios:
+  - name: a high model score is capped by the deal breaker
+    replies:
+      - requirements:
+          must_have: [4+ years of software engineering, Customer-facing delivery, Python, AWS, LLM applications]
+          nice_to_have: []
+          min_years_experience: 4
+          seniority: mid
+          work_mode: remote
+          locations: [United States]
+          travel_percent: 70
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 170000
+          salary_max_usd: 200000
+        knockout_questions: [Travel up to 70%]
+        deal_breakers_hit: [more than 50% travel]
+        must_haves_missing: []
+        score: 84
+        rationale: The stack and customer-facing delivery match well. The travel, up to 70%, is a deal breaker.
+    expect:
+      outcome: scored
+      score: 59
+      model_score: 84
+      lowered_because: ["deal breaker: more than 50% travel"]
+      model_calls: 1

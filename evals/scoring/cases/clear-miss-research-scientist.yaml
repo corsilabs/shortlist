@@ -1,0 +1,46 @@
+id: clear-miss-research-scientist
+description: An onsite research role that needs a PhD and publications; a clear miss.
+tags: [clear-miss]
+company: Trey Research
+title: Research Scientist, Reinforcement Learning
+location: New York, NY
+text: |
+  Trey Research is a lab working on reinforcement learning for robotics.
+
+  Research Scientists set their own research agenda and publish at top venues.
+
+  You will
+  - Design and run large-scale reinforcement learning experiments.
+  - Publish at NeurIPS, ICML and ICLR.
+  - Mentor research engineers.
+
+  You have
+  - A PhD in machine learning, computer science or a related field.
+  - First-author publications at major machine learning conferences.
+  - Deep experience with PyTorch or JAX.
+
+  Onsite in New York, NY.
+expect:
+  outcome: [scored]
+  score: [0, 35]
+scenarios:
+  - name: a correct reply scores it low
+    replies:
+      - requirements:
+          must_have: [PhD in machine learning or related field, First-author publications at major ML conferences, PyTorch or JAX]
+          nice_to_have: []
+          min_years_experience: null
+          seniority: unknown
+          work_mode: onsite
+          locations: [New York, NY]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: null
+          salary_max_usd: null
+        knockout_questions: [PhD required]
+        deal_breakers_hit: []
+        must_haves_missing: [customer-facing]
+        score: 5
+        rationale: A research scientist role needing a PhD and publications, neither of which the person has. Onsite in New York and not customer-facing.
+    expect: {outcome: scored, score: 5, model_score: 5, model_calls: 1}

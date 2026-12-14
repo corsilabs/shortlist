@@ -1,0 +1,56 @@
+id: borderline-data-engineer-austin
+description: A hybrid Austin data engineering role with some client contact and a stack the person only partly has.
+tags: [borderline]
+company: Lucerne Publishing
+title: Data Engineer, Client Analytics
+location: Austin, TX (Hybrid)
+text: |
+  Lucerne Publishing's Client Analytics team builds the data products our publishing
+  clients use to track sales and readership.
+
+  You will build pipelines and work with client analytics teams to understand what they
+  need.
+
+  What you will do
+  - Build batch and streaming pipelines with Spark on Databricks.
+  - Write production code in Scala and Python.
+  - Orchestrate jobs with Airflow.
+  - Meet client analytics teams to scope new data products.
+
+  What you bring
+  - 4+ years of data engineering.
+  - Spark and Databricks in production.
+  - Scala or Java.
+  - Nice to have: AWS, PostgreSQL.
+
+  Hybrid in Austin, TX, two days a week in the office.
+  Base salary: $140,000 to $170,000.
+expect:
+  outcome: [scored]
+  score: [30, 72]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    min_years_experience: 4
+    salary_max_usd: 170000
+scenarios:
+  - name: a correct reply lands near the cut-off
+    replies:
+      - requirements:
+          must_have: [4+ years of data engineering, Spark and Databricks in production, Scala or Java]
+          nice_to_have: [AWS, PostgreSQL]
+          min_years_experience: 4
+          seniority: mid
+          work_mode: hybrid
+          locations: [Austin, TX]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 140000
+          salary_max_usd: 170000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 50
+        rationale: Austin, Python, AWS and client contact fit. The core stack, Spark, Databricks and Scala, does not appear in the experience.
+    expect: {outcome: scored, score: 50, model_score: 50, model_calls: 1}

@@ -1,0 +1,52 @@
+id: borderline-sales-engineer-onsite
+description: A quota-carrying sales engineer role onsite in another city on a different data stack; near the cut-off.
+tags: [borderline]
+company: Tailspin Data
+title: Sales Engineer
+location: San Francisco, CA (Onsite)
+text: |
+  Tailspin Data sells a cloud data warehouse to analytics teams.
+
+  Sales Engineers partner with account executives to win new customers.
+
+  What you will do
+  - Run discovery and technical demos for prospects.
+  - Build proofs of concept with SQL, dbt and Snowflake.
+  - Answer security questionnaires and RFPs.
+  - Share a team quota with your account executive.
+
+  What you bring
+  - 4+ years in pre-sales or solutions engineering.
+  - Strong SQL; experience with Snowflake or dbt.
+  - Excellent presentation skills.
+
+  Onsite in our San Francisco, CA office four days a week.
+  Base salary: $150,000 to $180,000, plus commission.
+expect:
+  outcome: [scored]
+  score: [30, 72]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    salary_max_usd: 180000
+scenarios:
+  - name: a correct reply lands near the cut-off
+    replies:
+      - requirements:
+          must_have: [4+ years in pre-sales or solutions engineering, Strong SQL, Snowflake or dbt, Presentation skills]
+          nice_to_have: []
+          min_years_experience: 4
+          seniority: mid
+          work_mode: onsite
+          locations: [San Francisco, CA]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 150000
+          salary_max_usd: 180000
+        knockout_questions: [Onsite in San Francisco four days a week]
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 48
+        rationale: Customer-facing solutions work matches, but it is onsite in San Francisco and centres on Snowflake and dbt, which the experience does not show.
+    expect: {outcome: scored, score: 48, model_score: 48, model_calls: 1}

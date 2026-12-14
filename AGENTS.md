@@ -87,14 +87,10 @@ Three findings contradict common assumptions, so do not "correct" them back:
   - the Haiku fit scorer (D35). Code caps the score, code counts years of experience, and a rejected reply gets one repair;
   - `shortlist score`, which runs the whole path on one live board. It has been run live on OpenAI and Distyl AI postings, for under a cent each.
 - **The owner's search preferences (A2)** are answered.
+- **The scoring eval set** (`evals/scoring`): 16 fictional postings. The checks that need no model run in CI; `shortlist eval-scoring` runs the live set by hand. First run, k = 3: pass^3 0.94, pass@1 0.98, $0.03. The score moved up to 15 points between runs (mean 5), and one borderline posting landed on both sides of 60. Recommended, not yet decided by the owner: rescore postings within 15 points of 60 twice more and use the median (`evals/README.md`).
 
 ### Next, in order
 
-1. **A scoring eval set.**
-   - Fixed postings, each with an expected score range, plus the checks that need no model call.
-   - The checks without model calls run in CI.
-   - The live set is run by hand and costs a few cents.
-   - Two identical runs differed by up to 8 points, so the cut-off at 60 needs a measured margin.
 2. **Check Ohio prices (B22)** before the first stack that costs money.
 3. **`DataStack`:**
    - a database that pauses when idle, for `company_boards` and `postings`;
