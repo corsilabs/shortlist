@@ -18,7 +18,7 @@ What each service does in this system, how to configure it, and what goes wrong.
 
 ### SQS (scoring queue)
 - **Role.** Carries each new or edited posting from the poll Lambda to the scoring Lambda (D37).
-- **Config.** Standard queue, SQS-managed SSE, TLS required. Scoring Lambda: batch size 1, `ReportBatchItemFailures`, maximum concurrency 2 on the event source mapping, timeout 120 s. Visibility timeout 720 s (six times the function timeout). `maxReceiveCount` 3 to a dead-letter queue kept 14 days, with an alarm on any message in it. Alarms notify the `shortlist-alerts` SNS topic.
+- **Config.** Standard queue, SQS-managed SSE, TLS required. Scoring Lambda: batch size 1, `ReportBatchItemFailures`, maximum concurrency 2 on the event source mapping, timeout 180 s (the store waits up to 55 s for a paused database). Visibility timeout 1,080 s (six times the function timeout). `maxReceiveCount` 3 to a dead-letter queue kept 14 days, with an alarm on any message in it. Alarms notify the `shortlist-alerts` SNS topic.
 - **Gotchas.** Delivery is at least once: the consumer skips a message whose posting has changed since. The code caps a message at 256 KB, the long-standing SQS limit; any posting the scorer accepts fits. Cap the rate with the event source's maximum concurrency, not reserved concurrency: with reserved concurrency Lambda throttles the queue's pollers, which uses up receive attempts and can send good messages to the dead-letter queue.
 
 ### Lambda

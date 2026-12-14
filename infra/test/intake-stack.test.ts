@@ -238,7 +238,7 @@ describe("queues", () => {
     assert.equal(INTAKE.visibilityTimeout.toSeconds(), 6 * INTAKE.scoringTimeout.toSeconds());
     assert.deepEqual(queue.props, {
       SqsManagedSseEnabled: true,
-      VisibilityTimeout: 720,
+      VisibilityTimeout: 1080,
       RedrivePolicy: {
         deadLetterTargetArn: { "Fn::GetAtt": [deadLetters.id, "Arn"] },
         maxReceiveCount: 3,
@@ -308,8 +308,8 @@ describe("Lambdas", () => {
     assert.equal(scoring.props["ReservedConcurrentExecutions"], undefined);
   });
 
-  test("the scorer's timeout is D37's 120 seconds", () => {
-    assert.equal(scoring.props["Timeout"], 120);
+  test("the scorer's timeout covers a 55-second database resume plus scoring", () => {
+    assert.equal(scoring.props["Timeout"], 180);
   });
 
   test("the poll gets the database and the queue, nothing else", () => {

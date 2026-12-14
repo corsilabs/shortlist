@@ -47,17 +47,17 @@ export const DATA_API_ACTIONS = [
 ] as const;
 
 /**
- * D37 settings. The scoring timeout covers one posting's worst case: the database waking
- * from a pause (about 15–30 s, which the store waits out), up to 13 guardrail checks for a
- * 60,000-character posting (5,000 characters each, overlapping by 500), and two Haiku calls
- * when the first reply is repaired. That is about 100 s at the slow end; a typical posting
- * takes about 5 s.
+ * D37 settings. The scoring timeout covers one posting's worst case: the store waiting up
+ * to 55 s for a paused database to resume, up to 13 guardrail checks for a 60,000-character
+ * posting (5,000 characters each, overlapping by 500; about 15 s), and two Haiku calls when
+ * the first reply is repaired (up to about 30 s each with the SDK's retries). That is about
+ * 130 s, so 180 s leaves headroom; a typical posting takes about 5 s.
  */
 export const INTAKE = {
   pollTimeout: Duration.minutes(15),
-  scoringTimeout: Duration.seconds(120),
+  scoringTimeout: Duration.seconds(180),
   /** Six times the scoring timeout, so a message is not redelivered while still in work. */
-  visibilityTimeout: Duration.seconds(720),
+  visibilityTimeout: Duration.seconds(1080),
   maxReceiveCount: 3,
   deadLetterRetention: Duration.days(14),
   scoringMaxConcurrency: 2,
