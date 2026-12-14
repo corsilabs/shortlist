@@ -93,6 +93,11 @@ jobs:
           node-version-file: infra/.node-version
           cache: npm
           cache-dependency-path: infra/package-lock.json
+      # The intake Lambdas' bundle is built with pip (infra/lib/intake-code.ts), and a test
+      # reads the handlers' imports with Python 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

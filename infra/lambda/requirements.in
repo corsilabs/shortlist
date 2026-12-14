@@ -1,0 +1,11 @@
+# The third-party packages the intake Lambdas import, each with the specifier it has in
+# pyproject.toml. test/intake-stack.test.ts fails if a line here differs from pyproject.toml,
+# or if the handlers' imports need a package that is not listed.
+#
+# After changing this file, regenerate requirements.txt (Linux arm64, Python 3.12):
+#   uv pip compile requirements.in --python-version 3.12 \
+#     --python-platform aarch64-manylinux2014 --generate-hashes -o requirements.txt
+boto3>=1.40
+jsonschema>=4.21
+pydantic>=2.7
+pyyaml>=6.0
