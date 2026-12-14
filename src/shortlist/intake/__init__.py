@@ -3,8 +3,9 @@
 ``run_daily`` polls each due board with the discovery poller, saves what changed
 through a ``PostingStore``, and hands each new or edited posting to a
 ``Dispatcher``: the scoring queue when deployed, or the screen and scorer at
-once. ``handler`` holds the two Lambda entry points. The package holds no SQL
-and no AWS resources; the Data API adapter and the stacks come with DataStack.
+once. ``handler`` holds the two Lambda entry points. ``dataapi_store`` is the
+store on Aurora through the RDS Data API, and ``seed`` loads ``company_boards``
+from a boards file (``shortlist seed-boards``). The stacks live in ``infra/``.
 """
 
 from shortlist.intake.daily import BoardReport, RunSummary, is_due, run_daily
