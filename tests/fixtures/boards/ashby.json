@@ -1,0 +1,40 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "a1c2e3f4-0000-4000-8000-000000002001",
+      "title": "Forward Deployed Engineer, Public Sector",
+      "department": "Field",
+      "team": "Deployments",
+      "employmentType": "FullTime",
+      "location": "Washington, DC",
+      "secondaryLocations": [],
+      "publishedAt": "2026-11-28T12:00:00.000+00:00",
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "jobUrl": "https://jobs.ashbyhq.com/fabrikamai/a1c2e3f4-0000-4000-8000-000000002001",
+      "applyUrl": "https://jobs.ashbyhq.com/fabrikamai/a1c2e3f4-0000-4000-8000-000000002001/application",
+      "descriptionPlain": "Deploy models inside agency networks.",
+      "descriptionHtml": "<p>Deploy models inside agency networks.</p>",
+      "compensation": {"compensationTierSummary": "$150K - $190K"}
+    },
+    {
+      "id": "a1c2e3f4-0000-4000-8000-000000002002",
+      "title": "Internal Tools Engineer (unlisted)",
+      "department": "Engineering",
+      "team": "Platform",
+      "employmentType": "FullTime",
+      "location": "Remote",
+      "secondaryLocations": [],
+      "publishedAt": "2026-11-29T12:00:00.000+00:00",
+      "isListed": false,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "jobUrl": "https://jobs.ashbyhq.com/fabrikamai/a1c2e3f4-0000-4000-8000-000000002002",
+      "applyUrl": "https://jobs.ashbyhq.com/fabrikamai/a1c2e3f4-0000-4000-8000-000000002002/application",
+      "descriptionPlain": "Not public.",
+      "descriptionHtml": "<p>Not public.</p>"
+    }
+  ]
+}

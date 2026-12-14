@@ -1,0 +1,30 @@
+[
+  {
+    "id": "0b6f3a52-1c1d-4f6e-9a51-3d9e6f0a1001",
+    "text": "Deployment Strategist",
+    "categories": {"commitment": "Full-time", "location": "New York, NY", "team": "Field Engineering"},
+    "createdAt": 1764000000000,
+    "country": "US",
+    "workplaceType": "hybrid",
+    "descriptionPlain": "Work with customers to deploy the platform.",
+    "description": "<div>Work with customers to deploy the platform.</div>",
+    "lists": [{"text": "What you'll do", "content": "<li>Ship pilots</li>"}],
+    "additionalPlain": "",
+    "hostedUrl": "https://jobs.lever.co/contosoanalytics/0b6f3a52-1c1d-4f6e-9a51-3d9e6f0a1001",
+    "applyUrl": "https://jobs.lever.co/contosoanalytics/0b6f3a52-1c1d-4f6e-9a51-3d9e6f0a1001/apply"
+  },
+  {
+    "id": "0b6f3a52-1c1d-4f6e-9a51-3d9e6f0a1002",
+    "text": "Software Engineer, Integrations",
+    "categories": {"commitment": "Full-time", "team": "Engineering"},
+    "createdAt": 1764100000000,
+    "country": "US",
+    "workplaceType": "remote",
+    "descriptionPlain": "Build connectors to customer systems.",
+    "description": "<div>Build connectors to customer systems.</div>",
+    "lists": [],
+    "additionalPlain": "",
+    "hostedUrl": "https://jobs.lever.co/contosoanalytics/0b6f3a52-1c1d-4f6e-9a51-3d9e6f0a1002",
+    "applyUrl": "https://jobs.lever.co/contosoanalytics/0b6f3a52-1c1d-4f6e-9a51-3d9e6f0a1002/apply"
+  }
+]
