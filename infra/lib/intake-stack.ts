@@ -218,11 +218,15 @@ export class IntakeStack extends Stack {
     // Written as the L1 resource so the role's policy is exactly one action on the
     // unqualified function; the L2 target would also grant every version (`:*`).
     const scheduleName = "shortlist-intake-poll";
-    const scheduleArn = `arn:${this.partition}:scheduler:${this.region}:${this.account}:schedule/default/${scheduleName}`;
+    // Scheduler presents the schedule GROUP's ARN as aws:SourceArn, and AWS says not to
+    // scope it to one schedule ("Confused deputy prevention", EventBridge Scheduler guide).
+    // A schedule's own ARN here made the first deploy fail with "The execution role you
+    // provide must allow AWS EventBridge Scheduler to assume the role".
+    const scheduleGroupArn = `arn:${this.partition}:scheduler:${this.region}:${this.account}:schedule-group/default`;
     const scheduleRole = new Role(this, "ScheduleRole", {
       assumedBy: new ServicePrincipal("scheduler.amazonaws.com", {
         conditions: {
-          StringEquals: { "aws:SourceAccount": this.account, "aws:SourceArn": scheduleArn },
+          StringEquals: { "aws:SourceAccount": this.account, "aws:SourceArn": scheduleGroupArn },
         },
       }),
       description: "Lets EventBridge Scheduler start the intake poll",

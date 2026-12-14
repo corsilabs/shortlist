@@ -202,7 +202,7 @@ describe("schedule", () => {
     });
   });
 
-  test("the schedule's role trusts only this schedule and may only start the poll", () => {
+  test("the schedule's role trusts only this account's default schedule group and may only start the poll", () => {
     const role = find("AWS::IAM::Role", {
       Description: "Lets EventBridge Scheduler start the intake poll",
     });
@@ -216,7 +216,9 @@ describe("schedule", () => {
           Condition: {
             StringEquals: {
               "aws:SourceAccount": ACCOUNT,
-              "aws:SourceArn": `arn:aws:scheduler:us-east-2:${ACCOUNT}:schedule/default/shortlist-intake-poll`,
+              // Scheduler checks the schedule GROUP's ARN; a schedule's own ARN fails the
+              // create with "must allow AWS EventBridge Scheduler to assume the role".
+              "aws:SourceArn": `arn:aws:scheduler:us-east-2:${ACCOUNT}:schedule-group/default`,
             },
           },
         },
