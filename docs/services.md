@@ -12,11 +12,16 @@ What each service does in this system, how to configure it, and what goes wrong.
 - **Cost.** About $0.25 a month at this volume.
 
 ### EventBridge Scheduler
-- **Role.** Triggers the daily discovery run and the 6-hourly board polls (with jitter).
+- **Role.** Triggers the daily discovery run and the 6-hourly board polls: `rate(6 hours)` with a 30-minute flexible window for jitter. Each board's `poll_interval` decides whether a run polls it (D37).
 - **Gotcha.** Use it instead of `pg_cron`, which does not run while Aurora is paused.
 
+### SQS (scoring queue)
+- **Role.** Carries each new or edited posting from the poll Lambda to the scoring Lambda (D37).
+- **Config.** Standard queue, SSE. Scoring Lambda: batch size 1, `ReportBatchItemFailures`, maximum concurrency 2 on the event source mapping, timeout 120 s. Visibility timeout 720 s (six times the function timeout). `maxReceiveCount` 3 to a dead-letter queue kept 14 days, with an alarm on any message in it.
+- **Gotchas.** Delivery is at least once: the consumer skips a message whose posting has changed since. The code caps a message at 256 KB, the long-standing SQS limit; any posting the scorer accepts fits. Cap the rate with the event source's maximum concurrency, not reserved concurrency: with reserved concurrency Lambda throttles the queue's pollers, which uses up receive attempts and can send good messages to the dead-letter queue.
+
 ### Lambda
-- **Role.** Resolver, pollers, validators, renderer, email triage, tracker API handlers, task-token holders.
+- **Role.** Resolver, pollers, scoring, validators, renderer, email triage, tracker API handlers, task-token holders.
 - **Config.** Python 3.12, arm64. The renderer ships python-docx and the Typst Python package (about 40 MB zipped) plus one bundled font.
 - **Gotcha.** Open and close database access per call (Data API); a warm connection pool keeps Aurora awake.
 

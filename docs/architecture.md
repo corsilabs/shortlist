@@ -43,7 +43,7 @@ flowchart LR
     SERP[SerpApi Google Jobs<br/>daily, free tier] --> RES[Apply-link resolver]
     RES --> CB[(company_boards)]
     CB --> POLL[ATS pollers<br/>Greenhouse · Lever · Ashby<br/>6 h, ETag]
-    POLL --> SCR[Injection screen] --> FIT[Fit score<br/>Haiku 5.5]
+    POLL --> SQ[Scoring queue<br/>SQS + DLQ, D37] --> SCR[Injection screen] --> FIT[Fit score<br/>Haiku 5.5]
   end
   subgraph Workflow["Step Functions Standard (one execution per application)"]
     TAI[Tailor<br/>AgentCore Runtime, Sonnet 5.5]
@@ -78,10 +78,10 @@ Steps 1–5 run per posting, before any application exists. An application, and 
 | # | State | Implementation | On failure or edge case |
 |---|---|---|---|
 | 1 | Discover boards | Daily EventBridge job runs a few saved Google Jobs queries on SerpApi (free tier: 250/month, 1–2 pages per query). A resolver extracts the ATS and board token from each apply URL and adds it to `company_boards` | Unrecognized ATS → posting is stored as "manual source" and goes straight to fit scoring |
-| 2 | Poll boards | Every 6 h (±30 min jitter) per Greenhouse, Lever or Ashby board; SmartRecruiters and Workable daily. `If-None-Match` with the stored ETag, gzip, one request per host at a time, ≥1 s apart | 429/5xx → honor `Retry-After`, back off 1/5/30 min. A posting missing from 2 good fetches → **posting closed** |
+| 2 | Poll boards | Every 6 h (±30 min jitter) per Greenhouse, Lever or Ashby board; SmartRecruiters and Workable daily. `If-None-Match` with the stored ETag, gzip, one request per host at a time, ≥1 s apart. Each new or edited posting goes on the scoring queue (D37) | 429/5xx → honor `Retry-After`, back off 1/5/30 min, kept on the board between runs. A posting missing from 2 good fetches → **posting closed**. One board's failure does not stop the others |
 | 3 | Detect change | New = unseen ID. Edited = `updated_at` changed (Greenhouse) or the content hash changed (Lever, Ashby). Full description fetched only for new or edited postings. Greenhouse questions fetched with `?questions=true` | Duplicate across sources (company + req ID + URL) → stop |
-| 4 | Injection screen | Guardrails prompt-attack filter on exactly the text the scorer will read (D35). Excluded companies are dropped before this step | Blocked → Closed: unsafe posting. Screen unavailable → not scored; tried again next run |
-| 5 | Fit score | Haiku 5.5 extracts requirements and knockout questions and scores fit against your profile. Code keeps the score below the threshold for a deal breaker, a missing must-have or pay under your minimum (D35) | Below threshold → left out of the Jobs list (visible under a filter, and still pickable). Invalid reply → not scored; tried again next run |
+| 4 | Injection screen | Guardrails prompt-attack filter on exactly the text the scorer will read (D35). Excluded companies are dropped before this step | Blocked → Closed: unsafe posting. Screen unavailable → not scored; the queue tries it 3 times, then moves it to the dead-letter queue |
+| 5 | Fit score | Haiku 5.5 extracts requirements and knockout questions and scores fit against your profile. Code keeps the score below the threshold for a deal breaker, a missing must-have or pay under your minimum (D35) | Below threshold → left out of the Jobs list (visible under a filter, and still pickable). Invalid reply → one repair, then not scored; the queue tries it 3 times, then moves it to the dead-letter queue |
 | 6 | Pick | The posting appears in the tracker's **Jobs** list with its score and rationale. **Pick** creates the application and starts the execution; **Pass** records a reason on the posting and removes it from the list. You can also add a posting by URL or pasted text; it is screened and scored first | Not picked → no application and no draft. The posting leaves the list when it closes |
 | 7 | Tailor | AgentCore Runtime agent (Sonnet 5.5; Opus 5.5 only if evals justify it), invoked by `arn:aws:states:::aws-sdk:bedrockagentcore:invokeAgentRuntime`. Output: **resume selection JSON** (fact IDs, order, light rephrasing, skill IDs, cited summary), cover letter with fact citations, and answers to the posting's questions. Fact sheet and instructions are prompt-cached | Timeout → retry once → Needs you |
 | 8 | Validate | Hard checks from §6, then contextual grounding on rephrased text, section by section (5,000-character response limit) | Hard fail → **one automatic repair** with the failures as instructions → still failing → Needs you, with Approve disabled |
@@ -239,7 +239,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 
 | Layer | Service | Role | Status vs v2 |
 |---|---|---|---|
-| Discovery | SerpApi (free tier) or JSearch BASIC; Lambda pollers per ATS; `company_boards` table | Find boards; poll postings | **New** |
+| Discovery | SerpApi (free tier) or JSearch BASIC; Lambda pollers per ATS; `company_boards` table; SQS scoring queue and scoring Lambda (D37) | Find boards; poll postings; screen and score each new or edited posting | **New** |
 | Orchestration | Step Functions Standard, EventBridge Scheduler | Lifecycle, waits (≤ 1 year), branches, retries | Kept |
 | Agent runtime | AgentCore Runtime (versioned endpoints), called via the SDK integration | Tailoring agent | Kept; Browser tasks removed |
 | Models | Bedrock: Haiku 5.5 (score, email), Sonnet 5.5 (tailor), Opus 5.5 if evals justify it; `global.` inference profiles; prompt caching | Tiered models | **Changed:** batch is not available on 5.5 models; caching is the main cost lever |
@@ -295,6 +295,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D34 | Dependabot dev-tool minor and patch updates auto-merge; monthly, with a 7-day cooldown | **New** |
 | D35 | Screen the exact text the scorer reads, then score; code can only lower the model's score | **New** |
 | D36 | DataStack: versioned SQL migrations applied by a custom resource through the Data API; one documents bucket; a data key the read-only roles cannot use | **New** |
+| D37 | Postings reach the scorer through an SQS queue and a scoring Lambda; the poll Lambda calls no model | **New** (resolves B16) |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

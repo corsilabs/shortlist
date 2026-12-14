@@ -50,7 +50,8 @@ postings (
   missed_fetches   int not null default 0,  -- 2 => closed
   closes_at        timestamptz,
   status           text not null,           -- open | closed | unsafe
-  requirements     jsonb,                   -- extracted by the scorer
+  requirements     jsonb,                   -- extracted by the scorer, with knockout_questions
+                                            -- and lowered_because (D35)
   questions        jsonb,                   -- application questions, where the ATS exposes them
   fit_score        int,
   fit_rationale    text,

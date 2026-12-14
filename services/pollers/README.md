@@ -1,11 +1,11 @@
 # pollers
 
-**Status:** poller logic built and tested in `src/shortlist/discovery/`; the Lambda, schedule and database writes come with the DataStack. **Milestone:** M2.
+**Status:** poller logic built and tested in `src/shortlist/discovery/`; the scheduled run that drives it is built in `src/shortlist/intake/` (D37). The Data API store, the queue and the schedule come with the DataStack. **Milestone:** M2.
 
 One poller per ATS (Greenhouse, Lever, Ashby; SmartRecruiters and Workable daily). Conditional GET with the stored ETag, gzip, one request per host at a time, at least 1 s apart. Detects new, edited and removed postings; a posting missing from two good fetches is closed.
 
 - **Triggered by:** EventBridge Scheduler, every 6 h with jitter
-- **Writes:** postings, posting snapshots in S3, a screening-and-scoring request per new or edited posting
+- **Writes:** company_boards, postings, one scoring-queue message per new or edited posting (D37)
 
 ## What is built
 
@@ -23,6 +23,17 @@ A 304 counts as a good fetch that repeats the last list: a posting already missi
 
 Checked live on 2026-12-14 against one public board on each ATS: the first poll fetched 718, 309 and 907 postings, and a repeat poll cost one 304 each.
 
-Not yet: Greenhouse's per-job description and questions (`/jobs/{id}?questions=true`), SmartRecruiters and Workable, and storing state in `company_boards` and `postings`.
+## The scheduled run (`src/shortlist/intake/`)
+
+| Module | Job |
+| --- | --- |
+| `store.py` | `PostingStore`, whose fields are the `company_boards` and `postings` columns, and `InMemoryStore`, which keeps the same rules. `save_poll` is one transaction. |
+| `daily.py` | `run_daily`: polls each due board with `poll_board`, saves the poll, then dispatches each new or edited posting. A posting that never reached the screen is pending; its board is fetched without the ETag next run. One board's failure is recorded and the run moves on. `RunSummary.log_line()` is one JSON line for CloudWatch. |
+| `dispatch.py` | `QueueDispatcher` (deployed: one SQS message per posting) and `InlineDispatcher` (screen, then score, then store). `handle_scoring_records` is the scoring Lambda's loop, with partial batch failures. |
+| `handler.py` | `poll_handler` and `scoring_handler`, built from environment variables, with the store, model and scoring inputs as factories until their adapters exist. |
+
+Tests: `tests/test_intake_daily.py`, `tests/test_intake_store.py`, `tests/test_intake_handler.py`.
+
+Not yet: Greenhouse's per-job description and questions (`/jobs/{id}?questions=true`), SmartRecruiters and Workable, the Data API store, and the EventBridge schedule and SQS queue in CDK.
 
 Design context: [architecture](../../docs/architecture.md), [services](../../docs/services.md), [data model](../../docs/data-model.md).
