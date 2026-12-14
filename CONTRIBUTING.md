@@ -34,6 +34,12 @@ To run them on every commit:
 Continuous integration (`.github/workflows/ci.yml`) runs the same four on Linux, plus a
 review of any dependency a pull request adds. All of them are required on `main`.
 
+**Progress record.** Every pull request updates `AGENTS.md` §7 (where the project stands and
+what is next) in the same change, or its description has a line
+`Progress: no change - <why>`, with a reason of at least ten characters. The `Progress
+recorded` check (`.github/workflows/progress.yml`) enforces it and runs again when the
+description is edited. Dependabot's pull requests are exempt.
+
 The tests also run on macOS once a week (`.github/workflows/macos-weekly.yml`), because the
 owner runs the local pipeline on a Mac. That run is not a required check: macOS runners can
 queue for many minutes, and the system itself runs on Linux. A failure emails whoever last

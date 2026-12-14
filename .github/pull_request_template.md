@@ -6,6 +6,12 @@
 
 <!-- Tests added or changed, commands run, files rendered. -->
 
+## Progress
+
+<!-- Update AGENTS.md section 7 in this pull request, or replace this comment with one line:
+     Progress: no change - <why>
+     The Progress recorded check fails without one of the two. -->
+
 ## Checklist
 
 - [ ] Tests were written before the code for any validator or hard check

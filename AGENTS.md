@@ -65,10 +65,11 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **Secrets:** Secrets Manager only. Never commit keys, and never echo them into logs or chat.
 - **Docs:** when a decision changes, update `docs/decisions.md` and the architecture doc in the same change.
 - **Workflow:** follow `CONTRIBUTING.md`. Branch from `main`, open a pull request, and let CI pass; never push to `main`. The repository is public, so treat every commit as published.
+- **Progress:** every pull request updates §7 below in the same change, or its description has a line `Progress: no change - <why>`. The `Progress recorded` check (`tools/progress_check.py`) enforces it; Dependabot is exempt.
 
 ## 7. Where we are, and what to build next
 
-**As of 2026-12-14.** Update this section whenever a milestone step lands, so a fresh session starts in the right place.
+**As of 2026-12-14.** Every pull request updates this section, or says in its description why progress did not change (§6, Progress). It is what a fresh session reads to start in the right place.
 
 ### Done
 
