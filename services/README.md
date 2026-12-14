@@ -5,7 +5,7 @@ One folder per Lambda or agent. All are empty skeletons; each README states the 
 | Folder | Milestone | Job |
 |---|---|---|
 | [discovery](discovery/) | M2 | Daily job. |
-| [pollers](pollers/) | M2 | One poller per ATS (Greenhouse, Lever, Ashby; SmartRecruiters and Workable daily). |
+| [pollers](pollers/) | M2 | One poller per ATS (Greenhouse, Lever, Ashby; SmartRecruiters and Workable daily). Logic built in `src/shortlist/discovery/`. |
 | [scoring](scoring/) | M2 | Screens posting text for prompt injection (Guardrails), then Haiku 5. |
 | [tailoring](tailoring/) | M1 local, M3 on AgentCore Runtime | The drafting agent. |
 | [validation](validation/) | M1 | The 12 hard checks (docs/architecture. |

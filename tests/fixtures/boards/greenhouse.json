@@ -1,0 +1,33 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/northwindrobotics/jobs/7001001",
+      "data_compliance": [{"type": "gdpr", "requires_consent": false}],
+      "internal_job_id": 5001001,
+      "location": {"name": "Austin, TX"},
+      "metadata": [],
+      "id": 7001001,
+      "updated_at": "2026-12-01T09:30:00-05:00",
+      "requisition_id": "REQ-101",
+      "title": "Forward Deployed Engineer",
+      "company_name": "Northwind Robotics",
+      "first_published": "2026-11-20T10:00:00-05:00",
+      "language": "en"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/northwindrobotics/jobs/7001002",
+      "data_compliance": [],
+      "internal_job_id": 5001002,
+      "location": {"name": "Remote - US"},
+      "metadata": [],
+      "id": 7001002,
+      "updated_at": "2026-12-03T14:00:00-05:00",
+      "requisition_id": "REQ-102",
+      "title": "Solutions Engineer",
+      "company_name": "Northwind Robotics",
+      "first_published": "2026-11-25T10:00:00-05:00",
+      "language": "en"
+    }
+  ],
+  "meta": {"total": 2}
+}
