@@ -34,6 +34,11 @@ def load_fact_sheet(path: Path) -> FactSheet:
         raise FactSheetError(
             [Issue("file", "", f"cannot read {path}: {error.strerror}")]
         ) from error
+    return fact_sheet_from_text(text)
+
+
+def fact_sheet_from_text(text: str) -> FactSheet:
+    """Validate the YAML text of a fact sheet, such as one read from S3."""
     try:
         # Safe: _UniqueKeyLoader is a SafeLoader and constructs only plain data.
         raw = yaml.load(text, Loader=_UniqueKeyLoader)

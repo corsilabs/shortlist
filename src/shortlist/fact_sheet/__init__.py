@@ -1,7 +1,7 @@
 """The fact sheet: the single source of truth for every resume claim."""
 
 from shortlist.fact_sheet.index import FactSheetIndex
-from shortlist.fact_sheet.loader import load_fact_sheet, parse_fact_sheet
+from shortlist.fact_sheet.loader import fact_sheet_from_text, load_fact_sheet, parse_fact_sheet
 from shortlist.fact_sheet.models import (
     Basics,
     Certification,
@@ -31,6 +31,7 @@ __all__ = [
     "Project",
     "Role",
     "Skill",
+    "fact_sheet_from_text",
     "load_fact_sheet",
     "parse_fact_sheet",
 ]
