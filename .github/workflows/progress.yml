@@ -1,0 +1,39 @@
+# Every pull request updates the progress record (AGENTS.md section 7) or says why not.
+# See tools/progress_check.py. It runs again when the description is edited, so adding
+# the "Progress: no change - <why>" line fixes a failure without a new commit.
+#
+# Hardening: read-only token, actions pinned to a commit, no secrets, and the
+# description reaches the script through an environment variable, never the shell.
+name: Progress
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: progress-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  progress:
+    name: Progress recorded
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check the progress record
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python tools/progress_check.py --base "$BASE_SHA" --head "$HEAD_SHA"

@@ -6,7 +6,7 @@ An AWS-native system that finds job postings, tailors a resume and cover letter 
 
 It is also a portfolio project for a forward deployed engineer (FDE) role: the design favours the patterns an FDE would be asked to defend (deterministic orchestration around agentic steps, human approval, grounding enforced by code, evals that gate deploys).
 
-**Status (2026-12-14):** design complete at v3. M1 in progress: the fact sheet loader, the selection resolver, all 13 hard checks, byte-stable DOCX and PDF rendering, the diff and keyword report, and the tailoring step (a model drafts the selection; one automatic repair) are built and tested. The tailoring step runs against the live API. CI runs on every pull request. Shortlist has its own AWS account, and GitHub Actions deploys to it through OIDC after the owner approves; from M2 everything is built on its deployed AWS path (D31). M2 has started: the Greenhouse, Lever and Ashby poller logic is built and tested, and so are the prompt-injection screen and the fit scorer (D35), which wait for the Guardrail to be deployed.
+**Status (2026-12-14):** design complete at v3. M1, the local resume pipeline, is built: 13 hard checks, byte-stable DOCX and PDF, and live tailoring with one repair. It waits on the owner judging a real draft sendable. Shortlist has its own AWS account, and GitHub Actions deploys to it through OIDC after the owner approves (D31–D34). M2 is in progress: the Greenhouse, Lever and Ashby pollers, the Bedrock Guardrail injection screen (deployed) and the Haiku fit scorer (D35) are built, tested and run live. Next: a scoring eval set, then `DataStack` and a daily schedule. See `AGENTS.md` §7.
 
 ## What it does
 
