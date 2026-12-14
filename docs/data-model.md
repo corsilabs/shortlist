@@ -1,6 +1,6 @@
 # Data model
 
-A starting point, not a migration. Types are PostgreSQL. JSON Schemas for the file formats are in [`schemas/`](../schemas).
+A starting point, not a migration. Types are PostgreSQL. The tables that exist are created by the numbered migrations in [`src/shortlist/migrations/sql/`](../src/shortlist/migrations/sql) (D36); so far `company_boards` and `postings`, without `embedding` (B11). JSON Schemas for the file formats are in [`schemas/`](../schemas).
 
 ## Files (S3)
 
@@ -31,6 +31,8 @@ company_boards (
   poll_interval   interval not null default '6 hours',
   enabled         boolean not null default true,
   discovered_via  text,                     -- serpapi | manual | similar_company
+  failures        int not null default 0,   -- polls in a row that failed; picks the back-off (D37)
+  next_poll_after timestamptz,              -- back-off or Retry-After: not polled before (D37)
   unique (ats, board_token)
 );
 
@@ -55,6 +57,7 @@ postings (
   passed_at        timestamptz,             -- owner passed on it from the Jobs list (D27)
   pass_reason      text,                    -- wrong_level | location | pay | company
   embedding        vector(1024),
+  dispatched_hash  text,                    -- content_hash last handed to scoring; differs => pending (D37)
   unique (board_id, external_id)
 );
 

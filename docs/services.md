@@ -1,6 +1,6 @@
 # Services
 
-What each service does in this system, how to configure it, and what goes wrong. The system deploys to us-east-2 (D33). Prices are us-east-1, checked 2026-12-09, and the Ohio prices are not confirmed yet (B22); re-check before relying on them. Raw notes with URLs: `research_notes/Unverified items check/`.
+What each service does in this system, how to configure it, and what goes wrong. The system deploys to us-east-2 (D33). Prices were checked in us-east-1 on 2026-12-09 and are the same in us-east-2 (Price List API, 2026-12-14, B22); re-check before relying on them. Raw notes with URLs: `research_notes/Unverified items check/`.
 
 ## AWS
 
@@ -56,9 +56,9 @@ What each service does in this system, how to configure it, and what goes wrong.
 
 ### Aurora Serverless v2 (PostgreSQL) + pgvector
 - **Role.** Applications, postings, boards, decisions, submissions, email events, small embeddings.
-- **Config.** Single-AZ, one `db.serverless` writer, min 0 ACU, Aurora Standard storage, Data API on. PostgreSQL 16.3 or later.
+- **Config.** Single-AZ, one `db.serverless` writer, min 0 ACU, Aurora Standard storage, Data API on. PostgreSQL 16.3 or later (16.13 deployed, at most 2 ACU). The schema is applied by versioned migrations through the Data API (D36).
 - **Gotchas.** RDS Proxy and open connections block auto-pause. Resume takes about 15 s (30 s or more after a day paused): set timeouts of at least 30 s and retry. Keep the database off the tracker's first paint, or show a "waking up" state.
-- **Cost.** About $2–15 a month idle; about $44 without auto-pause.
+- **Cost.** About $2–15 a month idle; about $44 without auto-pause. $0.12 per ACU-hour while running, $0.10 per GB-month of storage, $0.20 per million I/O requests, Data API $0.35 per million requests.
 
 ### S3
 - **Role.** Fact sheet versions, manifests, rendered files (keyed by hash), raw inbound email, posting snapshots.

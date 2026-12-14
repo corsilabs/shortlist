@@ -8,7 +8,8 @@
 import { App, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { config } from "../lib/config.js";
-import { DeployAccessStack } from "../lib/deploy-access-stack.js";
+import { DataStack } from "../lib/data-stack.js";
+import { DIFF_ROLE_NAME, DeployAccessStack } from "../lib/deploy-access-stack.js";
 import { GuardrailStack } from "../lib/guardrail-stack.js";
 
 const app = new App();
@@ -31,6 +32,16 @@ new GuardrailStack(app, "Guardrail", {
   stackName: "shortlist-guardrail",
   env,
   promptAttackStrength: config.promptAttackStrength,
+});
+
+new DataStack(app, "Data", {
+  stackName: "shortlist-data",
+  env,
+  databaseName: config.data.databaseName,
+  availabilityZones: config.data.availabilityZones,
+  maxCapacityAcu: config.data.maxCapacityAcu,
+  diffRoleName: DIFF_ROLE_NAME,
+  bootstrapQualifier: config.bootstrapQualifier,
 });
 
 // cdk-nag checks every stack against the AWS Solutions rules; a finding fails synth.

@@ -19,11 +19,22 @@ export const config = {
   deployEnvironment: "production",
   /** CDK's default bootstrap qualifier. It is part of the bootstrap role names. */
   bootstrapQualifier: "hnb659fds",
-  /** Monthly cost alarm for the whole account, in US dollars. The estimate is $15–45. */
+  /**
+   * Monthly cost alarm for the whole account, in US dollars. The estimate is $16–47 a month
+   * (docs/architecture.md §10, us-east-2 prices checked 2026-12-14).
+   */
   monthlyBudgetUsd: 50,
   /**
    * D35: prompt-attack filter strength. HIGH blocks the most; if live postings show false
    * positives, lower it here and record the evidence in docs/decisions.md.
    */
   promptAttackStrength: "HIGH",
+  /** D6, D36: the database and its documents bucket. */
+  data: {
+    databaseName: "shortlist",
+    /** Two zones for the database subnet group, which Aurora requires even for one writer. */
+    availabilityZones: ["us-east-2a", "us-east-2b"],
+    /** The most the database may scale to while awake: 2 ACU is at most $0.24 an hour. */
+    maxCapacityAcu: 2,
+  },
 } as const;

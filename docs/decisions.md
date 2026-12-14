@@ -162,7 +162,7 @@ Owner, 2026-12-09: "it may be nice to have the ability to manually select from a
 
 **Rejected.** Staying in us-east-1: no service the design needs is missing from Ohio. The features the research tied to us-east-1 or us-west-2 are ones the design does not use: the Step Functions AgentCore harness step (rejected in D1), Automated Reasoning checks, and the higher Runtime session quota, which a single user never reaches.
 
-**Consequences.** Two items are still unconfirmed for Ohio (open question B22): AgentCore Identity, which an AWS announcement from 2024 lists in Ohio but no current list was found for; and prices. The cost estimate was priced in us-east-1 and the Ohio figures were not found on AWS's pricing pages. Shortlist should live in its own AWS account, apart from the owner's existing infrastructure in this region.
+**Consequences.** Two items are still unconfirmed for Ohio (open question B22): AgentCore Identity, which an AWS announcement from 2024 lists in Ohio but no current list was found for; and prices. The cost estimate was priced in us-east-1 and the Ohio figures were not found on AWS's pricing pages. Shortlist should live in its own AWS account, apart from the owner's existing infrastructure in this region. **2026-12-14:** both confirmed. The Price List API gives the same unit prices in us-east-2 as in us-east-1 for everything the estimate uses, and AgentCore Identity's API answers in us-east-2.
 
 ### D32. Deploys run on GitHub Actions and reach AWS through OIDC — Owner, 2026-12-10
 
@@ -326,6 +326,31 @@ Haiku 5.5 for scoring and email classification; Sonnet 5.5 for tailoring; Opus 5
 **Rejected.** Aurora DSQL (about $0 but no vector type) and DynamoDB (pennies, no vector index). Either is a reasonable swap if cost or cold start matters more than the portfolio story.
 
 **Consequences.** No RDS Proxy and no long-lived connections, both of which prevent pausing. Use the Data API. Schedule with EventBridge, not `pg_cron`.
+
+### D36. DataStack: the schema is versioned SQL, applied by a custom resource through the Data API — Proposed, 2026-12-14
+
+**What.** `shortlist-data` (`infra/lib/data-stack.ts`) holds the database, the documents bucket and the key that encrypts both. The schema is numbered SQL files in `src/shortlist/migrations/sql/`, applied on deploy by a CloudFormation custom resource: a small Python Lambda that calls the Data API.
+
+**Why.**
+- *Repeatable and reviewed.* A migration is a file in a pull request, and it reaches the database only through the same approved deploy as the infrastructure. Nothing is run by hand against the database.
+- *No new access.* The deploy role may only assume the CDK bootstrap roles (D32), so a migration step in the workflow would need it widened. The custom resource runs inside CloudFormation with its own role, which may use the Data API on this one cluster and read its secret, nothing else.
+- *Fails safe.* A failing migration fails the custom resource, and CloudFormation rolls the deploy back. Each migration runs in one transaction, so it lands whole or not at all.
+
+**How.**
+- *Migrations.* `NNNN_name.sql`, numbered from 0001 with no gaps. `schema_migrations` records each applied version with a SHA-256 checksum. An applied migration that was later edited stops the run: a change is a new migration. Migrations are forward-only and additive, because a CloudFormation rollback runs the older code against the newer schema; the runner reports versions it does not know rather than failing on them. The resource's properties carry a hash of the files, so only a deploy that changes them runs the Lambda. Delete does nothing: the tables are never dropped from here.
+- *The Lambda* ships only `shortlist.migrations` (an architecture test keeps that package free of the rest of the project, and an infra test pins what the zip holds). Python 3.12, arm64, no VPC. It waits out a paused database (`DatabaseResumingException`) for up to two minutes.
+- *Database.* Aurora PostgreSQL 16.13 (D33 checked 16.3 or later), one `db.serverless` writer, 0 to 2 ACU with a 5-minute auto-pause, Aurora Standard storage, Data API on, no RDS Proxy (D6). Its own VPC with two isolated subnets: no internet gateway, no NAT gateway, no inbound rule, flow logs on. RDS generates the master password and keeps and rotates it in Secrets Manager, so no rotation Lambda is needed. Deletion protection on, 7-day backups, kept as a snapshot if the stack is deleted. PostgreSQL logs go to CloudWatch for a year.
+- *Documents bucket.* One bucket, versioned (manifests record the fact sheet's version ID), SSE-KMS with an S3 bucket key, public access blocked, TLS 1.2 required, access logs to a separate log bucket that also takes the VPC flow logs. Kept if the stack is deleted. Raw email stays with EmailStack.
+- *Key.* A customer-managed KMS key, rotated yearly, kept if the stack is deleted. Its policy denies the read-only diff role and CDK's lookup role every cryptographic action (D32), and a test pins that statement.
+- *No embedding column yet.* The model and dimension are open (B11), so pgvector is not enabled and `postings.embedding` is left out; a later migration adds both.
+
+**Rejected.**
+- *A migration step in the deploy workflow:* needs the deploy role widened, and runs outside CloudFormation's rollback.
+- *A migration tool such as Flyway or Alembic:* it needs a database connection, so a network path, a NAT gateway or VPC endpoints, and a bigger Lambda, for two tables.
+- *CDK's `AwsCustomResource` calling the Data API directly:* one statement per resource and no record of what ran.
+- *A secret created by CDK with a rotation Lambda:* the Lambda would need a network path to the database and to Secrets Manager. The RDS-managed secret rotates without one.
+
+**Consequences.** About $1.50 a month while the database sleeps (the key and the secret) and $3–6 with a daily run. The migration Lambda signs in as the master user; services that come later should get their own database roles through a migration. The first deploy creates the account's first database, so it waits for the owner's merge and approval (AGENTS.md §8).
 
 ### D8. Retrieval only aids selection — Proposed
 

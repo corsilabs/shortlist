@@ -7,6 +7,8 @@ The screen and the model boundary depend on nothing but themselves, so either
 can be swapped (Bedrock for the Claude API) without touching a caller. Scoring
 reads postings, the fact sheet, the screen and the model boundary; it must not
 reach into tailoring, rendering, validation or the report.
+
+The migrations ship alone as a Lambda (D36), so they may import only themselves.
 """
 
 import ast
@@ -32,6 +34,7 @@ MAY_IMPORT: dict[str, tuple[str, ...]] = {
         "shortlist.screening",
     ),
     "llm": (*SHARED, "shortlist.llm"),
+    "migrations": ("shortlist.migrations",),
     "screening": (*SHARED, "shortlist.screening"),
     "scoring": (
         *SHARED,
