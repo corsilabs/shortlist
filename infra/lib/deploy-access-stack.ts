@@ -13,6 +13,9 @@ import type { Construct } from "constructs";
 /** The host that issues GitHub Actions' identity tokens. */
 export const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
 
+/** The read-only role pull requests assume to show `cdk diff`. */
+export const DIFF_ROLE_NAME = "shortlist-github-diff";
+
 /** The roles `cdk bootstrap` creates. CDK's CLI assumes these to do the actual deploy. */
 export const BOOTSTRAP_ROLE_KINDS = [
   "deploy",
@@ -114,7 +117,7 @@ export class DeployAccessStack extends Stack {
 
     const diffSubject = `${repo}:pull_request`;
     this.diffRole = new Role(this, "DiffRole", {
-      roleName: "shortlist-github-diff",
+      roleName: DIFF_ROLE_NAME,
       description: `Assumed by GitHub Actions for ${diffSubject}; may only assume the read-only CDK lookup role`,
       maxSessionDuration: Duration.hours(1),
       assumedBy: trustGitHub(diffSubject),

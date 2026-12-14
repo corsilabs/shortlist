@@ -92,12 +92,13 @@ Three findings contradict common assumptions, so do not "correct" them back:
 ### Next, in order
 
 2. ~~**Check Ohio prices (B22)**~~ Done 2026-12-14: every unit price in the estimate is the same in us-east-2 as in us-east-1, and AgentCore Identity is available there (`docs/architecture.md` §11).
-3. **`DataStack`:**
-   - a database that pauses when idle, for `company_boards` and `postings`;
-   - S3 storage;
-   - a KMS key the read-only diff role cannot use.
+3. **`DataStack`** (D36) is written and tested:
+   - Aurora Serverless v2 PostgreSQL 16 that pauses at 0 ACU, reached only through the Data API, in a VPC with no gateway;
+   - the documents bucket and the access-log bucket;
+   - a KMS key the read-only diff and lookup roles cannot use;
+   - versioned SQL migrations for `company_boards` and `postings`, applied by a custom resource.
 
-   It is about $1–5 a month. State the cost and get the owner's yes before the first deploy.
+   It costs about $1.50 a month idle and $3–6 with a daily run. It deploys when the owner merges the pull request and approves the run in `production`; nothing is deployed yet.
 4. **The daily schedule.** An EventBridge-scheduled Lambda that polls the boards in `data/private/boards.yaml`, screens and scores new postings, and stores them. This meets M2's "done when" in `docs/build-plan.md`.
 5. **SerpApi discovery.** It needs an account and a key from the owner, so ask first.
 

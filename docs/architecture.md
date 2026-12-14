@@ -248,7 +248,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | Grounding | Deterministic resume checks (Lambda) + Guardrails contextual grounding (Standard tier) + prompt-attack filter | Claim verification; injection screening | **Changed:** code checks come first |
 | Rendering | Python Lambda: python-docx + Typst (zip of about 40 MB, no LibreOffice) | Deterministic DOCX and PDF | **New** |
 | Knowledge | Fact sheet (versioned, S3) + pgvector retrieval | Fact sheet is the source of truth; retrieval only aids selection | Kept |
-| Data | Aurora Serverless v2 PostgreSQL, **min 0 ACU (auto-pause)**, Data API, no RDS Proxy; S3 | Tracker, decisions, embeddings, files | **Changed:** auto-pause; cold start about 15 s |
+| Data | Aurora Serverless v2 PostgreSQL, **min 0 ACU (auto-pause)**, Data API, no RDS Proxy; S3; schema by versioned migrations (D36) | Tracker, decisions, embeddings, files | **Changed:** auto-pause; cold start about 15 s |
 | Email | SES inbound, S3, Lambda | Status updates, submission confirmation, interview detection | Kept; confirmation matching added |
 | UI | Amplify + Cognito | Tracker, Jobs list, approval queue, Ready to submit | Kept; new sections |
 | Evals | AgentCore Evaluations + a job in the GitHub Actions deploy workflow | Suite gates deploys; online sampling | Changed (D32) |
@@ -294,6 +294,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D33 | Region us-east-2 (Ohio) instead of us-east-1 | **New** |
 | D34 | Dependabot dev-tool minor and patch updates auto-merge; monthly, with a 7-day cooldown | **New** |
 | D35 | Screen the exact text the scorer reads, then score; code can only lower the model's score | **New** |
+| D36 | DataStack: versioned SQL migrations applied by a custom resource through the Data API; one documents bucket; a data key the read-only roles cannot use | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 

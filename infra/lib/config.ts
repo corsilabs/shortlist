@@ -29,4 +29,12 @@ export const config = {
    * positives, lower it here and record the evidence in docs/decisions.md.
    */
   promptAttackStrength: "HIGH",
+  /** D6, D36: the database and its documents bucket. */
+  data: {
+    databaseName: "shortlist",
+    /** Two zones for the database subnet group, which Aurora requires even for one writer. */
+    availabilityZones: ["us-east-2a", "us-east-2b"],
+    /** The most the database may scale to while awake: 2 ACU is at most $0.24 an hour. */
+    maxCapacityAcu: 2,
+  },
 } as const;
