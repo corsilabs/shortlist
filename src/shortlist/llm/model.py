@@ -29,7 +29,11 @@ class ModelReply:
     model: str
     """The model that produced the text, as the service reports it."""
     input_tokens: int = 0
+    """Input tokens billed at the full rate."""
     cached_input_tokens: int = 0
+    """Input tokens read from the cache, billed at a fraction of the full rate."""
+    cache_write_input_tokens: int = 0
+    """Input tokens written to the cache, billed at more than the full rate."""
     output_tokens: int = 0
 
 

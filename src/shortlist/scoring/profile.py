@@ -60,9 +60,18 @@ def scoring_profile(raw: Mapping[str, Any]) -> ScoringProfile:
 
 def load_scoring_profile(path: Path) -> ScoringProfile:
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
         raise ProfileError(f"{path}: cannot read ({type(error).__name__})") from error
+    return scoring_profile_from_text(text, source=str(path))
+
+
+def scoring_profile_from_text(text: str, source: str) -> ScoringProfile:
+    """Parse the YAML text of a profile file. ``source`` names it in errors (a path or URI)."""
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise ProfileError(f"{source}: cannot read ({type(error).__name__})") from error
     if not isinstance(raw, Mapping):
-        raise ProfileError(f"{path}: expected a mapping at the top level")
+        raise ProfileError(f"{source}: expected a mapping at the top level")
     return scoring_profile(raw)
