@@ -10,10 +10,15 @@ only lower a score, never raise it, and each says why on the result:
 The first two rest on lists the model copies from the profile. An entry that is
 not in the profile word for word means the model invented one, and the reply
 is rejected, the same way a resume citing an unknown fact ID is rejected.
+
+A rejected reply gets one repair, as a resume draft does (D24): the model is
+shown its reply and the problem, and asked again. A second rejection is final.
+A failure of the model service itself is not repaired here.
 """
 
 import json
 from dataclasses import dataclass
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -21,10 +26,18 @@ from shortlist.discovery.models import Posting
 from shortlist.llm import LanguageModel, ModelReply, ModelRequest
 from shortlist.scoring.models import FitReply, Requirements
 from shortlist.scoring.profile import ScoringProfile
-from shortlist.scoring.prompt import INSTRUCTIONS, output_schema, posting_message
+from shortlist.scoring.prompt import (
+    INSTRUCTIONS,
+    output_schema,
+    posting_message,
+    repair_message,
+)
 
 MAX_POSTING_CHARACTERS = 60_000
 """Longer postings are refused, not cut: a cut could drop the requirement that matters."""
+
+
+MAX_REPAIRS = 1
 
 
 class ScoringError(Exception):
@@ -32,6 +45,14 @@ class ScoringError(Exception):
 
     The message is safe to print: it never contains the posting or the profile.
     """
+
+
+class _RejectedReplyError(ScoringError):
+    """A reply that cannot be used. ``detail`` is for the model's repair, not for logs."""
+
+    def __init__(self, message: str, detail: str) -> None:
+        super().__init__(message)
+        self.detail = detail
 
 
 @dataclass(frozen=True)
@@ -45,7 +66,16 @@ class FitAssessment:
     requirements: Requirements
     knockout_questions: tuple[str, ...]
     lowered_because: tuple[str, ...]
-    reply: ModelReply
+    replies: tuple[ModelReply, ...]
+    """Every reply, in order: one, or two when the first was rejected and repaired."""
+
+    @property
+    def reply(self) -> ModelReply:
+        return self.replies[-1]
+
+    @property
+    def repaired(self) -> bool:
+        return len(self.replies) > 1
 
 
 def score_posting(
@@ -68,10 +98,17 @@ def score_posting(
             f"the description is over {MAX_POSTING_CHARACTERS} characters; not scored"
         )
     message = posting_message(posting, company)
-    reply = model.complete(ModelRequest(INSTRUCTIONS, context, message, output_schema()))
-    fit = _parse(reply.text)
-    _check_copied(fit.deal_breakers_hit, profile.search.deal_breakers, "deal breaker")
-    _check_copied(fit.must_haves_missing, profile.search.must_have, "must-have")
+    replies: list[ModelReply] = []
+    while True:
+        reply = model.complete(ModelRequest(INSTRUCTIONS, context, message, output_schema()))
+        replies.append(reply)
+        try:
+            fit = _checked(reply.text, profile)
+            break
+        except _RejectedReplyError as rejected:
+            if len(replies) > MAX_REPAIRS:
+                raise ScoringError(f"{rejected} (after one repair)") from rejected
+            message = repair_message(posting, company, reply.text, rejected.detail)
 
     reasons = [f"deal breaker: {entry}" for entry in fit.deal_breakers_hit]
     reasons += [f"missing must-have: {entry}" for entry in fit.must_haves_missing]
@@ -89,21 +126,47 @@ def score_posting(
         requirements=fit.requirements,
         knockout_questions=fit.knockout_questions,
         lowered_because=tuple(reasons) if score < fit.score else (),
-        reply=reply,
+        replies=tuple(replies),
     )
+
+
+def _checked(text: str, profile: ScoringProfile) -> FitReply:
+    fit = _parse(text)
+    _check_copied(
+        fit.deal_breakers_hit, profile.search.deal_breakers, "deal breaker", "deal_breakers_hit"
+    )
+    _check_copied(
+        fit.must_haves_missing, profile.search.must_have, "must-have", "must_haves_missing"
+    )
+    return fit
 
 
 def _parse(text: str) -> FitReply:
     try:
         return FitReply.model_validate(json.loads(text))
     except json.JSONDecodeError as error:
-        raise ScoringError("the reply was not JSON") from error
+        message = "the reply was not JSON"
+        raise _RejectedReplyError(message, f"{message}. Answer with JSON only.") from error
     except ValidationError as error:
         fields = sorted({"/".join(str(p) for p in d["loc"]) for d in error.errors()})
-        raise ScoringError(f"the reply did not match the schema at {', '.join(fields)}") from error
+        message = f"the reply did not match the schema at {', '.join(fields)}"
+        raise _RejectedReplyError(message, _schema_detail(error.errors())) from error
 
 
-def _check_copied(entries: tuple[str, ...], allowed: tuple[str, ...], label: str) -> None:
+def _schema_detail(errors: list[Any]) -> str:
+    lines = [f"- {'/'.join(str(p) for p in e['loc']) or 'reply'}: {e['msg']}" for e in errors]
+    return "The reply did not match the required shape:\n" + "\n".join(lines)
+
+
+def _check_copied(
+    entries: tuple[str, ...], allowed: tuple[str, ...], label: str, field: str
+) -> None:
     unknown = [entry for entry in entries if entry not in allowed]
     if unknown:
-        raise ScoringError(f"the reply named {len(unknown)} {label}(s) not in the profile")
+        listed = ", ".join(json.dumps(entry) for entry in unknown)
+        permitted = ", ".join(json.dumps(entry) for entry in allowed) or "none: return []"
+        raise _RejectedReplyError(
+            f"the reply named {len(unknown)} {label}(s) not in the profile",
+            f"`{field}` named {listed}, which the person's preferences do not list. "
+            f"Allowed entries, copied exactly: {permitted}.",
+        )

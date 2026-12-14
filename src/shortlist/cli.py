@@ -312,10 +312,11 @@ def _score(
                 knockout_questions=list(fit.knockout_questions),
                 requirements=fit.requirements.model_dump(mode="json"),
                 model=reply.model,
+                repaired=fit.repaired,
                 tokens={
-                    "input": reply.input_tokens,
-                    "cached_input": reply.cached_input_tokens,
-                    "output": reply.output_tokens,
+                    "input": sum(r.input_tokens for r in fit.replies),
+                    "cached_input": sum(r.cached_input_tokens for r in fit.replies),
+                    "output": sum(r.output_tokens for r in fit.replies),
                 },
             )
         rows.append(row)
