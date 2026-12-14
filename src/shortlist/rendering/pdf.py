@@ -9,8 +9,8 @@ from pathlib import Path
 
 import typst
 
+from shortlist.canonical import canonical_json
 from shortlist.errors import RenderError
-from shortlist.rendering.canonical import canonical_json
 from shortlist.rendering.layout import lay_out
 from shortlist.rendering.render_input import RenderInput
 

@@ -1,6 +1,6 @@
 """Turning a validated selection into DOCX and PDF files."""
 
-from shortlist.rendering.canonical import canonical_json
+from shortlist.canonical import canonical_json
 from shortlist.rendering.layout import Block, Kind, Layout, lay_out, plain_text
 from shortlist.rendering.pdf import render_pdf
 from shortlist.rendering.render_input import (

@@ -18,9 +18,9 @@ The rules come from the architecture (states 2 and 3):
 
 import random
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from shortlist._base import FrozenModel
 from shortlist.discovery.boards import Board, BoardParseError, Posting, board_url, parse_board
@@ -32,10 +32,29 @@ POLL_INTERVAL = timedelta(hours=6)
 POLL_JITTER = timedelta(minutes=30)
 
 
+Status = Literal["open", "closed"]
+
+
 class TrackedPosting(FrozenModel):
+    """One posting's memory between polls.
+
+    The counters and the status must agree: a posting is closed exactly when
+    it has missed ``CLOSE_AFTER_MISSES`` good fetches. The model refuses any
+    other combination, so no caller can store an impossible state.
+    """
+
     content_hash: str
-    missed_fetches: int = 0
-    status: Literal["open", "closed"] = "open"
+    missed_fetches: int = Field(default=0, ge=0)
+    status: Status = "open"
+
+    @model_validator(mode="after")
+    def _status_matches_misses(self) -> Self:
+        closed = self.missed_fetches >= CLOSE_AFTER_MISSES
+        if closed != (self.status == "closed"):
+            raise ValueError(
+                f"status {self.status!r} does not match {self.missed_fetches} missed fetches"
+            )
+        return self
 
 
 class BoardState(FrozenModel):
@@ -120,12 +139,13 @@ def _count_misses(
             updated[external_id] = posting
             continue
         misses = posting.missed_fetches + 1
-        status: Literal["open", "closed"] = "open"
+        status: Status = "open"
         if misses >= CLOSE_AFTER_MISSES:
             status = "closed"
             closed.append(external_id)
-        updated[external_id] = posting.model_copy(
-            update={"missed_fetches": misses, "status": status}
+        # Built fresh, not with model_copy, which would skip the model's checks.
+        updated[external_id] = TrackedPosting(
+            content_hash=posting.content_hash, missed_fetches=misses, status=status
         )
     return updated, closed
 

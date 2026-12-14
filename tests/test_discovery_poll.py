@@ -6,10 +6,17 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from shortlist.discovery.boards import Board
 from shortlist.discovery.http import FetchError, FetchResult
-from shortlist.discovery.poll import BoardState, next_poll_at, poll_board
+from shortlist.discovery.poll import (
+    BoardState,
+    Status,
+    TrackedPosting,
+    next_poll_at,
+    poll_board,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "boards"
 LEVER = Board(ats="lever", token="contosoanalytics", company="Contoso Analytics")
@@ -184,3 +191,17 @@ def test_repeated_304s_never_close_listed_postings() -> None:
         assert result.closed == []
         state = result.state
     assert all(p.missed_fetches == 0 for p in state.postings.values())
+
+
+@pytest.mark.parametrize(
+    ("status", "missed"),
+    [("closed", 0), ("closed", 1), ("open", 2), ("open", -1)],
+)
+def test_tracked_posting_rejects_impossible_counters(status: Status, missed: int) -> None:
+    with pytest.raises(ValidationError):
+        TrackedPosting(content_hash="a" * 64, missed_fetches=missed, status=status)
+
+
+@pytest.mark.parametrize(("status", "missed"), [("open", 0), ("open", 1), ("closed", 2)])
+def test_tracked_posting_accepts_real_counters(status: Status, missed: int) -> None:
+    TrackedPosting(content_hash="a" * 64, missed_fetches=missed, status=status)

@@ -2,11 +2,20 @@
 
 import json
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from pydantic import ValidationError
 
-from shortlist.discovery.boards import Board, BoardParseError, Posting, board_url, parse_board
+from shortlist.discovery.ats import ADAPTERS
+from shortlist.discovery.boards import (
+    Ats,
+    Board,
+    BoardParseError,
+    Posting,
+    board_url,
+    parse_board,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "boards"
 
@@ -101,3 +110,17 @@ def test_content_hash_is_stable_and_tracks_content() -> None:
     assert len(first.content_hash) == 64
     edited = first.model_copy(update={"description": "Now with travel."})
     assert edited.content_hash != first.content_hash
+
+
+def test_every_ats_has_exactly_one_adapter() -> None:
+    assert set(ADAPTERS) == set(get_args(Ats))
+    for name, adapter in ADAPTERS.items():
+        assert adapter.name == name
+
+
+@pytest.mark.parametrize("board", [GREENHOUSE, LEVER, ASHBY])
+def test_each_adapter_owns_its_url_and_parser(board: Board) -> None:
+    adapter = ADAPTERS[board.ats]
+    assert board_url(board) == adapter.url(board.token)
+    raw = json.loads(fixture(board.ats))
+    assert parse_board(board, fixture(board.ats)) == adapter.parse(board, raw)
