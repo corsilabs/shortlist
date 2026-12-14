@@ -1,0 +1,17 @@
+# The public job boards to poll, one entry per company and hiring system.
+# Fictional: the real list is data/private/boards.yaml (git-ignored), loaded into
+# company_boards with `shortlist seed-boards` (add --dry-run to see the changes first).
+#
+#   company: the employer's name as the tracker shows it
+#   ats:     greenhouse | lever | ashby
+#   token:   the board's name in its URL, e.g. jobs.lever.co/<token>
+
+- company: Contoso Analytics
+  ats: lever
+  token: contoso
+- company: Fabrikam Robotics
+  ats: greenhouse
+  token: fabrikam
+- company: Northwind AI
+  ats: ashby
+  token: northwind-ai
