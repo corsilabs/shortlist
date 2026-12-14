@@ -115,5 +115,6 @@ def reply_from(response: Any) -> ModelReply:
         model=response.model,
         input_tokens=usage.input_tokens or 0,
         cached_input_tokens=usage.cache_read_input_tokens or 0,
+        cache_write_input_tokens=getattr(usage, "cache_creation_input_tokens", None) or 0,
         output_tokens=usage.output_tokens or 0,
     )
