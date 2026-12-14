@@ -3,6 +3,15 @@ import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import { CfnGuardrail, CfnGuardrailVersion } from "aws-cdk-lib/aws-bedrock";
 import type { Construct } from "constructs";
 
+/** The cross-Region guardrail profile the Standard tier routes through (D35). */
+export const GUARDRAIL_PROFILE_ID = "us.guardrail.v1:0";
+/**
+ * The Regions `us.guardrail.v1:0` may route a check to from us-east-2. A caller of
+ * ApplyGuardrail needs permission on the profile in each of them (AWS documentation,
+ * "Supported Regions for cross-Region guardrail inference", checked 2026-12-14).
+ */
+export const GUARDRAIL_PROFILE_REGIONS = ["us-east-1", "us-east-2", "us-west-2"] as const;
+
 /** How sensitive the prompt-attack filter is. HIGH blocks at low, medium and high confidence. */
 export type FilterStrength = "LOW" | "MEDIUM" | "HIGH";
 
@@ -57,7 +66,7 @@ export class GuardrailStack extends Stack {
       blockedOutputsMessaging: "Blocked.",
       contentPolicyConfig,
       crossRegionConfig: {
-        guardrailProfileArn: `arn:aws:bedrock:${this.region}:${this.account}:guardrail-profile/us.guardrail.v1:0`,
+        guardrailProfileArn: `arn:aws:bedrock:${this.region}:${this.account}:guardrail-profile/${GUARDRAIL_PROFILE_ID}`,
       },
     });
 

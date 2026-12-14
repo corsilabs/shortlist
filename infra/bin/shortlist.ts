@@ -11,6 +11,7 @@ import { config } from "../lib/config.js";
 import { DataStack } from "../lib/data-stack.js";
 import { DIFF_ROLE_NAME, DeployAccessStack } from "../lib/deploy-access-stack.js";
 import { GuardrailStack } from "../lib/guardrail-stack.js";
+import { IntakeStack } from "../lib/intake-stack.js";
 
 const app = new App();
 const account = process.env["CDK_DEFAULT_ACCOUNT"];
@@ -28,13 +29,13 @@ new DeployAccessStack(app, "DeployAccess", {
   monthlyBudgetUsd: config.monthlyBudgetUsd,
 });
 
-new GuardrailStack(app, "Guardrail", {
+const guardrail = new GuardrailStack(app, "Guardrail", {
   stackName: "shortlist-guardrail",
   env,
   promptAttackStrength: config.promptAttackStrength,
 });
 
-new DataStack(app, "Data", {
+const data = new DataStack(app, "Data", {
   stackName: "shortlist-data",
   env,
   databaseName: config.data.databaseName,
@@ -42,6 +43,20 @@ new DataStack(app, "Data", {
   maxCapacityAcu: config.data.maxCapacityAcu,
   diffRoleName: DIFF_ROLE_NAME,
   bootstrapQualifier: config.bootstrapQualifier,
+});
+
+new IntakeStack(app, "Intake", {
+  stackName: "shortlist-intake",
+  env,
+  cluster: data.cluster,
+  secretArn: data.secretArn,
+  databaseName: config.data.databaseName,
+  dataKey: data.key,
+  documents: data.documents,
+  guardrail: guardrail.guardrail,
+  guardrailVersion: guardrail.version,
+  scoringModelId: config.scoringModelId,
+  scheduleEnabled: config.intakeScheduleEnabled,
 });
 
 // cdk-nag checks every stack against the AWS Solutions rules; a finding fails synth.

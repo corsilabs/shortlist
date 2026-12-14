@@ -45,7 +45,8 @@ owner runs the local pipeline on a Mac. That run is not a required check: macOS 
 queue for many minutes, and the system itself runs on Linux. A failure emails whoever last
 edited that workflow's schedule; fix it in a normal pull request. Run it by hand from the
 Actions tab ("Run workflow").
-For the CDK app in `infra/` (Node 24):
+For the CDK app in `infra/` (Node 24, plus Python 3.12 with pip 23 or later: synth bundles the
+intake Lambdas with pip, and a test reads their imports; without a host pip, synth uses Docker):
 
 ```bash
 cd infra && npm ci

@@ -13,23 +13,26 @@ What each service does in this system, how to configure it, and what goes wrong.
 
 ### EventBridge Scheduler
 - **Role.** Triggers the daily discovery run and the 6-hourly board polls: `rate(6 hours)` with a 30-minute flexible window for jitter. Each board's `poll_interval` decides whether a run polls it (D37).
-- **Gotcha.** Use it instead of `pg_cron`, which does not run while Aurora is paused.
+- **Config.** The intake schedule `shortlist-intake-poll` invokes the poll Lambda through its own role, which trusts only that schedule; retry policy 3 attempts within an hour (delivery failures only). It ships disabled (`intakeScheduleEnabled`).
+- **Gotcha.** Use it instead of `pg_cron`, which does not run while Aurora is paused. Scheduler invokes Lambda asynchronously, so Lambda's own retries apply unless turned off; the poll has them off.
 
 ### SQS (scoring queue)
 - **Role.** Carries each new or edited posting from the poll Lambda to the scoring Lambda (D37).
-- **Config.** Standard queue, SSE. Scoring Lambda: batch size 1, `ReportBatchItemFailures`, maximum concurrency 2 on the event source mapping, timeout 120 s. Visibility timeout 720 s (six times the function timeout). `maxReceiveCount` 3 to a dead-letter queue kept 14 days, with an alarm on any message in it.
+- **Config.** Standard queue, SQS-managed SSE, TLS required. Scoring Lambda: batch size 1, `ReportBatchItemFailures`, maximum concurrency 2 on the event source mapping, timeout 180 s (the store waits up to 55 s for a paused database). Visibility timeout 1,080 s (six times the function timeout). `maxReceiveCount` 3 to a dead-letter queue kept 14 days, with an alarm on any message in it. Alarms notify the `shortlist-alerts` SNS topic.
 - **Gotchas.** Delivery is at least once: the consumer skips a message whose posting has changed since. The code caps a message at 256 KB, the long-standing SQS limit; any posting the scorer accepts fits. Cap the rate with the event source's maximum concurrency, not reserved concurrency: with reserved concurrency Lambda throttles the queue's pollers, which uses up receive attempts and can send good messages to the dead-letter queue.
 
 ### Lambda
 - **Role.** Resolver, pollers, scoring, validators, renderer, email triage, tracker API handlers, task-token holders.
 - **Config.** Python 3.12, arm64. The renderer ships python-docx and the Typst Python package (about 40 MB zipped) plus one bundled font.
 - **Gotcha.** Open and close database access per call (Data API); a warm connection pool keeps Aurora awake.
+- **Intake bundle.** The poll and scoring Lambdas ship `shortlist`, the schemas and a hash-pinned lock (`infra/lambda/requirements.txt`, regenerated with `uv pip compile`). A package a handler newly imports goes in `infra/lambda/requirements.in`; a test fails until it does.
+- **Gotcha.** The account's concurrency limit is 10, and Lambda keeps 10 unreserved, so reserved concurrency fails the deploy until AWS raises the limit.
 
 ### Amazon Bedrock (Claude)
 - **Role.** Haiku 5.5: requirement extraction, fit scoring, email classification. Sonnet 5.5: tailoring. Opus 5.5: only if evals justify it.
 - **Config.** Use inference profiles: `global.anthropic.claude-haiku-5-5` and `global.anthropic.claude-sonnet-5-5` (the `us.` twins exist too; B5). 5.5 models have no in-Region option in us-east-1 or us-east-2. Use the `bedrock-runtime` endpoint, `InvokeModel` with the Claude Messages body and `anthropic_version: bedrock-2023-05-31` (`shortlist.llm.bedrock`). The scoring Lambda reads the profile ID from `SCORING_MODEL_ID`.
-- **IAM for a `global.` profile.** `bedrock:InvokeModel` on the inference profile ARN (`arn:aws:bedrock:us-east-2:<account>:inference-profile/global.anthropic.claude-haiku-5-5`) and on the foundation model in every Region it may route to: `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5` and the Region-less `arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5`. Re-check against AWS's cross-Region inference page before writing the policy.
-- **Model access.** Anthropic models need a one-time use-case form per account, and AWS says the first call to a Marketplace model starts its subscription (re-check before relying on it). Neither was done in the Shortlist account as of 2026-12-14 (B5).
+- **IAM for a `global.` profile.** Three statements, as AWS's "Global cross-Region inference" page gives them and `IntakeStack` pins in a test: `bedrock:InvokeModel` on the inference profile ARN in us-east-2; on `arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5` only through that profile; and on the Region-less `arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5` only through that profile, with `aws:RequestedRegion` = `unspecified` (`docs/architecture.md` §11).
+- **Model access.** Anthropic models need a one-time use-case form per account, and AWS says the first call to a Marketplace model starts its subscription (re-check before relying on it). Neither was done in the Shortlist account as of 2026-12-14 (B5). The account's applied Haiku 5.5 tokens-per-minute quota was also 0 in us-east-2 for both profiles; it needs a Service Quotas increase.
 - **Prompt caching.** Cache the fact sheet and instructions (1-hour TTL). Minimum 512 tokens per checkpoint, at most 4.
 - **Gotchas.** No batch inference on 5.5 models. Haiku 5.5 prompts over 100k tokens cost 5× more, so never send a whole board in one prompt.
 - **Price (global, per million tokens in/out).** Haiku 5.5 $0.10/$0.50; Sonnet 5.5 $2.00/$10.00; Opus 5.5 $4.00/$20.00. Cache reads cost 5% of input.
