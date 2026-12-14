@@ -66,11 +66,56 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **Docs:** when a decision changes, update `docs/decisions.md` and the architecture doc in the same change.
 - **Workflow:** follow `CONTRIBUTING.md`. Branch from `main`, open a pull request, and let CI pass; never push to `main`. The repository is public, so treat every commit as published.
 
-## 7. What to build next
+## 7. Where we are, and what to build next
 
-Milestone **M1** in `docs/build-plan.md`: the local resume pipeline (fact sheet → selection JSON → validators → DOCX + PDF), with no AWS dependency. It is the core of the product, it can be demoed alone, and every later milestone feeds it or wraps it.
+**As of 2026-12-14.** Update this section whenever a milestone step lands, so a fresh session starts in the right place.
 
-M1 is blocked on one thing from the owner: a filled-in fact sheet (see `docs/intake/experience-intake.md`). Until it exists, build against `data/fact_sheet.example.yaml`.
+### Done
+
+- **M1, the local resume pipeline,** is built: fact sheet → model selection → 13 hard checks → byte-stable DOCX and PDF, with one automatic repair. It closes when the owner judges a resume tailored to a real posting sendable. That review is still open with the owner.
+- **AWS and CI/CD** (D31–D34) are in place:
+  - a separate `shortlist` account in us-east-2;
+  - GitHub Actions deploys through OIDC after the owner approves in the `production` environment;
+  - pull requests show a read-only `cdk diff`.
+- **Deployed stacks:**
+  - `shortlist-deploy-access`: deploy roles and the budget alarm;
+  - `shortlist-guardrail`: the prompt-attack screen. Read its ID and version from the stack outputs.
+- **M2 so far:**
+  - pollers for Greenhouse, Lever and Ashby;
+  - the injection screen;
+  - the Haiku fit scorer (D35). Code caps the score, code counts years of experience, and a rejected reply gets one repair;
+  - `shortlist score`, which runs the whole path on one live board. It has been run live on OpenAI and Distyl AI postings, for under a cent each.
+- **The owner's search preferences (A2)** are answered.
+
+### Next, in order
+
+1. **A scoring eval set.**
+   - Fixed postings, each with an expected score range, plus the checks that need no model call.
+   - The checks without model calls run in CI.
+   - The live set is run by hand and costs a few cents.
+   - Two identical runs differed by up to 8 points, so the cut-off at 60 needs a measured margin.
+2. **Check Ohio prices (B22)** before the first stack that costs money.
+3. **`DataStack`:**
+   - a database that pauses when idle, for `company_boards` and `postings`;
+   - S3 storage;
+   - a KMS key the read-only diff role cannot use.
+
+   It is about $1–5 a month. State the cost and get the owner's yes before the first deploy.
+4. **The daily schedule.** An EventBridge-scheduled Lambda that polls the boards in `data/private/boards.yaml`, screens and scores new postings, and stores them. This meets M2's "done when" in `docs/build-plan.md`.
+5. **SerpApi discovery.** It needs an account and a key from the owner, so ask first.
+
+### Files and access a fresh session needs
+
+- **Private, git-ignored files** in `data/private/`:
+  - `profile.yaml`: search preferences;
+  - `boards.yaml`: the target companies' public boards;
+  - `fact_sheet.draft.yaml`: the owner's real fact sheet.
+
+  Read them locally. Never commit them or quote them into public files.
+- **AWS:** the CLI uses `AWS_PROFILE=shortlist`. The owner signs in with `aws sso login --profile shortlist`; never ask for credentials.
+- **Claude API:** `ant auth status` shows the active sign-in; never ask for a key.
+- **Owner-only steps:** the owner approves every deploy and every merge to `main` (§8).
+- **Build journal:** the owner keeps one for a portfolio video. After each milestone, offer to add a chapter row.
 
 ## 8. Things an agent should ask the owner before doing
 

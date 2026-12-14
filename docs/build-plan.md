@@ -2,7 +2,7 @@
 
 Milestones are ordered so that each one is demoable alone and the riskiest, most valuable piece comes first.
 
-**Status, 2026-12-09.** M1 is built and runs locally, including the live tailoring call. It closes when the owner judges a resume tailored to a real posting sendable; the first such draft is under review. M2 to M6 have not been started.
+**Status, 2026-12-14.** M1 is built and runs locally, including the live tailoring call. It closes when the owner judges a resume tailored to a real posting sendable; that review is still open. M2 is in progress: the pollers, the injection screen (deployed as `shortlist-guardrail`) and the fit scorer are built and run live. Left for M2: a scoring eval set, `DataStack`, the daily schedule and SerpApi discovery (see `AGENTS.md` §7 for the order). M3 to M6 have not been started.
 
 ## M1. Local resume pipeline (no AWS)
 
@@ -27,7 +27,7 @@ The core of the product. Runs on a laptop.
 
 **Done when:** a seeded list of boards yields scored postings daily, a repeat poll of an unchanged board costs one 304, and a removed posting closes after two missed fetches.
 
-**Blocked on:** target companies, role titles and search queries from the owner.
+**Blocked on:** nothing. The owner answered the search preferences on 2026-12-14 (`data/private/profile.yaml`, with the boards in `data/private/boards.yaml`). SerpApi needs an account and key from the owner when its step comes.
 
 ## M3. Workflow and approval
 
