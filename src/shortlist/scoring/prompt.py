@@ -15,6 +15,7 @@ from typing import Any
 
 from shortlist.discovery.models import Posting
 from shortlist.fact_sheet import FactSheet
+from shortlist.fact_sheet.experience import experience_from
 from shortlist.scoring.models import MAX_ITEMS, MAX_RATIONALE, MAX_TEXT, FitReply
 from shortlist.scoring.profile import ScoringProfile
 
@@ -59,8 +60,10 @@ requirements.
 - 40 to 59: a stretch: a different level, a weak location match or several gaps.
 - 0 to 39: a poor fit, or a deal breaker.
 
-Judge experience only from the summary. Do not assume skills it does not show. Years of \
-experience come from the role dates.
+Judge experience only from the summary. Do not assume skills it does not show. For years \
+of experience, use `professional_experience` exactly as given: code counted it from the role \
+dates, with overlapping roles counted once. Do not count years from the dates yourself, and \
+quote that number if the rationale mentions years.
 """
 
 _UNSUPPORTED_KEYWORDS = frozenset(
@@ -69,10 +72,19 @@ _UNSUPPORTED_KEYWORDS = frozenset(
 _METADATA = frozenset({"title", "description", "default"})
 
 
-def scoring_context(profile: ScoringProfile, sheet: FactSheet) -> str:
-    """Canonical JSON of what the scorer works from. Byte-stable, so it caches."""
+def scoring_context(profile: ScoringProfile, sheet: FactSheet, as_of: str) -> str:
+    """Canonical JSON of what the scorer works from. Byte-stable, so it caches.
+
+    ``as_of`` (YYYY-MM) is the month years of experience are counted to.
+    """
+    counted = experience_from(sheet.roles, as_of=as_of)
     search = profile.search.model_dump(exclude={"google_jobs_queries", "excluded_companies"})
     experience = {
+        "professional_experience": {
+            "years": counted.years,
+            "months": counted.months,
+            "as_of": counted.as_of,
+        },
         "roles": [
             {
                 "employer": role.employer,

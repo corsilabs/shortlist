@@ -42,6 +42,7 @@ import hashlib
 import json
 import sys
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 from shortlist.discovery.boards import Board, BoardParseError, board_url, parse_board
@@ -284,7 +285,7 @@ def _score(
     wanted = [p for p in postings if title.casefold() in p.title.casefold()][:limit]
     print(f"{len(postings)} postings on the board; scoring {len(wanted)}")
 
-    context = scoring_context(profile, sheet)
+    context = scoring_context(profile, sheet, as_of=date.today().strftime("%Y-%m"))
     rows: list[dict[str, object]] = []
     status = 0
     for posting in wanted:
