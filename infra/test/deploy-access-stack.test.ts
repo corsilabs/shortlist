@@ -14,14 +14,17 @@ import { config } from "../lib/config.js";
 import { DeployAccessStack, GITHUB_OIDC_HOST } from "../lib/deploy-access-stack.js";
 
 const ACCOUNT = "111111111111";
-const EXPECTED_SUBJECT = "repo:corsilabs/shortlist:environment:production";
+// GitHub's immutable subject format: owner and repository names, each with its numeric ID.
+const EXPECTED_SUBJECT = "repo:corsilabs@245055430/shortlist@1491527764:environment:production";
 
 function synth(): { stack: DeployAccessStack; template: Template } {
   const app = new App();
   const stack = new DeployAccessStack(app, "DeployAccess", {
     env: { account: ACCOUNT, region: config.region },
     githubOwner: config.github.owner,
+    githubOwnerId: config.github.ownerId,
     githubRepo: config.github.repo,
+    githubRepoId: config.github.repoId,
     deployEnvironment: config.deployEnvironment,
     bootstrapQualifier: config.bootstrapQualifier,
     monthlyBudgetUsd: config.monthlyBudgetUsd,
@@ -42,7 +45,7 @@ function properties(resource: Json): Json {
 }
 
 const { stack, template } = synth();
-const PR_SUBJECT = "repo:corsilabs/shortlist:pull_request";
+const PR_SUBJECT = "repo:corsilabs@245055430/shortlist@1491527764:pull_request";
 
 function roleNamed(name: string): Json {
   const found = Object.values(template.findResources("AWS::IAM::Role")).filter(
@@ -115,7 +118,8 @@ describe("deploy role", () => {
 
   test("the configured subject matches the documented one", () => {
     assert.equal(
-      `repo:${config.github.owner}/${config.github.repo}:environment:${config.deployEnvironment}`,
+      `repo:${config.github.owner}@${String(config.github.ownerId)}/` +
+        `${config.github.repo}@${String(config.github.repoId)}:environment:${config.deployEnvironment}`,
       EXPECTED_SUBJECT,
     );
   });
@@ -221,7 +225,9 @@ describe("stack", () => {
     new DeployAccessStack(app, "Checked", {
       env: { account: ACCOUNT, region: config.region },
       githubOwner: config.github.owner,
+      githubOwnerId: config.github.ownerId,
       githubRepo: config.github.repo,
+      githubRepoId: config.github.repoId,
       deployEnvironment: config.deployEnvironment,
       bootstrapQualifier: config.bootstrapQualifier,
       monthlyBudgetUsd: config.monthlyBudgetUsd,

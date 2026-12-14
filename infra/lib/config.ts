@@ -5,8 +5,13 @@
 export const config = {
   /** D33: every stack deploys to US East (Ohio). */
   region: "us-east-2",
-  /** D31: the public repository whose GitHub Actions workflows may deploy. */
-  github: { owner: "corsilabs", repo: "shortlist" },
+  /**
+   * D31: the public repository whose GitHub Actions workflows may deploy. GitHub puts the
+   * owner's and repository's permanent numeric IDs in its tokens ("immutable subject"), so a
+   * deleted and re-created repository of the same name cannot impersonate this one. Read them
+   * with `gh api repos/corsilabs/shortlist/actions/oidc/customization/sub`.
+   */
+  github: { owner: "corsilabs", ownerId: 245055430, repo: "shortlist", repoId: 1491527764 },
   /**
    * D32: the GitHub environment a deploy job must name. The environment requires the owner's
    * approval and accepts only the main branch, so its token proves both.

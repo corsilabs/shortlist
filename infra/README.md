@@ -33,7 +33,8 @@ pull request, `cdk deploy` on merge to `main`, with the eval suite between dev a
    repository and the environment the job runs in.
 2. The OIDC provider tells AWS to trust GitHub's signature.
 3. The deploy role accepts a token only if its subject is exactly
-   `repo:corsilabs/shortlist:environment:production`. The `production` environment requires the
+   `repo:corsilabs@245055430/shortlist@1491527764:environment:production` (GitHub's immutable
+   format: each name carries its permanent numeric ID). The `production` environment requires the
    owner's approval and accepts only `main`, so a token for it proves both.
 4. The role may do one thing: assume the four roles `cdk bootstrap` creates, which do the deploy.
 
