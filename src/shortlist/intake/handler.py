@@ -7,16 +7,18 @@
   and writes the result; failures go back to the queue.
 
 The store, the scoring model and the scoring inputs (profile and fact sheet) are
-passed in as factories, because their AWS adapters do not exist yet: the Data
-API store comes with DataStack and the Bedrock model with the agent work. Until
-they are wired, the deployed handlers refuse to run instead of polling into
-nowhere.
+passed in as factories, so tests run on fakes. The deployed handlers at the end
+of this module use the AWS adapters: the Data API store (D36), Haiku 5.5 on
+Bedrock (D35, B5) and the profile and fact sheet from the documents bucket.
 
-Environment:
+Environment (``IntakeStack`` sets each function's own subset):
 
-- ``SCORING_QUEUE_URL``: the queue the poll run sends postings to.
-- ``GUARDRAIL_ID`` and ``GUARDRAIL_VERSION``: the injection screen (a published
-  version, never DRAFT).
+- ``DB_CLUSTER_ARN``, ``DB_SECRET_ARN`` and ``DB_NAME``: the database (both).
+- ``SCORING_QUEUE_URL``: the queue the poll run sends postings to (poll).
+- ``DOCUMENTS_BUCKET``: where the profile and fact sheet live (scoring).
+- ``GUARDRAIL_ID`` and ``GUARDRAIL_VERSION``: the injection screen, a published
+  version, never DRAFT (scoring).
+- ``SCORING_MODEL_ID``: a ``global.`` or ``us.`` inference profile (scoring).
 - ``AWS_REGION``: set by Lambda; us-east-2 by default (D33).
 """
 
@@ -28,6 +30,7 @@ from typing import Any
 
 from shortlist.discovery.http import Fetcher, HostThrottle, UrllibFetcher
 from shortlist.intake.daily import run_daily
+from shortlist.intake.dataapi_store import data_api_store
 from shortlist.intake.dispatch import (
     InlineDispatcher,
     QueueClient,
@@ -36,7 +39,8 @@ from shortlist.intake.dispatch import (
 )
 from shortlist.intake.store import PostingStore
 from shortlist.llm import LanguageModel
-from shortlist.scoring import ScoringProfile
+from shortlist.llm.bedrock import bedrock_scoring_model
+from shortlist.scoring import ScoringProfile, s3_scoring_inputs
 from shortlist.screening import GuardrailsScreen, PromptScreen
 
 Environment = Mapping[str, str]
@@ -145,16 +149,5 @@ def make_scoring_handler(
     return handler
 
 
-def _not_built(what: str) -> Callable[[Environment], Any]:
-    def refuse(env: Environment) -> Any:
-        raise ConfigurationError(f"{what} is not built yet (AGENTS.md section 7)")
-
-    return refuse
-
-
-poll_handler = make_poll_handler(_not_built("the Data API store"))
-scoring_handler = make_scoring_handler(
-    _not_built("the Data API store"),
-    _not_built("the Bedrock scoring model"),
-    _not_built("loading the profile and fact sheet from S3"),
-)
+poll_handler = make_poll_handler(data_api_store)
+scoring_handler = make_scoring_handler(data_api_store, bedrock_scoring_model, s3_scoring_inputs)

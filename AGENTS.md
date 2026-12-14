@@ -81,29 +81,29 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **Deployed stacks:**
   - `shortlist-deploy-access`: deploy roles and the budget alarm;
   - `shortlist-guardrail`: the prompt-attack screen. Read its ID and version from the stack outputs.
+  - `shortlist-data` (D36, 2026-12-14): Aurora Serverless v2 PostgreSQL that pauses at 0 ACU, reached through the Data API; the documents bucket; a data key the read-only roles cannot use; versioned migrations. About $1.50 a month idle. The 15 boards are seeded (`shortlist seed-boards`).
+  - `shortlist-intake` (D37, merged 2026-12-14): the poll and scoring Lambdas, the scoring queue and its dead-letter queue, two alarms and the 6-hourly schedule, shipped off. About $0.60 a month.
 - **M2 so far:**
   - pollers for Greenhouse, Lever and Ashby;
   - the injection screen;
   - the Haiku fit scorer (D35). Code caps the score, code counts years of experience, and a rejected reply gets one repair;
   - `shortlist score`, which runs the whole path on one live board. It has been run live on OpenAI and Distyl AI postings, for under a cent each.
 - **The owner's search preferences (A2)** are answered.
+- **Ohio prices (B22):** every unit price in the estimate is the same in us-east-2 as in us-east-1, and AgentCore Identity is available there (`docs/architecture.md` §11).
+- **The daily run** (`src/shortlist/intake/`, D37): `run_daily` polls the due boards and queues each new or edited posting; the scoring Lambda screens and scores it. The deployed handlers use `data_api_store`, `bedrock_scoring_model` and `s3_scoring_inputs`.
 - **The scoring eval set** (`evals/scoring`): 16 fictional postings. The checks that need no model run in CI; `shortlist eval-scoring` runs the live set by hand. First run, k = 3: pass^3 0.94, pass@1 0.98, $0.03. The score moved up to 15 points between runs (mean 5), and one borderline posting landed on both sides of 60. Recommended, not yet decided by the owner: rescore postings within 15 points of 60 twice more and use the median (`evals/README.md`).
 
 ### Next, in order
 
-2. ~~**Check Ohio prices (B22)**~~ Done 2026-12-14: every unit price in the estimate is the same in us-east-2 as in us-east-1, and AgentCore Identity is available there (`docs/architecture.md` §11).
-3. **`DataStack`** (D36) is written and tested:
-   - Aurora Serverless v2 PostgreSQL 16 that pauses at 0 ACU, reached only through the Data API, in a VPC with no gateway;
-   - the documents bucket and the access-log bucket;
-   - a KMS key the read-only diff and lookup roles cannot use;
-   - versioned SQL migrations for `company_boards` and `postings`, applied by a custom resource.
+1. **Turn on the daily run.** Every piece is built and wired: the Data API store, Haiku 5.5 on Bedrock (`global.anthropic.claude-haiku-5-5`, B5), the profile and fact sheet from S3, and `IntakeStack` (D37). The schedule is off (`intakeScheduleEnabled: false` in `infra/lib/config.ts`). Before turning it on:
+   - **Owner:** enable Anthropic model access in Bedrock (the one-time use-case form) and raise the Haiku 5.5 tokens-per-minute quota in us-east-2 above its applied 0.
+   - **With the owner's yes:** upload `profile.yaml` and the fact sheet to the documents bucket (`profile/profile.yaml`, `fact-sheet/fact_sheet.yaml`).
+   - One Bedrock call on a fictional posting (under $0.01), then one poll run by hand, watched. The first backlog costs about $6 to score (D37).
+   - Subscribe the owner's email to the `shortlist-alerts` topic, which has no subscriber.
 
-   It costs about $1.50 a month idle and $3–6 with a daily run. It deploys when the owner merges the pull request and approves the run in `production`; nothing is deployed yet.
-4. **The daily schedule.** The logic is built in `src/shortlist/intake/` (D37, which resolves B16): `run_daily` polls the due boards, saves each poll through a `PostingStore`, and hands every new or edited posting to the scoring queue; the scoring Lambda's loop screens and scores it. Tested against an in-memory store and fakes only; never run live.
-   - Left: ~~a Data API adapter for `PostingStore`~~ (done: `data_api_store` in `src/shortlist/intake/dataapi_store.py`, checked live with a rolled-back write); ~~seeding `company_boards` from `data/private/boards.yaml`~~ (done: `shortlist seed-boards`; the 15 boards are seeded); ~~a Bedrock `LanguageModel`~~ (built: `shortlist.llm.bedrock.bedrock_scoring_model`, B5); ~~loading the profile and fact sheet from S3~~ (built: `shortlist.scoring.s3_scoring_inputs`); ~~and in CDK the EventBridge schedule, the SQS queue and dead-letter queue, and both Lambdas~~ (`IntakeStack`, D37; the schedule ships disabled, and the wiring pull request sets `intakeScheduleEnabled`); wiring all three into `handler.py`; `shortlist.schemas` finding `schemas/` beside the package in the Lambda bundle (today it looks two levels up, `/var/schemas`); and, owner steps, Anthropic model access and a Haiku 5.5 tokens-per-minute quota above 0 in us-east-2.
-   - Greenhouse postings stay unscored until the per-job description fetch is built.
-   - That wiring meets M2's "done when" in `docs/build-plan.md`.
-5. **SerpApi discovery.** It needs an account and a key from the owner, so ask first.
+   That meets M2's "done when" in `docs/build-plan.md`.
+2. **Greenhouse job descriptions.** Greenhouse's board list carries no description, so 5 of the 15 boards are stored unscored until the per-job fetch is built.
+3. **SerpApi discovery.** It needs an account and a key from the owner, so ask first.
 
 ### Files and access a fresh session needs
 

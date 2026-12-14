@@ -24,8 +24,8 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
-from shortlist.llm.claude_api import SCORING, ModelSettings, request_params
 from shortlist.llm.model import LanguageModel, ModelError, ModelReply, ModelRequest
+from shortlist.llm.request import SCORING, ModelSettings, request_params
 
 ANTHROPIC_VERSION = "bedrock-2023-05-31"
 """The ``anthropic_version`` an InvokeModel body for Claude must carry."""

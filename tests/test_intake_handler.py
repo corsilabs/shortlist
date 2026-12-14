@@ -8,6 +8,7 @@ import pytest
 
 from shortlist.discovery.http import FetchResult, UrllibFetcher
 from shortlist.intake import BoardRow, InMemoryStore, ScoringJob
+from shortlist.intake.dataapi_store import StoreConfigurationError, data_api_store
 from shortlist.intake.handler import (
     ConfigurationError,
     board_fetcher,
@@ -20,7 +21,8 @@ from shortlist.intake.handler import (
     time_left,
 )
 from shortlist.llm import ModelReply, ModelRequest
-from shortlist.scoring import scoring_profile
+from shortlist.llm.bedrock import bedrock_scoring_model
+from shortlist.scoring import s3_scoring_inputs, scoring_profile
 from shortlist.screening import GuardrailsScreen, ScreenVerdict
 
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
@@ -89,13 +91,23 @@ def test_the_poll_handler_needs_its_queue() -> None:
         handler({}, None)
 
 
-def test_the_deployed_handlers_refuse_until_their_adapters_exist(
+def test_the_deployed_handlers_use_the_aws_adapters() -> None:
+    assert scoring_handler.__closure__ is not None
+    factories = {cell.cell_contents for cell in scoring_handler.__closure__}
+    assert {data_api_store, bedrock_scoring_model, s3_scoring_inputs} <= factories
+    assert poll_handler.__closure__ is not None
+    assert data_api_store in {cell.cell_contents for cell in poll_handler.__closure__}
+
+
+def test_the_deployed_handlers_name_a_missing_database_setting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    for name in ("DB_CLUSTER_ARN", "DB_SECRET_ARN", "DB_NAME"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("SCORING_QUEUE_URL", ENV["SCORING_QUEUE_URL"])
-    with pytest.raises(ConfigurationError, match="Data API store is not built"):
+    with pytest.raises(StoreConfigurationError, match="DB_CLUSTER_ARN"):
         poll_handler({}, None)
-    with pytest.raises(ConfigurationError, match="not built"):
+    with pytest.raises(StoreConfigurationError, match="DB_CLUSTER_ARN"):
         scoring_handler({"Records": []}, None)
 
 
