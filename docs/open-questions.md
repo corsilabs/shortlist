@@ -18,7 +18,10 @@ Target: **6–12 facts per recent role, 3–5 per older role**, each true as wri
 
 Then **review every fact once**. After that review, the fact sheet is the definition of "true" for the validators.
 
-### A2. Search preferences — blocks M2
+### A2. Search preferences — answered 2026-12-14
+
+**Answered.** The owner's answers are in `data/private/profile.yaml` (git-ignored). The public boards for the target companies, found by probing each hiring system, are in `data/private/boards.yaml`; they seed `company_boards` once DataStack exists. Two target companies have no Greenhouse, Ashby or Lever board and wait for Google Jobs discovery. The list below is what the answers covered.
+
 
 Fill in `data/profile.example.yaml` → `search`:
 - role titles and seniority
@@ -92,8 +95,8 @@ Shortlist has its own member account in the owner's AWS Organization, reached th
 | B18 | ~~Where the posting's keyword list comes from~~ Resolved 2026-12-09: the tailoring call returns `posting_keywords` beside the selection, and code sorts them into the three groups (D29) | | | |
 | B19 | ~~The tailoring step has never run against the live API~~ Resolved 2026-12-09: one live run on the example. The request was accepted, the first draft failed check 5, the one repair passed all checks, and the repair read the instructions and fact sheet from the cache | | | |
 | B20 | One page is tight for the owner's history. After the layout was tightened on 2026-12-09 (10 pt, 0.5 in margins, smaller gaps, one line per degree) the private sample fits one page at 9 bullets with every section kept; before, it did not fit at any count | A draft that keeps every optional section has room for about 9 bullets | See how live drafts do. If 9 is too few, let the model drop projects or interests, or revisit D25. The Word file's page count is still unchecked (B14) | M1 |
-| B21 | No prompt-injection screen in front of the model until M2 | Rule 7 calls for one. M1 relies on passing the posting as data, giving the model no tools, and the hard checks. **2026-12-14:** the screen and the scorer are built and tested against fakes (D35); the guardrail is in CDK (`GuardrailStack`), not yet deployed | Deploy it, then run `shortlist score` on a few live boards to calibrate the filter strength; until it is deployed, tailor only postings the owner has read, and score nothing live | M2 |
-| B23 | The largest input one `ApplyGuardrail` request accepts | Not found in AWS's documentation on 2026-12-14. The screen checks 5,000-character pieces to stay well under any plausible limit (D35) | Read the quota in Service Quotas in us-east-2 once the guardrail exists, then size the pieces to it | M2 |
+| B21 | No prompt-injection screen in front of the model until M2 | Rule 7 calls for one. M1 relies on passing the posting as data, giving the model no tools, and the hard checks. **2026-12-14:** the screen and the scorer are built and tested against fakes (D35); **Deployed 2026-12-14** (`shortlist-guardrail`, version 1). A live run on three postings had no false positives, so strength stays HIGH (D35) | Keep calibrating on the daily runs: if real postings are blocked, record them and lower the strength | M2 |
+| B23 | The largest input one `ApplyGuardrail` request accepts | **Answered 2026-12-14 from Service Quotas in us-east-2:** the content policy accepts up to 1,000 text units (1,000,000 characters) a request, and the Standard tier allows 200 text units a second. A posting is capped at 60,000 characters (60 units), so the 5,000-character pieces are far under both limits | Keep the pieces: they cost about 10% more for the overlap, and smaller inputs keep detection focused. Revisit only if a daily run nears 200 units a second | M2 |
 | B22 | Two things unconfirmed in us-east-2 (D33) | AgentCore Identity: a 2024 AWS announcement lists Ohio, but no current Region list was found. Prices: the cost estimate is us-east-1, and the Ohio figures were not on AWS's pricing pages | Check Identity in the console in Ohio before M5. Compare prices with the Price List API region files (`AmazonBedrockFoundationModels`, `AmazonRDS`, `AWSLambda`, `AWSStepFunctions`) before the first deploy that costs money | M2 |
 
 ## C. Settled (do not reopen without new evidence)
