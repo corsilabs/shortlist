@@ -277,7 +277,9 @@ Each lowered score records why, so the tracker can show it.
 - *Trusting the model's score as given.* A posting that told the model to rate it highly, or a model that misread a deal breaker, would reach the Jobs list.
 - *Repairing a bad scoring reply.* Scoring is cheap and nothing depends on one reply; a failed posting stays unscored and is tried on the next run.
 
-**Consequences.** Nothing is deployed yet. The Guardrail resource (Standard tier, prompt attack on input, block) is a CDK change that costs money, so it waits for the owner (B21). How a posting reaches `assess_posting` in AWS is still B16. The 5,000-character piece size rests on an input limit not found in AWS's documentation (B23).
+**Where the guardrail lives.** In its own `GuardrailStack`, not the planned `AgentStack`: scoring needs it in M2, before any agent exists, and email triage will use the same one. One filter: prompt attack on input, Standard tier, strength HIGH, block. Callers use a published version, never DRAFT; the version's description carries a hash of the configuration, so a change publishes a new version. Strength is set in `infra/lib/config.ts` and is calibrated on live postings: lower it only with evidence of false positives, recorded here.
+
+**Consequences.** The guardrail has no standing cost; each check is billed per 1,000 characters. `shortlist score` runs the whole path on one live board for a demo or a calibration run. How a posting reaches `assess_posting` in AWS is still B16. The 5,000-character piece size rests on an input limit not found in AWS's documentation (B23).
 
 ---
 

@@ -11,6 +11,8 @@ requires-python = ">=3.12"
 dependencies = [
     # The tailoring step calls the Claude API. Tests use a fake model and never call it.
     "anthropic>=2.18,<3",
+    # The injection screen calls Bedrock Guardrails. Tests pass a fake client instead.
+    "boto3>=1.40",
     "jsonschema>=4.21",
     "pydantic>=2.7",
     # Runtime, not dev: hard checks 8 to 11 read the rendered PDF with it.

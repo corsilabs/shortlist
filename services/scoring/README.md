@@ -22,8 +22,7 @@ Tests: `tests/test_screening.py`, `tests/test_scoring.py`, and `tests/test_archi
 
 ## Not done yet
 
-- The Guardrail resource in CDK. It costs money, so it waits for the owner (B21).
-- A live check against the Claude API on a few public postings. It costs a few cents; also waiting for the owner.
+- Deploying the Guardrail (`infra/lib/guardrail-stack.ts`), then a live run: `shortlist score` fetches one board, screens and scores a few postings, and writes JSON (B21).
 - The trigger in AWS (B16) and where results are stored (the DataStack).
 - Using pass and deny reasons to tune the scorer (D27).
 

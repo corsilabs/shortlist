@@ -1,6 +1,7 @@
 # infra
 
-**Status:** `DeployAccessStack` is deployed to the Shortlist account in us-east-2. The other
+**Status:** `DeployAccessStack` is deployed to the Shortlist account in us-east-2.
+`GuardrailStack` is written and tested, and deploys when its pull request merges. The other
 stacks are not started.
 
 AWS CDK app (TypeScript), us-east-2 (D33). Planned stacks, one per concern:
@@ -8,9 +9,10 @@ AWS CDK app (TypeScript), us-east-2 (D33). Planned stacks, one per concern:
 | Stack               | Contents                                                                                                                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DeployAccessStack` | The GitHub OIDC identity provider, the deploy role and the read-only diff role that GitHub Actions assumes (D32), and the account's budget alarm. First deployed by hand; every change since goes through the workflow. **Deployed.** |
+| `GuardrailStack`    | The prompt-attack Guardrail every posting and inbound email passes (rule 7, D35): Standard tier, US guardrail profile, one published version. No standing cost; billed per check                                                      |
 | `DataStack`         | Aurora Serverless v2 (min 0 ACU, Data API), S3 buckets, KMS key                                                                                                                                                                       |
 | `WorkflowStack`     | Step Functions state machine, service Lambdas, EventBridge schedules                                                                                                                                                                  |
-| `AgentStack`        | AgentCore Runtime agent, Gateway and Cedar policy, Identity provider, Guardrail (Standard tier; set `tierConfig` on every update)                                                                                                     |
+| `AgentStack`        | AgentCore Runtime agent, Gateway and Cedar policy, Identity provider, grounding Guardrail (Standard tier; set `tierConfig` on every update)                                                                                           |
 | `EmailStack`        | SES receipt rule, raw-mail bucket, triage Lambda                                                                                                                                                                                      |
 | `WebStack`          | Cognito user pool, API Gateway, Amplify hosting                                                                                                                                                                                       |
 
@@ -24,6 +26,7 @@ pull request, `cdk deploy` on merge to `main`, with the eval suite between dev a
 | `bin/shortlist.ts`           | Entry point: builds the app and turns on cdk-nag                                 |
 | `lib/config.ts`              | Region, repository, deploy environment, budget. Each value cites its decision    |
 | `lib/deploy-access-stack.ts` | `DeployAccessStack`                                                              |
+| `lib/guardrail-stack.ts`     | `GuardrailStack`                                                                 |
 | `test/`                      | Template tests (`node:test` and `aws-cdk-lib/assertions`); no AWS account needed |
 | `cdk.json`                   | How the CDK CLI runs the app, and CDK's recommended feature flags                |
 

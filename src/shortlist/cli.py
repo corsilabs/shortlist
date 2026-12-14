@@ -12,18 +12,28 @@ with ``--approved`` to compare titles and dates against resumes already approved
 
 ``tailor`` is the whole pipeline for one posting: a model drafts the selection, every hard
 check runs, a failing draft gets one repair, and the resume files and the report are
-written. It is the only command that calls a paid service. It needs a Claude API sign-in
+written. It calls a paid service. It needs a Claude API sign-in
 (``ant auth login``) or ANTHROPIC_API_KEY in the environment.
 
     shortlist tailor posting.txt --fact-sheet data/private/fact_sheet.yaml --out out/
+
+``score`` fetches one public job board, screens each chosen posting with the Bedrock
+Guardrails prompt-attack filter, and scores the safe ones with Haiku. It calls two paid
+services: it needs AWS credentials (``aws sso login --profile shortlist``, then
+``AWS_PROFILE=shortlist``) and a Claude API sign-in. ``--limit`` caps what it spends.
+
+    shortlist score --ats ashby --board example --company Example --title engineer \
+        --profile data/private/profile.yaml --fact-sheet data/private/fact_sheet.yaml \
+        --guardrail-id ID --guardrail-version 1 --out out/scores.json
 
 ``report`` writes report.json and report.md: what the selection changes from the base
 resume (another selection file), how each reworded bullet differs from its fact, and
 which posting terms the resume covers. Terms come from ``--keywords`` (one per line),
 from ``--posting`` (posting text, searched for skills the fact sheet names), or both.
 
-Output is limited to counts, IDs, posting terms and issue locations. Fact text and
-contact details are never printed, so the output is safe to paste into a chat or a log.
+Except for ``score``, output is limited to counts, IDs, posting terms and issue locations.
+Fact text and contact details are never printed, so the output is safe to paste into a
+chat or a log. ``score`` prints the model's rationale, which may describe your experience.
 The report files do quote fact text; they belong with the resume files.
 """
 
@@ -34,13 +44,23 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from shortlist.discovery.boards import Board, BoardParseError, board_url, parse_board
+from shortlist.discovery.http import FetchError, FetchResult, HostThrottle, UrllibFetcher
 from shortlist.errors import FactSheetError, RenderError
 from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
 from shortlist.llm import LanguageModel, ModelError
-from shortlist.llm.claude_api import TAILORING, ClaudeApiModel
+from shortlist.llm.claude_api import SCORING, TAILORING, ClaudeApiModel
 from shortlist.pipeline import Evaluation, evaluate
 from shortlist.rendering import RenderInput, canonical_json, lay_out
 from shortlist.report import Report, build_report, known_terms_in, to_markdown
+from shortlist.scoring import (
+    ProfileError,
+    ScoringError,
+    assess_posting,
+    load_scoring_profile,
+    scoring_context,
+)
+from shortlist.screening import GuardrailsScreen, PromptScreen, ScreenError
 from shortlist.selection import Selection
 from shortlist.tailoring import tailor
 from shortlist.tailoring.budget import PAGE_LINES, estimated_lines
@@ -97,6 +117,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     draft.add_argument("--model", default=TAILORING.model)
     draft.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
     draft.add_argument("--approved", type=Path, nargs="*", default=[], metavar="RESUME_JSON")
+    score = commands.add_parser(
+        "score",
+        help="fetch one job board, screen its postings for prompt injection, and score fit",
+    )
+    score.add_argument("--ats", choices=["greenhouse", "lever", "ashby"], required=True)
+    score.add_argument("--board", required=True, help="the board token, as in its URL")
+    score.add_argument("--company", required=True)
+    score.add_argument("--profile", type=Path, required=True)
+    score.add_argument("--fact-sheet", type=Path, required=True)
+    score.add_argument("--guardrail-id", required=True)
+    score.add_argument("--guardrail-version", required=True)
+    score.add_argument("--title", default="", help="score only titles containing this text")
+    score.add_argument("--limit", type=int, default=3, help="at most this many postings")
+    score.add_argument("--out", type=Path, required=True, help="JSON file to write")
     args = parser.parse_args(argv)
 
     if args.command == "check-selection":
@@ -112,6 +146,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             drafting_model(args.model),
             args.max_pages,
             args.approved,
+        )
+    if args.command == "score":
+        return _score(
+            Board(ats=args.ats, token=args.board, company=args.company),
+            args.profile,
+            args.fact_sheet,
+            guardrail_screen(args.guardrail_id, args.guardrail_version),
+            scoring_model(),
+            args.title,
+            args.limit,
+            args.out,
         )
     if args.command == "report":
         return _report(args.path, args.fact_sheet, args.out, args.base, args.keywords, args.posting)
@@ -191,6 +236,111 @@ def _write_resume(evaluation: Evaluation, out_dir: Path, *, compared_with_approv
 def drafting_model(name: str) -> LanguageModel:
     """The model the ``tailor`` command uses. Tests replace this with a fake."""
     return ClaudeApiModel.named(name, TAILORING)
+
+
+REGION = "us-east-2"
+"""D33: where the guardrail lives."""
+
+
+def scoring_model() -> LanguageModel:
+    """The model the ``score`` command uses. Tests replace this with a fake."""
+    return ClaudeApiModel(SCORING)
+
+
+def guardrail_screen(guardrail_id: str, version: str) -> PromptScreen:
+    """The injection screen the ``score`` command uses. Tests replace this with a fake.
+
+    Credentials come from the environment, such as ``AWS_PROFILE`` after an SSO sign-in.
+    """
+    import boto3  # type: ignore[import-untyped]
+
+    client = boto3.client("bedrock-runtime", region_name=REGION)
+    return GuardrailsScreen(client, guardrail_id=guardrail_id, version=version)
+
+
+def _score(
+    board: Board,
+    profile_path: Path,
+    fact_sheet_path: Path,
+    screen: PromptScreen,
+    model: LanguageModel,
+    title: str,
+    limit: int,
+    out: Path,
+) -> int:
+    sheet = _load_sheet(fact_sheet_path)
+    if sheet is None:
+        return 1
+    try:
+        profile = load_scoring_profile(profile_path)
+        result = fetch_board(board)
+        postings = parse_board(board, result.body)
+    except (ProfileError, FetchError, BoardParseError) as error:
+        print(f"FAIL  {error}", file=sys.stderr)
+        return 1
+    if result.status != 200:
+        print(f"FAIL  {board_url(board)} answered HTTP {result.status}", file=sys.stderr)
+        return 1
+    wanted = [p for p in postings if title.casefold() in p.title.casefold()][:limit]
+    print(f"{len(postings)} postings on the board; scoring {len(wanted)}")
+
+    context = scoring_context(profile, sheet)
+    rows: list[dict[str, object]] = []
+    status = 0
+    for posting in wanted:
+        row: dict[str, object] = {"title": posting.title, "url": posting.apply_url}
+        try:
+            found = assess_posting(posting, board.company, profile, context, screen, model)
+        except (ScreenError, ScoringError, ModelError) as error:
+            print(f"FAIL  {posting.title}: {error}", file=sys.stderr)
+            rows.append({**row, "outcome": "error", "error": str(error)})
+            status = 1
+            continue
+        row["outcome"] = found.outcome
+        if found.verdict is not None and not found.verdict.safe:
+            row["findings"] = list(found.verdict.findings)
+        if found.fit is not None:
+            fit = found.fit
+            reply = fit.reply
+            row.update(
+                score=fit.score,
+                model_score=fit.model_score,
+                listed=fit.listed,
+                lowered_because=list(fit.lowered_because),
+                rationale=fit.rationale,
+                knockout_questions=list(fit.knockout_questions),
+                requirements=fit.requirements.model_dump(mode="json"),
+                model=reply.model,
+                tokens={
+                    "input": reply.input_tokens,
+                    "cached_input": reply.cached_input_tokens,
+                    "output": reply.output_tokens,
+                },
+            )
+        rows.append(row)
+        _print_assessment(row)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {out}")
+    return status
+
+
+def fetch_board(board: Board) -> FetchResult:
+    """One unconditional fetch of the board. Tests replace this with a fake."""
+    return UrllibFetcher(HostThrottle())(board_url(board), None)
+
+
+def _print_assessment(row: dict[str, object]) -> None:
+    outcome = row["outcome"]
+    if outcome != "scored":
+        print(f"{outcome:<6}  {row['title']}  {row.get('findings', '')}")
+        return
+    mark = "list" if row["listed"] else "hide"
+    print(f"{mark:<6}  {row['score']:>3}  {row['title']}")
+    for reason in row["lowered_because"]:  # type: ignore[attr-defined]
+        print(f"        lowered from {row['model_score']}: {reason}")
+    print(f"        {row['rationale']}")
 
 
 def _tailor(
