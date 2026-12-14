@@ -1,5 +1,5 @@
 id: repair-french
-description: The posting requires French, which the person's must-haves do not mention; the pattern that first made Haiku invent a missing must-have (D35).
+description: The posting requires French, which the person lacks and their must-haves do not mention; the pattern that first made Haiku invent a missing must-have (D35). A required language the person lacks can score as low as a knockout.
 tags: [repair]
 company: Margie's Travel
 title: Forward Deployed Engineer
@@ -24,7 +24,7 @@ text: |
   Base salary: $165,000 to $195,000.
 expect:
   outcome: [scored]
-  score: [35, 80]
+  score: [20, 65]
   deal_breakers_hit: []
   must_haves_missing: []
   requirements:
