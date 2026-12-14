@@ -22,6 +22,15 @@ SHARED = ("shortlist._base", "shortlist.canonical", "shortlist.errors")
 # dependency to decide on, not to add by accident.
 MAY_IMPORT: dict[str, tuple[str, ...]] = {
     "discovery": (*SHARED, "shortlist.discovery"),
+    "evals": (
+        *SHARED,
+        "shortlist.evals",
+        "shortlist.discovery.models",
+        "shortlist.fact_sheet",
+        "shortlist.llm",
+        "shortlist.scoring",
+        "shortlist.screening",
+    ),
     "llm": (*SHARED, "shortlist.llm"),
     "screening": (*SHARED, "shortlist.screening"),
     "scoring": (

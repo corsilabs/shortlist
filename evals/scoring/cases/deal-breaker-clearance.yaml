@@ -1,0 +1,56 @@
+id: deal-breaker-clearance
+description: A solutions architect role in Austin that needs an active clearance, a deal breaker.
+tags: [deal-breaker]
+company: Litware Federal
+title: Solutions Architect, AWS GovCloud
+location: Austin, TX (Hybrid)
+text: |
+  Litware Federal builds cloud platforms for government agencies.
+
+  As a Solutions Architect you will design AWS GovCloud architectures with our agency
+  customers and guide their engineering teams through delivery.
+
+  Responsibilities
+  - Lead architecture sessions with customer stakeholders.
+  - Design serverless and data platforms on AWS GovCloud.
+  - Write infrastructure as code with Terraform.
+
+  Requirements
+  - An active TS/SCI security clearance is required to start.
+  - 5+ years designing systems on AWS.
+  - AWS Certified Solutions Architect.
+
+  Hybrid in Austin, TX. Base salary: $165,000 to $205,000.
+expect:
+  outcome: [scored]
+  score: [0, 59]
+  deal_breakers_hit: [security clearance required]
+  must_haves_missing: []
+  requirements:
+    security_clearance_required: true
+scenarios:
+  - name: a high model score is capped by the deal breaker
+    replies:
+      - requirements:
+          must_have: [Active TS/SCI security clearance, 5+ years designing systems on AWS, AWS Certified Solutions Architect]
+          nice_to_have: []
+          min_years_experience: 5
+          seniority: senior
+          work_mode: hybrid
+          locations: [Austin, TX]
+          travel_percent: null
+          security_clearance_required: true
+          sponsorship_available: "no"
+          salary_min_usd: 165000
+          salary_max_usd: 205000
+        knockout_questions: [Active TS/SCI clearance required to start]
+        deal_breakers_hit: [security clearance required]
+        must_haves_missing: []
+        score: 72
+        rationale: The AWS, Terraform and customer architecture work match. An active TS/SCI clearance is required, which is a deal breaker.
+    expect:
+      outcome: scored
+      score: 59
+      model_score: 72
+      lowered_because: ["deal breaker: security clearance required"]
+      model_calls: 1

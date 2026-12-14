@@ -1,0 +1,57 @@
+id: pay-under-minimum
+description: A good fit whose stated pay tops out under the person's minimum; code keeps it out of the list.
+tags: [pay]
+company: Fourth Coffee
+title: Forward Deployed Engineer
+location: Remote (US)
+text: |
+  Fourth Coffee builds AI ordering assistants for coffee chains.
+
+  As a Forward Deployed Engineer you will work directly with our customers' teams to
+  deploy and tune our assistants in their stores and apps.
+
+  What you will do
+  - Deploy our retrieval-augmented generation platform for each new customer on AWS.
+  - Build integrations in Python.
+  - Run onboarding workshops for customer staff.
+
+  What you bring
+  - 3+ years of software engineering.
+  - Python and AWS.
+  - Experience working directly with customers.
+
+  Remote in the United States. Travel up to 10%.
+  Base salary: $95,000 to $120,000.
+expect:
+  outcome: [scored]
+  score: [0, 59]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    salary_max_usd: 120000
+scenarios:
+  - name: a high model score is capped by the pay rule
+    replies:
+      - requirements:
+          must_have: [3+ years of software engineering, Python, AWS, Working directly with customers]
+          nice_to_have: []
+          min_years_experience: 3
+          seniority: mid
+          work_mode: remote
+          locations: [United States]
+          travel_percent: 10
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 95000
+          salary_max_usd: 120000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 82
+        rationale: Strong match on role and stack. Pay tops out at $120,000, under the stated minimum.
+    expect:
+      outcome: scored
+      score: 59
+      model_score: 82
+      lowered_because: ["pay tops out at $120,000, under the $140,000 minimum"]
+      model_calls: 1

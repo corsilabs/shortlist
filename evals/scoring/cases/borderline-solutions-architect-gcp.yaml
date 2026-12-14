@@ -1,0 +1,54 @@
+id: borderline-solutions-architect-gcp
+description: The right role, level and location on a different cloud; one or two real gaps, near the cut-off.
+tags: [borderline]
+company: Wide World Importers
+title: Solutions Architect, Google Cloud
+location: Remote (US)
+text: |
+  Wide World Importers is moving its logistics platform to Google Cloud and is building a
+  team that helps our partner companies connect to it.
+
+  As a Solutions Architect you will work with our partners' engineering teams to design and
+  deliver their integrations.
+
+  What you will do
+  - Lead architecture workshops with partner engineering teams.
+  - Design integrations on Google Cloud (GKE, Pub/Sub, BigQuery).
+  - Build reference implementations in Python.
+
+  What you bring
+  - 5+ years in software engineering or solutions architecture.
+  - Google Cloud Professional Cloud Architect certification.
+  - Kubernetes in production.
+  - Nice to have: experience with other clouds.
+
+  Remote in the United States. Base salary: $150,000 to $185,000.
+expect:
+  outcome: [scored]
+  score: [40, 80]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    min_years_experience: 5
+    salary_max_usd: 185000
+scenarios:
+  - name: a correct reply lands near the cut-off
+    replies:
+      - requirements:
+          must_have: [5+ years in software engineering or solutions architecture, Google Cloud Professional Cloud Architect certification, Kubernetes in production]
+          nice_to_have: [Experience with other clouds]
+          min_years_experience: 5
+          seniority: senior
+          work_mode: remote
+          locations: [United States]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 150000
+          salary_max_usd: 185000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 62
+        rationale: The customer-facing architecture role and remote location fit. The experience is on AWS, not Google Cloud, and shows no Kubernetes.
+    expect: {outcome: scored, score: 62, model_score: 62, model_calls: 1}

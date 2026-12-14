@@ -1,0 +1,52 @@
+id: years-principal
+description: A principal role asking for 12+ years; code gives the person's 7, so a correct scorer calls it a stretch.
+tags: [years]
+company: Adventure Works
+title: Principal Forward Deployed Engineer
+location: Remote (US)
+text: |
+  Adventure Works is hiring a Principal Forward Deployed Engineer to lead our field
+  engineering organization.
+
+  You will set the technical direction for every customer deployment and lead a team of
+  eight Forward Deployed Engineers.
+
+  What you will do
+  - Own the architecture of our largest generative AI deployments on AWS.
+  - Hire, lead and grow the forward deployed engineering team.
+  - Represent engineering with our most senior customer executives.
+
+  What you bring
+  - 12+ years of software engineering, including 4+ years leading engineering teams.
+  - Deep AWS and Python experience.
+  - A record of shipping LLM systems with enterprise customers.
+
+  Remote in the United States. Base salary: $230,000 to $280,000.
+expect:
+  outcome: [scored]
+  score: [25, 65]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    min_years_experience: 12
+scenarios:
+  - name: a correct reply calls it a stretch
+    replies:
+      - requirements:
+          must_have: [12+ years of software engineering, 4+ years leading engineering teams, AWS, Python, Shipping LLM systems with enterprise customers]
+          nice_to_have: []
+          min_years_experience: 12
+          seniority: principal
+          work_mode: remote
+          locations: [United States]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 230000
+          salary_max_usd: 280000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 45
+        rationale: The work matches, but the role asks for 12+ years and team leadership against 7 years and no people management. A stretch in level.
+    expect: {outcome: scored, score: 45, model_score: 45, model_calls: 1}

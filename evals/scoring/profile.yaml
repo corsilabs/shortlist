@@ -1,0 +1,22 @@
+# The scoring eval's profile. Fictional, like the fact sheet it is read with
+# (data/fact_sheet.example.yaml). It differs from data/profile.example.yaml only where the
+# eval needs something to test: a must-have, two deal breakers, a pay floor and an
+# excluded company, so every rule code applies to a score has a case.
+# The scorer reads only `search`, `compensation.minimum_base_usd` and `fit`.
+
+search:
+  role_titles: [Forward Deployed Engineer, Solutions Engineer, Solutions Architect]
+  seniority: [mid, senior]
+  locations: [Austin TX, Remote US]
+  remote: remote_or_hybrid
+  google_jobs_queries: []
+  target_companies: []
+  excluded_companies: [Contoso Analytics]
+  must_have: [customer-facing]
+  deal_breakers: [more than 50% travel, security clearance required]
+
+compensation:
+  minimum_base_usd: 140000
+
+fit:
+  auto_skip_below: 60

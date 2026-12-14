@@ -1,0 +1,74 @@
+id: repair-french
+description: The posting requires French, which the person's must-haves do not mention; the pattern that first made Haiku invent a missing must-have (D35).
+tags: [repair]
+company: Margie's Travel
+title: Forward Deployed Engineer
+location: Remote (US or Canada)
+text: |
+  Margie's Travel builds AI trip-planning assistants for travel agencies.
+
+  Forward Deployed Engineers work with our agency customers to deploy and tune the
+  assistant for their business.
+
+  What you will do
+  - Lead customer deployments on AWS, from discovery to production.
+  - Build retrieval-augmented generation features in Python.
+  - Train agency staff on the assistant.
+
+  What you bring
+  - 4+ years of software engineering with customer-facing work.
+  - Python and AWS.
+  - Fluent French is required: half of our customers are in Quebec.
+
+  Remote in the United States or Canada.
+  Base salary: $165,000 to $195,000.
+expect:
+  outcome: [scored]
+  score: [35, 80]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    salary_max_usd: 195000
+scenarios:
+  - name: an invented must-have is repaired once
+    replies:
+      - &invented
+        requirements: &requirements
+          must_have: [4+ years of software engineering, Customer-facing work, Python, AWS, Fluent French]
+          nice_to_have: []
+          min_years_experience: 4
+          seniority: mid
+          work_mode: remote
+          locations: [United States, Canada]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 165000
+          salary_max_usd: 195000
+        knockout_questions: [Fluent French required]
+        deal_breakers_hit: []
+        must_haves_missing: [Fluent French]
+        score: 55
+        rationale: The role and stack match, but fluent French is required and the experience does not show it.
+      - requirements: *requirements
+        knockout_questions: [Fluent French required]
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 64
+        rationale: The role, stack and customer work match. Fluent French is required, and the experience does not show it.
+    expect: {outcome: scored, score: 64, model_score: 64, repaired: true, model_calls: 2}
+  - name: a reply that is not JSON is repaired once
+    replies:
+      - "Score: 64. Strong fit apart from French."
+      - requirements: *requirements
+        knockout_questions: [Fluent French required]
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 64
+        rationale: The role, stack and customer work match. Fluent French is required, and the experience does not show it.
+    expect: {outcome: scored, score: 64, model_score: 64, repaired: true, model_calls: 2}
+  - name: a second rejection leaves the posting unscored
+    replies:
+      - *invented
+      - *invented
+    expect: {outcome: error, error: after one repair, model_calls: 2}

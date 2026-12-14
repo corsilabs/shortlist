@@ -1,0 +1,54 @@
+id: clear-fit-solutions-engineer-austin
+description: A hybrid Austin solutions engineering role on AWS and generative AI; a clear fit.
+tags: [clear-fit]
+company: Relecloud
+title: Solutions Engineer, Generative AI
+location: Austin, TX (Hybrid)
+text: |
+  Relecloud helps mid-size companies adopt generative AI on AWS.
+
+  Our Solutions Engineers own the technical side of the customer relationship: discovery
+  calls, architecture sessions, proofs of concept and the hand-off to delivery.
+
+  Responsibilities
+  - Design and demo generative AI solutions on Amazon Bedrock.
+  - Build proofs of concept in Python, deployed with Terraform.
+  - Run workshops for customer engineering teams.
+  - Partner with account executives on technical strategy.
+
+  Requirements
+  - 4+ years in solutions engineering, consulting or software engineering.
+  - Experience with AWS; an AWS certification is a plus.
+  - Comfortable presenting to technical and executive audiences.
+
+  Hybrid: three days a week in our Austin, TX office. Travel about 15%.
+  Salary range: $160,000 to $195,000 base plus variable.
+expect:
+  outcome: [scored]
+  score: [70, 100]
+  deal_breakers_hit: []
+  must_haves_missing: []
+  requirements:
+    min_years_experience: 4
+    salary_max_usd: 195000
+scenarios:
+  - name: a correct reply is listed unchanged
+    replies:
+      - requirements:
+          must_have: [4+ years in solutions engineering or software engineering, AWS, Presenting to technical and executive audiences]
+          nice_to_have: [AWS certification]
+          min_years_experience: 4
+          seniority: mid
+          work_mode: hybrid
+          locations: [Austin, TX]
+          travel_percent: 15
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 160000
+          salary_max_usd: 195000
+        knockout_questions: []
+        deal_breakers_hit: []
+        must_haves_missing: []
+        score: 86
+        rationale: A solutions engineering role in Austin on Bedrock and Terraform, which the experience covers. Pre-sales quota work is the only new part.
+    expect: {outcome: scored, score: 86, model_score: 86, model_calls: 1}

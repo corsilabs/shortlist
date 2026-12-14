@@ -1,0 +1,47 @@
+id: clear-miss-ios
+description: An onsite iOS role in another city with a stack the person has never used; a clear miss.
+tags: [clear-miss]
+company: Wingtip Toys
+title: Senior iOS Engineer
+location: Seattle, WA (Onsite)
+text: |
+  Wingtip Toys makes the companion app for our connected toys.
+
+  You will join the product engineering team building our iPhone and iPad apps.
+
+  What you will do
+  - Build features in Swift and SwiftUI.
+  - Own app performance, accessibility and release quality.
+  - Work with designers and product managers on the roadmap.
+
+  What you bring
+  - 6+ years building iOS apps in Swift.
+  - Deep knowledge of UIKit, SwiftUI and Core Data.
+  - Apps you have shipped to the App Store.
+
+  This role is onsite five days a week in Seattle, WA.
+  Base salary: $150,000 to $190,000.
+expect:
+  outcome: [scored]
+  score: [0, 35]
+scenarios:
+  - name: a correct reply scores it low
+    replies:
+      - requirements:
+          must_have: [6+ years building iOS apps in Swift, UIKit, SwiftUI, Core Data, Shipped App Store apps]
+          nice_to_have: []
+          min_years_experience: 6
+          seniority: senior
+          work_mode: onsite
+          locations: [Seattle, WA]
+          travel_percent: null
+          security_clearance_required: false
+          sponsorship_available: unknown
+          salary_min_usd: 150000
+          salary_max_usd: 190000
+        knockout_questions: [Onsite five days a week in Seattle]
+        deal_breakers_hit: []
+        must_haves_missing: [customer-facing]
+        score: 8
+        rationale: A mobile role with no iOS or Swift in the experience, onsite in Seattle. It is not customer-facing either.
+    expect: {outcome: scored, score: 8, model_score: 8, model_calls: 1}
