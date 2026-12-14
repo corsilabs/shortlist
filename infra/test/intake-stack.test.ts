@@ -539,8 +539,8 @@ describe("Lambda bundle", () => {
     );
     assert.equal(scan.status, 0, scan.stderr);
     const imported = JSON.parse(scan.stdout) as string[];
-    // Import names that differ from the package name.
-    const packageOf: Record<string, string> = { yaml: "pyyaml" };
+    // Import names that differ from the package name. botocore ships as boto3's dependency.
+    const packageOf: Record<string, string> = { yaml: "pyyaml", botocore: "boto3" };
     const listed = names(inputLines.join("\n"));
     for (const module of imported) {
       const name = packageOf[module] ?? module;

@@ -1,8 +1,9 @@
 """Access to the JSON Schemas in the repo's ``schemas/`` directory.
 
 The schemas are the published contract for each document. This module is the
-only place that knows where they live; when the package is bundled for Lambda
-(M3) the lookup changes here and nowhere else.
+only place that knows where they live. In the repository they sit beside
+``src/``, two levels above this file; in the Lambda bundle (``IntakeStack``)
+they sit beside the ``shortlist`` package, one level above it.
 """
 
 import json
@@ -13,7 +14,24 @@ from jsonschema import Draft202012Validator
 
 from shortlist.errors import Issue
 
-SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
+
+def schema_dir(module_file: Path) -> Path:
+    """The ``schemas/`` folder for a copy of this module at ``module_file``.
+
+    The Lambda bundle's layout (``<root>/shortlist/schemas.py`` beside
+    ``<root>/schemas``) is tried first, then the repository's
+    (``<repo>/src/shortlist/schemas.py`` and ``<repo>/schemas``).
+    """
+    package = module_file.resolve().parent
+    candidates = (package.parent / "schemas", package.parent.parent / "schemas")
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    searched = ", ".join(str(candidate) for candidate in candidates)
+    raise FileNotFoundError(f"no schemas folder found; looked in {searched}")
+
+
+SCHEMA_DIR = schema_dir(Path(__file__))
 
 
 @cache
