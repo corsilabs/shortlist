@@ -277,6 +277,8 @@ Each lowered score records why, so the tracker can show it.
 - *Trusting the model's score as given.* A posting that told the model to rate it highly, or a model that misread a deal breaker, would reach the Jobs list.
 - *Repairing a bad scoring reply.* Scoring is cheap and nothing depends on one reply; a failed posting stays unscored and is tried on the next run.
 
+**Years of experience are counted by code.** The first live run (2026-12-14, three OpenAI postings) showed Haiku putting four years of roles at "about three". Under rule 4 a number like that is a fact, so `shortlist.fact_sheet.experience` counts it from the role dates (each month once, so a side business held alongside a job is not added twice) and the context gives it as `professional_experience`. The same run passed all three postings through the guardrail with no false positive, so strength stays HIGH.
+
 **Where the guardrail lives.** In its own `GuardrailStack`, not the planned `AgentStack`: scoring needs it in M2, before any agent exists, and email triage will use the same one. One filter: prompt attack on input, Standard tier, strength HIGH, block. Callers use a published version, never DRAFT; the version's description carries a hash of the configuration, so a change publishes a new version. Strength is set in `infra/lib/config.ts` and is calibrated on live postings: lower it only with evidence of false positives, recorded here.
 
 **Consequences.** The guardrail has no standing cost; each check is billed per 1,000 characters. `shortlist score` runs the whole path on one live board for a demo or a calibration run. How a posting reaches `assess_posting` in AWS is still B16. The 5,000-character piece size rests on an input limit not found in AWS's documentation (B23).

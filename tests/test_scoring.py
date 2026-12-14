@@ -12,6 +12,7 @@ import pytest
 
 from shortlist.discovery.models import Posting
 from shortlist.fact_sheet import FactSheet, load_fact_sheet
+from shortlist.fact_sheet.experience import experience_from
 from shortlist.llm import ModelError, ModelReply, ModelRequest
 from shortlist.scoring import (
     INSTRUCTIONS,
@@ -33,6 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE_PROFILE = REPO_ROOT / "data" / "profile.example.yaml"
 
 COMPANY = "Fabrikam AI"
+AS_OF = "2026-12"
 PROFILE = scoring_profile(
     {
         "search": {
@@ -120,7 +122,7 @@ def sheet(example_path: Path) -> FactSheet:
 
 @pytest.fixture
 def context(sheet: FactSheet) -> str:
-    return scoring_context(PROFILE, sheet)
+    return scoring_context(PROFILE, sheet, as_of=AS_OF)
 
 
 def _score(context: str, *replies: str, posting: Posting | None = None) -> Any:
@@ -185,7 +187,19 @@ def test_context_leaves_out_contact_details_evidence_and_attestations(
 
 
 def test_context_is_byte_stable(sheet: FactSheet, context: str) -> None:
-    assert scoring_context(PROFILE, sheet) == context
+    assert scoring_context(PROFILE, sheet, as_of=AS_OF) == context
+
+
+def test_context_gives_years_counted_by_code(sheet: FactSheet, context: str) -> None:
+    given = json.loads(context)["experience"]["professional_experience"]
+    counted = experience_from(sheet.roles, as_of=AS_OF)
+
+    assert given == {"years": counted.years, "months": counted.months, "as_of": AS_OF}
+
+
+def test_the_instructions_forbid_counting_years_from_dates() -> None:
+    assert "professional_experience" in INSTRUCTIONS
+    assert "Years of experience come from the role dates" not in INSTRUCTIONS
 
 
 def test_the_request_puts_the_posting_last_between_tags(context: str) -> None:
