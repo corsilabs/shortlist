@@ -10,18 +10,22 @@ import pytest
 
 from shortlist.cli import main
 from shortlist.fact_sheet import FactSheet, load_fact_sheet
+from shortlist.llm import ModelError, ModelReply, ModelRequest
+from shortlist.llm.claude_api import (
+    SCORING,
+    TAILORING,
+    ClaudeApiModel,
+    reply_from,
+    request_params,
+)
 from shortlist.tailoring import (
     INSTRUCTIONS,
     MAX_REPAIRS,
-    ModelError,
-    ModelReply,
-    ModelRequest,
     fact_sheet_view,
     output_schema,
     posting_message,
     tailor,
 )
-from shortlist.tailoring.claude_api import DEFAULT_MODEL, ClaudeApiModel, reply_from, request_params
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 POSTING = (
@@ -178,8 +182,8 @@ def test_every_request_carries_the_same_instructions_and_facts(
 
     first, second = model.requests
     assert first.instructions == second.instructions == INSTRUCTIONS
-    assert first.fact_sheet == second.fact_sheet == fact_sheet_view(sheet)
-    assert POSTING not in first.instructions + first.fact_sheet
+    assert first.context == second.context == fact_sheet_view(sheet)
+    assert POSTING not in first.instructions + first.context
 
 
 def test_a_posting_cannot_close_the_tag_that_marks_it_as_data() -> None:
@@ -218,7 +222,7 @@ def _request() -> ModelRequest:
 
 
 def test_request_caches_the_stable_part_and_gives_the_model_no_tools() -> None:
-    params = request_params(_request(), DEFAULT_MODEL)
+    params = request_params(_request(), TAILORING)
 
     assert params["model"] == "claude-sonnet-5-5"
     assert [block["text"] for block in params["system"]] == ["rules", "facts"]
@@ -230,6 +234,26 @@ def test_request_caches_the_stable_part_and_gives_the_model_no_tools() -> None:
         "schema": {"type": "object"},
     }
     assert "tools" not in params
+
+
+def test_tailoring_opts_into_the_refusal_fallback_and_scoring_does_not() -> None:
+    tailoring = request_params(_request(), TAILORING)
+    scoring = request_params(_request(), SCORING)
+
+    assert tailoring["fallbacks"] == "default"
+    assert tailoring["output_config"]["effort"] == "high"
+    # Haiku has no server-side fallback, so the request must not ask for one.
+    assert scoring["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in scoring
+    assert "betas" not in scoring
+    assert scoring["output_config"]["effort"] == "medium"
+
+
+def test_model_flag_changes_only_the_model() -> None:
+    adapter = ClaudeApiModel.named("claude-opus-5-5", TAILORING)
+
+    assert adapter._settings.model == "claude-opus-5-5"
+    assert adapter._settings.effort == TAILORING.effort
 
 
 def _response(stop_reason: str = "end_turn", content: Any = None) -> SimpleNamespace:
@@ -276,7 +300,7 @@ def test_adapter_sends_the_request_through_the_client() -> None:
     result = ClaudeApiModel(client=client).complete(_request())  # type: ignore[arg-type]
 
     assert result.text == "{}"
-    assert sent == request_params(_request(), DEFAULT_MODEL)
+    assert sent == request_params(_request(), TAILORING)
 
 
 def test_missing_credentials_are_reported_without_a_request(

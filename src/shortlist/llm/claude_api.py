@@ -1,57 +1,83 @@
-"""``DraftingModel`` backed by the Claude API.
+"""``LanguageModel`` backed by the Claude API.
 
 Credentials come from the environment: a sign-in made with ``ant auth login``
 or ``ANTHROPIC_API_KEY``. Nothing here reads, stores or prints a credential.
 """
 
-from typing import Any
+from dataclasses import dataclass, replace
+from typing import Any, Literal
 
 import anthropic
 
-from shortlist.tailoring.model import ModelError, ModelReply, ModelRequest
+from shortlist.llm.model import ModelError, ModelReply, ModelRequest
 
-# Decision D2: Sonnet for tailoring; a larger model only if evals justify it.
-DEFAULT_MODEL = "claude-sonnet-5-5"
-MAX_OUTPUT_TOKENS = 16000
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
-def request_params(request: ModelRequest, model: str) -> dict[str, Any]:
+
+@dataclass(frozen=True)
+class ModelSettings:
+    """Which model a step uses and how hard it works. One value per step, below."""
+
+    model: str
+    effort: Effort
+    max_tokens: int
+    fallback: bool
+    """Opt into the server-side retry of a declined request. Haiku has none (D35)."""
+
+
+# Decision D2: Sonnet for tailoring; a larger model only if evals justify it.
+TAILORING = ModelSettings("claude-sonnet-5-5", effort="high", max_tokens=16000, fallback=True)
+# Decision D2: Haiku for scoring. Its replies are short; the limit leaves room for thinking.
+SCORING = ModelSettings("claude-haiku-5-5", effort="medium", max_tokens=8000, fallback=False)
+
+
+def request_params(request: ModelRequest, settings: ModelSettings) -> dict[str, Any]:
     """The Messages API request for ``request``.
 
-    The instructions and fact sheet are system blocks, with a cache breakpoint
-    after the fact sheet: they are the same for every posting, so later calls
+    The instructions and context are system blocks, with a cache breakpoint
+    after the context: they are the same for every posting, so later calls
     read them from the cache. The posting goes last because it always differs.
     The model has no tools.
     """
-    return {
-        "model": model,
-        "max_tokens": MAX_OUTPUT_TOKENS,
+    params: dict[str, Any] = {
+        "model": settings.model,
+        "max_tokens": settings.max_tokens,
         "system": [
             {"type": "text", "text": request.instructions},
-            {"type": "text", "text": request.fact_sheet, "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": request.context, "cache_control": {"type": "ephemeral"}},
         ],
         "messages": [{"role": "user", "content": request.message}],
         "output_config": {
-            "effort": "high",
+            "effort": settings.effort,
             "format": {"type": "json_schema", "schema": dict(request.schema)},
         },
+    }
+    if settings.fallback:
         # If a safety classifier declines the request, the service retries it once on the
         # model it recommends for that case. ``ModelReply.model`` records which one answered.
-        "betas": [FALLBACK_BETA],
-        "fallbacks": "default",
-    }
+        params["betas"] = [FALLBACK_BETA]
+        params["fallbacks"] = "default"
+    return params
 
 
 class ClaudeApiModel:
-    def __init__(self, model: str = DEFAULT_MODEL, client: anthropic.Anthropic | None = None):
-        self._model = model
+    def __init__(
+        self, settings: ModelSettings = TAILORING, client: anthropic.Anthropic | None = None
+    ):
+        self._settings = settings
         self._client = client
+
+    @classmethod
+    def named(cls, model: str, settings: ModelSettings = TAILORING) -> "ClaudeApiModel":
+        """The adapter with ``settings``, but another model, as ``--model`` asks."""
+        return cls(replace(settings, model=model))
 
     def complete(self, request: ModelRequest) -> ModelReply:
         try:
             client = self._client or anthropic.Anthropic()
-            response = client.beta.messages.create(**request_params(request, self._model))
+            response = client.beta.messages.create(**request_params(request, self._settings))
         except anthropic.AuthenticationError as error:
             raise ModelError(
                 "the Claude API rejected the credentials; sign in with `ant auth login` "

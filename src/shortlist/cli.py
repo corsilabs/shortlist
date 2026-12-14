@@ -36,13 +36,14 @@ from pathlib import Path
 
 from shortlist.errors import FactSheetError, RenderError
 from shortlist.fact_sheet import FactSheet, FactSheetIndex, load_fact_sheet
+from shortlist.llm import LanguageModel, ModelError
+from shortlist.llm.claude_api import TAILORING, ClaudeApiModel
 from shortlist.pipeline import Evaluation, evaluate
 from shortlist.rendering import RenderInput, canonical_json, lay_out
 from shortlist.report import Report, build_report, known_terms_in, to_markdown
 from shortlist.selection import Selection
-from shortlist.tailoring import DraftingModel, ModelError, tailor
+from shortlist.tailoring import tailor
 from shortlist.tailoring.budget import PAGE_LINES, estimated_lines
-from shortlist.tailoring.claude_api import DEFAULT_MODEL, ClaudeApiModel
 from shortlist.validation import (
     DEFAULT_MAX_PAGES,
     CheckResult,
@@ -93,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     draft.add_argument("--fact-sheet", type=Path, required=True)
     draft.add_argument("--out", type=Path, required=True, help="directory to write into")
     draft.add_argument("--base", type=Path, help="the base resume, as a selection file")
-    draft.add_argument("--model", default=DEFAULT_MODEL)
+    draft.add_argument("--model", default=TAILORING.model)
     draft.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
     draft.add_argument("--approved", type=Path, nargs="*", default=[], metavar="RESUME_JSON")
     args = parser.parse_args(argv)
@@ -187,9 +188,9 @@ def _write_resume(evaluation: Evaluation, out_dir: Path, *, compared_with_approv
     return 0
 
 
-def drafting_model(name: str) -> DraftingModel:
+def drafting_model(name: str) -> LanguageModel:
     """The model the ``tailor`` command uses. Tests replace this with a fake."""
-    return ClaudeApiModel(name)
+    return ClaudeApiModel.named(name, TAILORING)
 
 
 def _tailor(
@@ -197,7 +198,7 @@ def _tailor(
     fact_sheet_path: Path,
     out_dir: Path,
     base_path: Path | None,
-    model: DraftingModel,
+    model: LanguageModel,
     max_pages: int,
     approved_paths: list[Path],
 ) -> int:

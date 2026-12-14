@@ -11,10 +11,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from shortlist.fact_sheet import FactSheet
+from shortlist.llm import LanguageModel, ModelReply, ModelRequest
 from shortlist.pipeline import Evaluation, evaluate
 from shortlist.rendering import RenderInput
 from shortlist.report import clean_keywords
-from shortlist.tailoring.model import DraftingModel, ModelReply, ModelRequest
 from shortlist.tailoring.prompt import (
     INSTRUCTIONS,
     fact_sheet_view,
@@ -54,7 +54,7 @@ class TailorResult:
 def tailor(
     posting: str,
     sheet: FactSheet,
-    model: DraftingModel,
+    model: LanguageModel,
     *,
     approved: Sequence[RenderInput] = (),
     max_pages: int = DEFAULT_MAX_PAGES,
