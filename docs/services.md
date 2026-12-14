@@ -13,8 +13,8 @@ What each service does in this system, how to configure it, and what goes wrong.
 
 ### EventBridge Scheduler
 - **Role.** Triggers the daily discovery run and the 6-hourly board polls: `rate(6 hours)` with a 30-minute flexible window for jitter. Each board's `poll_interval` decides whether a run polls it (D37).
-- **Config.** The intake schedule `shortlist-intake-poll` invokes the poll Lambda through its own role, which trusts only that schedule; retry policy 3 attempts within an hour (delivery failures only). It ships disabled (`intakeScheduleEnabled`).
-- **Gotcha.** Use it instead of `pg_cron`, which does not run while Aurora is paused. Scheduler invokes Lambda asynchronously, so Lambda's own retries apply unless turned off; the poll has them off.
+- **Config.** The intake schedule `shortlist-intake-poll` invokes the poll Lambda through its own role, which trusts Scheduler only for this account's `default` schedule group; retry policy 3 attempts within an hour (delivery failures only). It ships disabled (`intakeScheduleEnabled`).
+- **Gotcha.** Use it instead of `pg_cron`, which does not run while Aurora is paused. Scheduler invokes Lambda asynchronously, so Lambda's own retries apply unless turned off; the poll has them off. The execution role's `aws:SourceArn` condition must name the schedule group (`…:schedule-group/default`), never one schedule: a schedule's own ARN fails the create with "must allow AWS EventBridge Scheduler to assume the role" (first `shortlist-intake` deploy, 2026-12-14).
 
 ### SQS (scoring queue)
 - **Role.** Carries each new or edited posting from the poll Lambda to the scoring Lambda (D37).
