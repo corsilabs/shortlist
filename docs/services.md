@@ -27,7 +27,9 @@ What each service does in this system, how to configure it, and what goes wrong.
 
 ### Amazon Bedrock (Claude)
 - **Role.** Haiku 5.5: requirement extraction, fit scoring, email classification. Sonnet 5.5: tailoring. Opus 5.5: only if evals justify it.
-- **Config.** Use inference profiles (`global.` or `us.` prefix; confirm exact IDs in the console). 5.5 models have no in-Region option in us-east-1 or us-east-2. Use the `bedrock-runtime` endpoint.
+- **Config.** Use inference profiles: `global.anthropic.claude-haiku-5-5` and `global.anthropic.claude-sonnet-5-5` (the `us.` twins exist too; B5). 5.5 models have no in-Region option in us-east-1 or us-east-2. Use the `bedrock-runtime` endpoint, `InvokeModel` with the Claude Messages body and `anthropic_version: bedrock-2023-05-31` (`shortlist.llm.bedrock`). The scoring Lambda reads the profile ID from `SCORING_MODEL_ID`.
+- **IAM for a `global.` profile.** `bedrock:InvokeModel` on the inference profile ARN (`arn:aws:bedrock:us-east-2:<account>:inference-profile/global.anthropic.claude-haiku-5-5`) and on the foundation model in every Region it may route to: `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5` and the Region-less `arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5`. Re-check against AWS's cross-Region inference page before writing the policy.
+- **Model access.** Anthropic models need a one-time use-case form per account, and AWS says the first call to a Marketplace model starts its subscription (re-check before relying on it). Neither was done in the Shortlist account as of 2026-12-14 (B5).
 - **Prompt caching.** Cache the fact sheet and instructions (1-hour TTL). Minimum 512 tokens per checkpoint, at most 4.
 - **Gotchas.** No batch inference on 5.5 models. Haiku 5.5 prompts over 100k tokens cost 5× more, so never send a whole board in one prompt.
 - **Price (global, per million tokens in/out).** Haiku 5.5 $0.10/$0.50; Sonnet 5.5 $2.00/$10.00; Opus 5.5 $4.00/$20.00. Cache reads cost 5% of input.
