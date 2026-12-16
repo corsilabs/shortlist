@@ -144,12 +144,12 @@ const databaseStatements = (): Json[] => [
   },
 ];
 
-const PROFILE_ARN = `arn:aws:bedrock:us-east-2:${ACCOUNT}:inference-profile/global.anthropic.claude-haiku-5-5`;
+const PROFILE_ARN = `arn:aws:bedrock:us-east-2:${ACCOUNT}:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0`;
 
 describe("config", () => {
   test("the schedule ships disabled, and the scorer uses the global Haiku 5.5 profile", () => {
     assert.equal(config.intakeScheduleEnabled, false);
-    assert.equal(config.scoringModelId, "global.anthropic.claude-haiku-5-5");
+    assert.equal(config.scoringModelId, "global.anthropic.claude-haiku-4-5-20251001-v1:0");
   });
 
   test("a model ID that is not a global. profile is refused", () => {
@@ -334,7 +334,7 @@ describe("Lambdas", () => {
         DOCUMENTS_BUCKET: ref(data.documents.bucketName),
         GUARDRAIL_ID: ref(guardrail.guardrail.attrGuardrailId),
         GUARDRAIL_VERSION: ref(guardrail.version.attrVersion),
-        SCORING_MODEL_ID: "global.anthropic.claude-haiku-5-5",
+        SCORING_MODEL_ID: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
       },
     });
   });
@@ -412,7 +412,8 @@ describe("permissions", () => {
         Sid: "InvokeScoringModelInRegion",
         Effect: "Allow",
         Action: "bedrock:InvokeModel",
-        Resource: "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5",
+        Resource:
+          "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
         Condition: {
           StringEquals: {
             "aws:RequestedRegion": "us-east-2",
@@ -424,7 +425,7 @@ describe("permissions", () => {
         Sid: "InvokeScoringModelGlobally",
         Effect: "Allow",
         Action: "bedrock:InvokeModel",
-        Resource: "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5",
+        Resource: "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
         Condition: {
           StringEquals: {
             "aws:RequestedRegion": "unspecified",

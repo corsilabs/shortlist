@@ -42,17 +42,18 @@ class Prices:
 
 
 PRICES = Prices(
-    # Claude API list price for Haiku 5.5, prompts under 100K tokens (2026-11 price list).
-    # Cache reads are a tenth of input. Cache writes cost more than input and are not
-    # counted, so a first run with a cold cache costs slightly more than reported.
-    input_per_million=0.10,
-    cached_input_per_million=0.01,
-    output_per_million=0.50,
+    # D38: Haiku 4.5 through Bedrock's global profile, from the account's Anthropic offer
+    # (2026-12-16); the Claude API list price is the same. Cache reads are a tenth of input.
+    # Cache writes cost more than input and are not counted, so a first run with a cold
+    # cache costs slightly more than reported. Haiku 5.5 was $0.10 / $0.01 / $0.50.
+    input_per_million=1.00,
+    cached_input_per_million=0.10,
+    output_per_million=5.00,
     # Bedrock Guardrails content filters. Not re-checked for us-east-2 (open question B22).
     screen_per_thousand_units=0.15,
 )
 
-FIRST_RUN_ESTIMATE_USD = 0.005
+FIRST_RUN_ESTIMATE_USD = 0.01
 """What a run is assumed to cost before one has been measured. Generous on purpose."""
 
 

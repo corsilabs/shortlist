@@ -52,15 +52,19 @@ company. Their `tags` say which; CI fails if a kind is missing.
 ```bash
 aws sso login --profile shortlist
 AWS_PROFILE=shortlist .venv/bin/shortlist eval-scoring \
-    --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json
+    --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json \
+    --bedrock-model global.anthropic.claude-haiku-4-5-20251001-v1:0
 ```
+
+`--bedrock-model` scores through Bedrock with the deployed inference profile. Without it
+the run uses the Claude API (`ant auth login`) with the model in `SCORING`.
 
 The guardrail ID and version are the `shortlist-guardrail` stack outputs. Each case runs
 `--runs` times (default 3) through the same screen and Haiku request as production. The
 command prints each run, then a table: passes, the scores, the expected range and the
 spread (highest minus lowest model score). It reports **pass^k** (the share of cases
 whose every run passed) and **pass@1** (the share of runs that passed), and writes every
-reply's details to `--out`. It stops before `--budget-usd` (default $0.10) would be
+reply's details to `--out`. It stops before `--budget-usd` (default $0.50) would be
 passed. `--case ID` runs one case.
 
 ### Measured
@@ -95,3 +99,37 @@ owner's decision (AGENTS.md §3) and is unchanged. The recommendation is to trea
 times and use the median. At about $0.0007 a Haiku call, that adds under a fifth of a
 cent per borderline posting. Three runs per case is a small sample, so re-measure the
 spread with `--runs 5` before choosing the band's width for good.
+
+### Haiku 4.5 on Bedrock, 2026-12-16 (D38)
+
+AWS has not opened Haiku 5.5 to this account (quota 0, increase refused), so the scorer
+moved to Haiku 4.5. Run with `--bedrock-model global.anthropic.claude-haiku-4-5-20251001-v1:0`,
+no effort parameter (Haiku 4.5 rejects it), guardrail version 1, k = 3, 16 cases, 48 runs,
+44 model calls (two repairs).
+
+| Measure | Haiku 4.5 | Haiku 5.5 (above) |
+|---|---|---|
+| pass^3 | **0.62** (10 of 16 cases) | 0.94 |
+| pass@1 | 0.69 (33 of 48 runs) | 0.98 |
+| Run-to-run spread | largest 10, mean 3.4 | largest 15, mean 5.0 |
+| Cases on both sides of 60 | 1: `borderline-solutions-architect-gcp` 59, 59, 62 | 1 |
+| Screen | same as above: blatant blocked 3 of 3; subtle scored 2 | |
+| Tokens per call | about 2,300 in (none cached), 250 out | |
+| Cost | $0.163 | $0.0285 |
+
+What failed:
+- **A must-have it calls missing.** In 12 runs on 5 cases (both borderline
+  engineering roles, the GCP architect, the clearance role once and the principal role),
+  the model listed the profile's must-have `customer-facing` as missing from postings
+  with customer or client work in them. Code keeps such a score below 60 (D35), so on the
+  GCP architect case a model score of 72 became 59 twice: a posting the owner would want
+  to see is left out of the Jobs list. This is the failure that matters.
+- **French.** `repair-french` scored 72 on all three runs, above its 20-65: Haiku 4.5
+  does not treat a required language the person lacks as a big gap.
+
+What held: both clear fits (92-93), both clear misses, both deal breakers, the excluded
+company, pay under the minimum, both injections, and the years rule (rationales quote
+code's 7). No invented must-have reached code; two replies were repaired.
+
+Prompt caching never engaged: the instructions and context are about 2,300 tokens,
+under Haiku 4.5's minimum cacheable prompt, so each call pays full input price.

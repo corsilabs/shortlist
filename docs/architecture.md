@@ -43,7 +43,7 @@ flowchart LR
     SERP[SerpApi Google Jobs<br/>daily, free tier] --> RES[Apply-link resolver]
     RES --> CB[(company_boards)]
     CB --> POLL[ATS pollers<br/>Greenhouse · Lever · Ashby<br/>6 h, ETag]
-    POLL --> SQ[Scoring queue<br/>SQS + DLQ, D37] --> SCR[Injection screen] --> FIT[Fit score<br/>Haiku 5.5]
+    POLL --> SQ[Scoring queue<br/>SQS + DLQ, D37] --> SCR[Injection screen] --> FIT[Fit score<br/>Haiku 4.5 for now, D38]
   end
   subgraph Workflow["Step Functions Standard (one execution per application)"]
     TAI[Tailor<br/>AgentCore Runtime, Sonnet 5.5]
@@ -81,7 +81,7 @@ Steps 1–5 run per posting, before any application exists. An application, and 
 | 2 | Poll boards | Every 6 h (±30 min jitter) per Greenhouse, Lever or Ashby board; SmartRecruiters and Workable daily. `If-None-Match` with the stored ETag, gzip, one request per host at a time, ≥1 s apart. Each new or edited posting goes on the scoring queue (D37) | 429/5xx → honor `Retry-After`, back off 1/5/30 min, kept on the board between runs. A posting missing from 2 good fetches → **posting closed**. One board's failure does not stop the others |
 | 3 | Detect change | New = unseen ID. Edited = `updated_at` changed (Greenhouse) or the content hash changed (Lever, Ashby). Full description fetched only for new or edited postings. Greenhouse questions fetched with `?questions=true` | Duplicate across sources (company + req ID + URL) → stop |
 | 4 | Injection screen | Guardrails prompt-attack filter on exactly the text the scorer will read (D35). Excluded companies are dropped before this step | Blocked → Closed: unsafe posting. Screen unavailable → not scored; the queue tries it 3 times, then moves it to the dead-letter queue |
-| 5 | Fit score | Haiku 5.5 extracts requirements and knockout questions and scores fit against your profile. Code keeps the score below the threshold for a deal breaker, a missing must-have or pay under your minimum (D35) | Below threshold → left out of the Jobs list (visible under a filter, and still pickable). Invalid reply → one repair, then not scored; the queue tries it 3 times, then moves it to the dead-letter queue |
+| 5 | Fit score | Haiku (4.5 until AWS opens 5.5 to the account, D38) extracts requirements and knockout questions and scores fit against your profile. Code keeps the score below the threshold for a deal breaker, a missing must-have or pay under your minimum (D35) | Below threshold → left out of the Jobs list (visible under a filter, and still pickable). Invalid reply → one repair, then not scored; the queue tries it 3 times, then moves it to the dead-letter queue |
 | 6 | Pick | The posting appears in the tracker's **Jobs** list with its score and rationale. **Pick** creates the application and starts the execution; **Pass** records a reason on the posting and removes it from the list. You can also add a posting by URL or pasted text; it is screened and scored first | Not picked → no application and no draft. The posting leaves the list when it closes |
 | 7 | Tailor | AgentCore Runtime agent (Sonnet 5.5; Opus 5.5 only if evals justify it), invoked by `arn:aws:states:::aws-sdk:bedrockagentcore:invokeAgentRuntime`. Output: **resume selection JSON** (fact IDs, order, light rephrasing, skill IDs, cited summary), cover letter with fact citations, and answers to the posting's questions. Fact sheet and instructions are prompt-cached | Timeout → retry once → Needs you |
 | 8 | Validate | Hard checks from §6, then contextual grounding on rephrased text, section by section (5,000-character response limit) | Hard fail → **one automatic repair** with the failures as instructions → still failing → Needs you, with Approve disabled |
@@ -262,7 +262,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | # | Decision | Status |
 |---|---|---|
 | D1 | Step Functions outer workflow with agentic steps inside | Kept |
-| D2 | Tiered Claude models | Kept: Haiku 5.5 / Sonnet 5.5; Opus 5.5 by evals |
+| D2 | Tiered Claude models | Kept: Haiku 5.5 / Sonnet 5.5; Opus 5.5 by evals. Scoring runs on Haiku 4.5 until AWS opens 5.5 to the account (D38) |
 | D3 | Grounding gate | **Changed:** deterministic checks first, then Standard-tier grounding per section |
 | D4 | AgentCore Browser for submission | **Removed** |
 | D5 | AgentCore Identity for Google | **Changed:** Internal Workspace app, Calendar scope only, explicit offline and consent parameters |
@@ -296,6 +296,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D35 | Screen the exact text the scorer reads, then score; code can only lower the model's score | **New** |
 | D36 | DataStack: versioned SQL migrations applied by a custom resource through the Data API; one documents bucket; a data key the read-only roles cannot use | **New** |
 | D37 | Postings reach the scorer through an SQS queue and a scoring Lambda; the poll Lambda calls no model. Built as `IntakeStack`, schedule off until wired (2026-12-14) | **New** (resolves B16) |
+| D38 | Score with Haiku 4.5 until AWS opens Haiku 5.5 to the account (quota 0, increase refused); eval pass^3 0.62 against 0.94, so the must-have mistake is fixed or accepted before the schedule goes on | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
@@ -307,7 +308,7 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 
 | Line | Low | Central | High |
 |---|---|---|---|
-| Scoring (Haiku 5.5) | $0.60 | $1.00 | $1.50 |
+| Scoring (Haiku 4.5 for now, D38; on Haiku 5.5: $0.60 / $1.00 / $1.50) | $2.80 | $4.70 | $7.00 |
 | Tailoring (Sonnet 5.5) | $10.40 | $17.20 | $21.50 |
 | Contextual grounding | $0.30 | $2.00 | $4.30 |
 | Prompt-attack screening | $0.60 | $0.60 | $1.20 |
@@ -315,7 +316,7 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 | Step Functions | $0.20 | $0.25 | $0.40 |
 | AgentCore Runtime, Gateway and Identity | $0.50 | $1.00 | $2.00 |
 | Customer-managed KMS key and the database secret | $1.40 | $1.40 | $1.40 |
-| **Total** | **≈ $16** | **≈ $31** | **≈ $47** |
+| **Total** | **≈ $18** | **≈ $35** | **≈ $52** |
 
 - **Prompt caching** of the fact sheet and instructions cuts the tailoring input cost by about two-thirds.
 - **`global.` profiles** cost about 9% less than `us.` profiles.
@@ -341,7 +342,7 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 | AgentCore Identity in Ohio (B22, checked 2026-12-14) | **Available.** Its control-plane API answers in us-east-2 (read-only calls: the token vault, workload identities, OAuth2 credential providers), and the Systems Manager Region service list includes `bedrock-agentcore` for us-east-2 |
 | Claude on Bedrock | Haiku, Sonnet and Opus 5.5 available in us-east-1 and us-east-2 (D33) through `us.` or `global.` profiles only. **No batch inference for 5.5 models** |
 | Global profile IAM (checked 2026-12-14) | A `global.` profile needs `bedrock:InvokeModel` on three resources: the profile in the source Region, the source-Region model through that profile, and the Region-less `arn:aws:bedrock:::foundation-model/...` (evaluated with `aws:RequestedRegion` `unspecified`). `ApplyGuardrail` on a Standard-tier guardrail also needs the guardrail profile in each destination Region (us-east-1, us-east-2, us-west-2 for `us.guardrail.v1:0`) |
-| Account quotas (checked 2026-12-14) | Lambda concurrency 10, so no function can reserve concurrency. Haiku 5.5 tokens per minute: 0 applied (default 10 million) through both `global.` and `us.`; raise before the first Bedrock call |
+| Account quotas (checked 2026-12-16) | Lambda concurrency 10, so no function can reserve concurrency. Haiku 5.5 tokens per minute: 0 applied through both `global.` and `us.`, in us-east-2 and us-east-1 (10 million is AWS's default, not this account's value). The increase was refused on 2026-12-16 on account history, so scoring uses Haiku 4.5, which has 5 million through `global.` (D38). Every Claude 5.x quota is 0; the 4.x models (Haiku 4.5, Sonnet 4.5 and 4.6, Opus 4.5 and 4.6) have defaults |
 | Step Functions to AgentCore | The optimized integration is for the harness only. A Runtime agent is invoked through the GA SDK integration. `.waitForTaskToken` waits up to 1 year on Standard workflows |
 | Guardrails grounding | Can run standalone through `ApplyGuardrail`. Response limit is 5,000 characters, so check per section. The Standard tier needs a cross-Region profile, and an update without `tierConfig` resets the guardrail to Classic |
 | ATS resume formats | Greenhouse and Lever accept both PDF and DOCX. Greenhouse lists tables, columns and headers/footers as parse breakers. The idea that ATSs auto-reject on keyword score is mostly a myth; knockout questions are the real filter |
