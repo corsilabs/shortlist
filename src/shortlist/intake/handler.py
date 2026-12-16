@@ -19,6 +19,9 @@ Environment (``IntakeStack`` sets each function's own subset):
 - ``GUARDRAIL_ID`` and ``GUARDRAIL_VERSION``: the injection screen, a published
   version, never DRAFT (scoring).
 - ``SCORING_MODEL_ID``: a ``global.`` or ``us.`` inference profile (scoring).
+- ``MONTHLY_SPEND_LIMIT_USD``: the most screening and scoring may spend in a calendar
+  month (both, D39). Required: without it, or for a model with no known price, the
+  functions refuse to run.
 - ``AWS_REGION``: set by Lambda; us-east-2 by default (D33).
 """
 
@@ -37,6 +40,7 @@ from shortlist.intake.dispatch import (
     QueueDispatcher,
     handle_scoring_records,
 )
+from shortlist.intake.spend import SpendLimit, limit_micros
 from shortlist.intake.store import PostingStore
 from shortlist.llm import LanguageModel
 from shortlist.llm.bedrock import bedrock_scoring_model
@@ -105,8 +109,11 @@ def make_poll_handler(
     def handler(event: Mapping[str, Any], context: Any) -> dict[str, Any]:
         env = os.environ if environ is None else environ
         queue_url = required(env, "SCORING_QUEUE_URL")
+        monthly = monthly_limit_micros(env)
         store = store_factory(env)
-        dispatcher = QueueDispatcher(queue_factory(env), queue_url, store)
+        dispatcher = QueueDispatcher(
+            queue_factory(env), queue_url, store, monthly_limit_micros=monthly, clock=clock
+        )
         summary = run_daily(
             store, fetcher_factory(), dispatcher, clock(), time_left=time_left(context)
         )
@@ -117,20 +124,48 @@ def make_poll_handler(
     return handler
 
 
+def monthly_limit_micros(env: Environment) -> int:
+    """``MONTHLY_SPEND_LIMIT_USD`` in micro-dollars (D39). Missing or invalid fails closed."""
+    text = required(env, "MONTHLY_SPEND_LIMIT_USD")
+    try:
+        return limit_micros(float(text))
+    except ValueError as error:
+        if "positive" in str(error):
+            raise ConfigurationError(str(error)) from None
+        raise ConfigurationError("MONTHLY_SPEND_LIMIT_USD is not a number") from None
+
+
+def spend_limit(env: Environment) -> SpendLimit:
+    """The month's spend limit and the scoring model's prices (D39). Fails closed."""
+    monthly = monthly_limit_micros(env)
+    try:
+        return SpendLimit.of(monthly / 1_000_000, required(env, "SCORING_MODEL_ID"))
+    except ValueError as error:
+        raise ConfigurationError(str(error)) from error
+
+
 def make_scoring_handler(
     store_factory: StoreFactory,
     model_factory: ModelFactory,
     inputs_factory: InputsFactory,
     *,
     screen_factory: Callable[[Environment], PromptScreen] = guardrail_screen,
+    limit_factory: Callable[[Environment], SpendLimit] = spend_limit,
     environ: Environment | None = None,
 ) -> Handler:
     def handler(event: Mapping[str, Any], context: Any) -> dict[str, Any]:
         env = os.environ if environ is None else environ
+        # The limit first: no store, model or screen is touched without one.
+        limit = limit_factory(env)
         store = store_factory(env)
         profile, scoring_context = inputs_factory(env)
         dispatcher = InlineDispatcher(
-            store, screen_factory(env), model_factory(env), profile, scoring_context
+            store,
+            screen_factory(env),
+            model_factory(env),
+            profile,
+            scoring_context,
+            limit=limit,
         )
         response, results = handle_scoring_records(event.get("Records", []), store, dispatcher)
         outcomes: dict[str, int] = {}
@@ -140,6 +175,7 @@ def make_scoring_handler(
             "event": "scoring_batch",
             "model_calls": dispatcher.usage.model_calls,
             "screen_calls": dispatcher.usage.screen_calls,
+            "spent_micros": dispatcher.usage.spent_micros,
             **dict(sorted(outcomes.items())),
             "errors": [{"message": r.message_id, "error": r.error} for r in results if r.error],
         }

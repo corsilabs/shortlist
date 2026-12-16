@@ -103,11 +103,15 @@ TWO = [
 
 def test_the_shipped_migrations_load_in_order() -> None:
     migrations = load_migrations()
-    assert [m.version for m in migrations] == ["0001"]
+    assert [m.version for m in migrations] == ["0001", "0002"]
     assert migrations[0].name == "company_boards_and_postings"
     assert [s.split("(")[0].strip() for s in migrations[0].statements()] == [
         "create table company_boards",
         "create table postings",
+    ]
+    assert migrations[1].name == "monthly_spend"
+    assert [s.split("(")[0].strip() for s in migrations[1].statements()] == [
+        "create table monthly_spend",
     ]
 
 
@@ -128,7 +132,7 @@ def _column_names(body: str) -> list[str]:
 
 
 def _migrated_columns(table: str) -> list[str]:
-    sql = load_migrations()[0].sql
+    sql = "\n".join(m.sql for m in load_migrations())
     body = re.search(rf"^create table {table} \((.*?)^\);", sql, re.S | re.M)
     assert body, table
     return _column_names(body.group(1))
@@ -142,6 +146,10 @@ def test_postings_matches_the_data_model_except_the_deferred_embedding() -> None
     documented = _documented_columns("postings")
     assert "embedding" in documented
     assert _migrated_columns("postings") == [c for c in documented if c != "embedding"]
+
+
+def test_monthly_spend_matches_the_data_model() -> None:
+    assert _migrated_columns("monthly_spend") == _documented_columns("monthly_spend")
 
 
 def test_no_shipped_migration_enables_an_extension_yet() -> None:
@@ -351,9 +359,9 @@ def test_create_and_update_apply_the_migrations_and_reply_success(request_type: 
         "StackId": "stack",
         "RequestId": "request",
         "LogicalResourceId": "Schema",
-        "Data": {"Applied": "0001", "Unknown": ""},
+        "Data": {"Applied": "0001,0002", "Unknown": ""},
     }
-    assert set(client.recorded) == {"0001"}
+    assert set(client.recorded) == {"0001", "0002"}
 
 
 def test_delete_touches_nothing_and_keeps_the_physical_id() -> None:

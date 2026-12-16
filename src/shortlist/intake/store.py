@@ -19,7 +19,7 @@ postings it describes would let the next 304 hide them for good.
 
 import uuid
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Literal, Protocol
 
 from pydantic import Field
@@ -188,6 +188,21 @@ class PostingStore(Protocol):
         """Set ``dispatched_hash``, only if ``content_hash`` still matches. False otherwise."""
         ...
 
+    def put_back(self, posting_id: str, content_hash: str) -> bool:
+        """Clear ``dispatched_hash`` so the next poll queues the posting again (D39).
+
+        Only if ``content_hash`` still matches; False, writing nothing, otherwise.
+        """
+        ...
+
+    def month_spend(self, month: date) -> int:
+        """Micro-dollars spent on screening and scoring in ``month``; 0 if nothing yet."""
+        ...
+
+    def add_spend(self, month: date, micros: int, at: datetime) -> int:
+        """Add ``micros`` to ``month``'s total in one statement; return the new total."""
+        ...
+
 
 class InMemoryStore:
     """The store as plain dictionaries, with the same rules the SQL adapter must keep."""
@@ -196,6 +211,7 @@ class InMemoryStore:
         self.boards: dict[str, BoardRow] = {board.id: board for board in boards}
         self.postings: dict[str, PostingRow] = {}
         self.poll_saves = 0
+        self.spend: dict[date, int] = {}
 
     def enabled_boards(self) -> list[BoardRow]:
         return [board for board in self.boards.values() if board.enabled]
@@ -268,6 +284,22 @@ class InMemoryStore:
             return False
         self.postings[row.id] = _updated(row, dispatched_hash=content_hash)
         return True
+
+    def put_back(self, posting_id: str, content_hash: str) -> bool:
+        row = self.postings.get(posting_id)
+        if row is None or row.content_hash != content_hash:
+            return False
+        self.postings[row.id] = _updated(row, dispatched_hash=None)
+        return True
+
+    def month_spend(self, month: date) -> int:
+        return self.spend.get(month, 0)
+
+    def add_spend(self, month: date, micros: int, at: datetime) -> int:
+        if micros < 0:
+            raise ValueError("spend cannot be negative")
+        self.spend[month] = self.spend.get(month, 0) + micros
+        return self.spend[month]
 
 
 def _listed(before: PostingRow) -> dict[str, Any]:

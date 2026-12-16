@@ -296,7 +296,8 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D35 | Screen the exact text the scorer reads, then score; code can only lower the model's score | **New** |
 | D36 | DataStack: versioned SQL migrations applied by a custom resource through the Data API; one documents bucket; a data key the read-only roles cannot use | **New** |
 | D37 | Postings reach the scorer through an SQS queue and a scoring Lambda; the poll Lambda calls no model. Built as `IntakeStack`, schedule off until wired (2026-12-14) | **New** (resolves B16) |
-| D38 | Score with Sonnet 4.6 until AWS opens the Claude 5.x models to the account (quota 0, increase refused). Eval pass^3 1.00 (Haiku 5.5 0.94, Haiku 4.5 0.62); about $8 a month instead of $1.60 | **New** |
+| D38 | Score with Sonnet 4.6 until AWS opens the Claude 5.x models to the account (quota 0, increase refused). Eval pass^3 1.00 (Haiku 5.5 0.94, Haiku 4.5 0.62). Measured live: about $0.011 a posting, about $14 a month | **New** |
+| D39 | A $50 monthly limit: code stops scoring at $35 of counted spend; AWS Budgets denies Bedrock and queueing at $45 actual; the budget emails at $40 and on a forecast over $50 | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |
 | D27 | You pick which postings get a draft from a Jobs list; nothing is drafted automatically (owner, 2026-12-09) | **New** |
 
@@ -308,7 +309,7 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 
 | Line | Low | Central | High |
 |---|---|---|---|
-| Scoring (Sonnet 4.6 for now, D38; on Haiku 5.5: $0.60 / $1.00 / $1.50) | $4.20 | $7.10 | $10.70 |
+| Scoring (Sonnet 4.6 for now, D38, measured live at about $0.011 a posting; on Haiku 5.5: $0.60 / $1.00 / $1.50) | $8.40 | $14.30 | $21.40 |
 | Tailoring (Sonnet 5.5) | $10.40 | $17.20 | $21.50 |
 | Contextual grounding | $0.30 | $2.00 | $4.30 |
 | Prompt-attack screening | $0.60 | $0.60 | $1.20 |
@@ -316,7 +317,9 @@ Workload: about 1,300 postings scored and about 170 tailored drafts a month. The
 | Step Functions | $0.20 | $0.25 | $0.40 |
 | AgentCore Runtime, Gateway and Identity | $0.50 | $1.00 | $2.00 |
 | Customer-managed KMS key and the database secret | $1.40 | $1.40 | $1.40 |
-| **Total** | **≈ $20** | **≈ $37** | **≈ $56** |
+| **Total** | **≈ $24** | **≈ $44** | **≈ $67** |
+
+The owner's limit is $50 a month (D39), so the high case cannot happen: code stops scoring at $35 of counted spend, and AWS Budgets shuts Bedrock off at $45. Tailoring (M3) must share that count.
 
 - **Prompt caching** of the fact sheet and instructions cuts the tailoring input cost by about two-thirds.
 - **`global.` profiles** cost about 9% less than `us.` profiles.

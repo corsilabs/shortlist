@@ -16,6 +16,9 @@ export const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
 /** The read-only role pull requests assume to show `cdk diff`. */
 export const DIFF_ROLE_NAME = "shortlist-github-diff";
 
+/** The account's monthly cost budget. IntakeStack's spend shutoff (D39) acts on it by name. */
+export const BUDGET_NAME = "shortlist-monthly";
+
 /** The roles `cdk bootstrap` creates. CDK's CLI assumes these to do the actual deploy. */
 export const BOOTSTRAP_ROLE_KINDS = [
   "deploy",
@@ -137,7 +140,7 @@ export class DeployAccessStack extends Stack {
 
     new CfnBudget(this, "MonthlyBudget", {
       budget: {
-        budgetName: "shortlist-monthly",
+        budgetName: BUDGET_NAME,
         budgetType: "COST",
         timeUnit: "MONTHLY",
         budgetLimit: { amount: props.monthlyBudgetUsd, unit: "USD" },

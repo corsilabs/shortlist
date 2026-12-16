@@ -14,21 +14,27 @@ pending and is tried again.
 """
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 
 from pydantic import ValidationError
 
 from shortlist._base import FrozenModel
 from shortlist.discovery.models import Posting
+from shortlist.intake.spend import SpendLimit, fits, month_of, reply_micros, screen_micros
 from shortlist.intake.store import AssessmentRecord, PostingStore
 from shortlist.llm import LanguageModel, ModelError, ModelReply, ModelRequest
 from shortlist.scoring import Assessment, Outcome, ScoringError, ScoringProfile, assess_posting
 from shortlist.screening import PromptScreen, ScreenError, ScreenVerdict
 
-Dispatched = Outcome | Literal["queued", "stale"]
-"""What became of a dispatched posting. ``stale``: its content changed before it was scored."""
+Dispatched = Outcome | Literal["queued", "stale", "over_budget"]
+"""What became of a dispatched posting.
+
+- ``stale``: its content changed before it was scored.
+- ``over_budget``: the month's spend limit was reached; it was put back as pending (D39).
+"""
 
 SQS_MAX_BYTES = 256 * 1024
 """The largest SQS message. Any posting the scorer accepts (60,000 characters at most) fits."""
@@ -55,6 +61,8 @@ class DispatchError(Exception):
 class Usage:
     model_calls: int = 0
     screen_calls: int = 0
+    spent_micros: int = 0
+    """What this run's calls cost, when a spend limit prices them (D39)."""
 
 
 class Dispatcher(Protocol):
@@ -69,19 +77,27 @@ class Dispatcher(Protocol):
 class _CountingModel:
     inner: LanguageModel
     usage: Usage
+    limit: SpendLimit | None = None
+    spent_micros: int = 0
 
     def complete(self, request: ModelRequest) -> ModelReply:
         self.usage.model_calls += 1
-        return self.inner.complete(request)
+        reply = self.inner.complete(request)
+        if self.limit is not None:
+            self.spent_micros += reply_micros(reply, self.limit.prices)
+        return reply
 
 
 @dataclass
 class _CountingScreen:
     inner: PromptScreen
     usage: Usage
+    spent_micros: int = 0
 
     def screen(self, text: str) -> ScreenVerdict:
         self.usage.screen_calls += 1
+        # Counted before the call: every piece is billed, even if the screen then fails.
+        self.spent_micros += screen_micros(text)
         return self.inner.screen(text)
 
 
@@ -91,6 +107,11 @@ class InlineDispatcher:
 
     ``context`` is ``scoring_context(profile, sheet)``, built once per run. Calls
     are counted even when they fail, so the run's log shows what was paid for.
+
+    With a ``limit`` (D39), the month's spend is read before each posting. A posting
+    that might not fit is put back as pending, never scored; otherwise what its calls
+    cost is added to the month's total, even when one of them failed. A model call
+    that returned no reply is not billed, so it adds nothing.
     """
 
     store: PostingStore
@@ -99,16 +120,25 @@ class InlineDispatcher:
     profile: ScoringProfile
     context: str
     usage: Usage = field(default_factory=Usage)
+    limit: SpendLimit | None = None
+    clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
 
     def dispatch(self, job: ScoringJob) -> Dispatched:
-        found = assess_posting(
-            job.posting,
-            job.company,
-            self.profile,
-            self.context,
-            _CountingScreen(self.screen, self.usage),
-            _CountingModel(self.model, self.usage),
-        )
+        month = month_of(self.clock())
+        if self.limit is not None and not self.limit.allows(self.store.month_spend(month)):
+            self.store.put_back(job.posting_id, job.content_hash)
+            return "over_budget"
+        screen = _CountingScreen(self.screen, self.usage)
+        model = _CountingModel(self.model, self.usage, self.limit)
+        try:
+            found = assess_posting(
+                job.posting, job.company, self.profile, self.context, screen, model
+            )
+        finally:
+            spent = screen.spent_micros + model.spent_micros
+            if self.limit is not None and spent:
+                self.usage.spent_micros += spent
+                self.store.add_spend(month, spent, self.clock())
         stored = self.store.save_assessment(_record(job, found))
         return found.outcome if stored else "stale"
 
@@ -147,14 +177,32 @@ class QueueClient(Protocol):
 
 @dataclass
 class QueueDispatcher:
-    """Put the posting on the scoring queue, then record it as dispatched."""
+    """Put the posting on the scoring queue, then record it as dispatched.
+
+    With ``monthly_limit_micros`` (D39), nothing is queued once the month's spend is
+    within a posting of the limit: the posting stays pending, and a poll in the next
+    month queues it. The month's spend is read once per run.
+    """
 
     client: QueueClient
     queue_url: str
     store: PostingStore
     usage: Usage = field(default_factory=Usage)
+    monthly_limit_micros: int | None = None
+    clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
+    _open: bool | None = field(default=None, init=False)
+
+    def _budget_open(self) -> bool:
+        if self.monthly_limit_micros is None:
+            return True
+        if self._open is None:
+            spent = self.store.month_spend(month_of(self.clock()))
+            self._open = fits(spent, self.monthly_limit_micros)
+        return self._open
 
     def dispatch(self, job: ScoringJob) -> Dispatched:
+        if not self._budget_open():
+            return "over_budget"
         body = job.model_dump_json()
         if len(body.encode("utf-8")) > SQS_MAX_BYTES:
             raise DispatchError(f"the posting is over {SQS_MAX_BYTES} bytes as a queue message")

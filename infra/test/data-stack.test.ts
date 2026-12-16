@@ -310,6 +310,7 @@ describe("schema migrations", () => {
         "shortlist/migrations/custom_resource.py",
         "shortlist/migrations/runner.py",
         "shortlist/migrations/sql/0001_company_boards_and_postings.sql",
+        "shortlist/migrations/sql/0002_monthly_spend.sql",
       ],
     ]);
   });

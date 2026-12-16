@@ -25,6 +25,19 @@ export const config = {
    */
   monthlyBudgetUsd: 50,
   /**
+   * D39, the first line of the $50 limit: the most screening and scoring may spend in a
+   * calendar month (UTC). The scoring Lambda counts each call's cost from its tokens and
+   * stops at this line; the poll stops queueing. $15 is left for the rest of the account
+   * (about $3 a month) and for spend AWS has not billed yet.
+   */
+  scoringMonthlyLimitUsd: 35,
+  /**
+   * D39, the second line: at this much actual spend in the month, AWS Budgets attaches a
+   * policy to both intake roles that denies every Bedrock call and every queue send. It
+   * stays until reversed by hand. AWS bills hours late, so this backs up the first line.
+   */
+  budgetShutoffUsd: 45,
+  /**
    * D35: prompt-attack filter strength. HIGH blocks the most; if live postings show false
    * positives, lower it here and record the evidence in docs/decisions.md.
    */

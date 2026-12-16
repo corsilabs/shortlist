@@ -8,7 +8,7 @@ dictionaries. The companies and postings are fictional.
 """
 
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -276,6 +276,38 @@ def test_an_assessment_for_old_content_is_not_written(store: PostingStore) -> No
     assert not store.mark_dispatched(absent, "h2")
     assert not store.save_assessment(old.model_copy(update={"posting_id": absent}))
     assert not store.save_assessment(old.model_copy(update={"posting_id": "nope"}))
+
+
+def test_put_back_clears_only_the_dispatched_hash(store: PostingStore) -> None:
+    stored(store)
+    assert store.mark_dispatched(KEY, "h1")
+    assert store.put_back(KEY, "h1")
+    row = posting(store)
+    assert (row.dispatched_hash, row.fit_score, row.status) == (None, None, "open")
+    assert row.pending
+
+
+def test_put_back_refuses_a_stale_or_missing_posting(store: PostingStore) -> None:
+    stored(store)
+    assert store.mark_dispatched(KEY, "h1")
+    assert not store.put_back(KEY, "h0")
+    assert not store.put_back(posting_id(BOARD.id, "missing"), "h1")
+    assert not store.put_back("nope", "h1")
+    assert posting(store).dispatched_hash == "h1"
+
+
+def test_spend_adds_up_per_month(store: PostingStore) -> None:
+    december, january = date(2026, 12, 1), date(2027, 1, 1)
+    assert store.month_spend(december) == 0
+    assert store.add_spend(december, 1_500, NOW) == 1_500
+    assert store.add_spend(december, 2_250, NOW) == 3_750
+    assert store.add_spend(january, 7, NOW) == 7
+    assert (store.month_spend(december), store.month_spend(january)) == (3_750, 7)
+
+
+def test_spend_cannot_go_down(store: PostingStore) -> None:
+    with pytest.raises(ValueError, match="negative"):
+        store.add_spend(date(2026, 12, 1), -1, NOW)
 
 
 def test_mark_dispatched_sets_only_the_hash(store: PostingStore) -> None:

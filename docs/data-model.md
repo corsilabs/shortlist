@@ -123,6 +123,13 @@ email_events (
   extracted          jsonb,                 -- date, time, zone, people, link
   calendar_event_id  text
 );
+
+-- Screening and scoring spend per calendar month (UTC), checked before each posting (D39)
+monthly_spend (
+  month       date primary key,             -- the first day of the month, UTC
+  micros      bigint not null default 0,    -- US dollars x 1,000,000
+  updated_at  timestamptz not null
+);
 ```
 
 ## The Jobs list

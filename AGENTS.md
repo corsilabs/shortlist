@@ -93,17 +93,23 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **The daily run** (`src/shortlist/intake/`, D37): `run_daily` polls the due boards and queues each new or edited posting; the scoring Lambda screens and scores it. The deployed handlers use `data_api_store`, `bedrock_scoring_model` and `s3_scoring_inputs`.
 - **The scoring eval set** (`evals/scoring`): 16 fictional postings. The checks that need no model run in CI; `shortlist eval-scoring` runs the live set by hand. First run on Haiku 5.5, k = 3: pass^3 0.94, pass@1 0.98, $0.03. The score moved up to 15 points between runs (mean 5), and one borderline posting landed on both sides of 60. Recommended, not yet decided by the owner: rescore postings within 15 points of 60 twice more and use the median (`evals/README.md`). `--bedrock-model` runs the set through the deployed profile.
 - **Bedrock access (2026-12-16):** the use-case form is on file and the Anthropic agreements for Haiku 5.5, Haiku 4.5 and Sonnet 4.6 are accepted. AWS refused the Haiku 5.5 quota increase on account history; every Claude 5.x quota in the account is 0, in us-east-2 and us-east-1. Haiku 4.5 (5 million tokens a minute) and Sonnet 4.6 (6 million) work. The profile and fact sheet are in the documents bucket.
-- **D38, proposed (this pull request):** the scorer moves to Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6`), with no effort parameter. Live eval: pass^3 **1.00**, pass@1 1.00, largest spread 4 points, about $0.23. Haiku 4.5 was tried first and rejected: pass^3 0.62, and it wrongly called the must-have `customer-facing` missing, which held one 72 at 59. Sonnet 4.6 caches the prompt: about $28 for the first backlog, about $8 a month after.
+- **D38 (merged and deployed, 2026-12-16):** the scorer runs on Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6`), with no effort parameter. Eval: pass^3 **1.00**, pass@1 1.00, largest spread 4 points. Haiku 4.5 was rejected: pass^3 0.62.
+- **The first live poll (2026-12-16):** run by hand, with no errors. It covered 15 boards and saved and queued 4,093 postings. Then 92 postings were scored, for about $0.94 (about $0.011 a posting, twice D38's estimate), and 2 cleared 60. Scoring was then **paused by hand**: the scoring queue's event source mapping (`551c6546-…`) is disabled, because the rest of the backlog (about $45) could have passed $50. About 4,000 messages wait in the queue, which keeps them for 4 days (until about 2026-12-20 17:40 UTC).
+- **D39, proposed (this pull request):** a $50 monthly limit in three lines:
+  - code stops scoring at $35 of counted spend, using a `monthly_spend` table and prices per model;
+  - the poll stops queueing at the same line;
+  - an AWS Budgets action denies Bedrock and queue sends to both intake roles at $45 actual;
+  - the budget emails at $40 and when the month is forecast to pass $50.
 
 ### Next, in order
 
-1. **Turn on the daily run.** Every piece is built and wired: the Data API store, Claude Haiku on Bedrock, the profile and fact sheet from S3, and `IntakeStack` (D37). The schedule is off (`intakeScheduleEnabled: false` in `infra/lib/config.ts`). Before turning it on:
-   - **Owner:** review and merge D38 (Sonnet 4.6), then approve the deploy.
-   - One poll run by hand, watched. The first backlog costs about $28 to score on Sonnet 4.6 (D38).
-   - Subscribe the owner's email to the `shortlist-alerts` topic, which has no subscriber.
-   - **Owner, later:** file the Haiku 5.5 quota request again; switching back is the profile in `infra/lib/config.ts`, `SCORING` and the eval prices (D38).
-
-   That meets M2's "done when" in `docs/build-plan.md`.
+1. **Resume scoring under the limit, then turn on the daily run.** Every piece is built and wired (D37, D38). The schedule is off (`intakeScheduleEnabled: false` in `infra/lib/config.ts`).
+   - **Owner:** review and merge D39, then approve the deploy. The deploy applies migration 0002 and the Budgets action.
+   - After the deploy, turn the scoring trigger back on (`aws lambda update-event-source-mapping --uuid <the mapping> --enabled`). CloudFormation does not re-enable it, because the template never set `Enabled`. The limit then holds the month at $35, so about 3,100 more postings are scored in December and the rest in January.
+   - If the queued messages expired first (after about 2026-12-20 17:40 UTC), the unscored postings still carry a `dispatched_hash` and no poll will queue them. Clear it once with `update postings set dispatched_hash = null where fit_score is null and status = 'open'` through the Data API, then run the poll.
+   - Subscribe the owner's email to the `shortlist-alerts` topic, which has no subscriber. Since D39 it also carries the Budgets shutoff notice.
+   - Then a pull request sets `intakeScheduleEnabled: true`. That meets M2's "done when" in `docs/build-plan.md`.
+   - **Owner, later:** file the Haiku 5.5 quota request again; at about a tenth of Sonnet 4.6's price it would score the whole backlog in one month. Switching back is the profile in `infra/lib/config.ts`, `SCORING`, the eval prices and `PROFILE_PRICES` (D38, D39).
 2. **Greenhouse job descriptions.** Greenhouse's board list carries no description, so 5 of the 15 boards are stored unscored until the per-job fetch is built.
 3. **SerpApi discovery.** It needs an account and a key from the owner, so ask first.
 
