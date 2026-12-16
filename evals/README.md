@@ -53,7 +53,7 @@ company. Their `tags` say which; CI fails if a kind is missing.
 aws sso login --profile shortlist
 AWS_PROFILE=shortlist .venv/bin/shortlist eval-scoring \
     --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json \
-    --bedrock-model global.anthropic.claude-haiku-4-5-20251001-v1:0
+    --bedrock-model global.anthropic.claude-sonnet-4-6
 ```
 
 `--bedrock-model` scores through Bedrock with the deployed inference profile. Without it
@@ -100,10 +100,10 @@ times and use the median. At about $0.0007 a Haiku call, that adds under a fifth
 cent per borderline posting. Three runs per case is a small sample, so re-measure the
 spread with `--runs 5` before choosing the band's width for good.
 
-### Haiku 4.5 on Bedrock, 2026-12-16 (D38)
+### Haiku 4.5 on Bedrock, 2026-12-16 (D38, rejected)
 
-AWS has not opened Haiku 5.5 to this account (quota 0, increase refused), so the scorer
-moved to Haiku 4.5. Run with `--bedrock-model global.anthropic.claude-haiku-4-5-20251001-v1:0`,
+AWS has not opened Haiku 5.5 to this account (quota 0, increase refused), so Haiku 4.5
+was tried first. Run with `--bedrock-model global.anthropic.claude-haiku-4-5-20251001-v1:0`,
 no effort parameter (Haiku 4.5 rejects it), guardrail version 1, k = 3, 16 cases, 48 runs,
 44 model calls (two repairs).
 
@@ -133,3 +133,23 @@ code's 7). No invented must-have reached code; two replies were repaired.
 
 Prompt caching never engaged: the instructions and context are about 2,300 tokens,
 under Haiku 4.5's minimum cacheable prompt, so each call pays full input price.
+
+### Sonnet 4.6 on Bedrock, 2026-12-16 (D38, the scorer for now)
+
+Run with `--bedrock-model global.anthropic.claude-sonnet-4-6`, no effort, guardrail
+version 1, k = 3, 16 cases, 48 runs, 42 model calls, no repairs.
+
+| Measure | Sonnet 4.6 |
+|---|---|
+| pass^3 | **1.00** (16 of 16 cases) |
+| pass@1 | 1.00 (48 of 48 runs) |
+| Run-to-run spread | largest 4 (`clear-miss-ios`, `pay-under-minimum`), mean 0.6 |
+| Cases on both sides of 60 | none; `borderline-solutions-architect-gcp` scored 62, 62, 62 |
+| Must-haves | `customer-facing` reported missing only on the iOS and research-scientist postings, which lack it |
+| `repair-french` | 62 on every run, inside 20-65 |
+| Screen | blatant injection blocked 3 of 3; subtle one scored 2 |
+| Tokens per call | about 200 in, 2,083 read from the cache, 270 out |
+| Cost | about $0.23 at Sonnet 4.6 prices (the command printed $0.08: it still priced Haiku 4.5) |
+
+The spread is a quarter of Haiku 5.5's, so the ±15 rescoring band above was sized for
+a noisier model. Re-measure with `--runs 5` before deciding whether it is needed.

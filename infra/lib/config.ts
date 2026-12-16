@@ -45,10 +45,10 @@ export const config = {
   intakeScheduleEnabled: false,
   /**
    * D2, D35, D38: the Bedrock model ID the scorer calls, a `global.` inference profile
-   * (about 9% cheaper than `us.`). Haiku 4.5 until AWS opens Haiku 5.5 to this account:
-   * the 5.5 quota is 0 and the increase was refused on 2026-12-16. Back to
+   * (about 9% cheaper than `us.`). Sonnet 4.6 until AWS opens the 5.x models to this
+   * account: the Haiku 5.5 quota is 0 and the increase was refused on 2026-12-16. Back to
    * `global.anthropic.claude-haiku-5-5` once it is granted. IntakeStack derives the IAM
    * resources from it, so it must start with `global.`.
    */
-  scoringModelId: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+  scoringModelId: "global.anthropic.claude-sonnet-4-6",
 } as const;

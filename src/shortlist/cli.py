@@ -34,7 +34,7 @@ needs the same sign-ins as ``score``. Run it by hand; CI checks the set without 
 the Claude API, so the run measures the model the Lambda calls.
 
     shortlist eval-scoring --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json \
-        --bedrock-model global.anthropic.claude-haiku-4-5-20251001-v1:0
+        --bedrock-model global.anthropic.claude-sonnet-4-6
 
 ``seed-boards`` loads the boards file into ``company_boards`` through the Data API: new
 boards are added, a changed company name is updated, and a listed board that was disabled

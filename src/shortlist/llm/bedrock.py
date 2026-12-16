@@ -10,8 +10,8 @@ output format into it.
 
 Claude 5.5 models have no in-Region option in us-east-2, so ``modelId`` is a
 cross-Region inference profile (``global.`` or ``us.``), never a bare model ID.
-The same holds for Haiku 4.5, the scorer until AWS opens Haiku 5.5 to this
-account (D38): the global profile is its cheapest route.
+Sonnet 4.6, the scorer until AWS opens the 5.x models to this account (D38),
+is called the same way: the global profile is its cheapest route.
 
 Throttling and server errors are retried here, a bounded number of times, and the
 AWS SDK's own retries are turned off so the two do not multiply. Every other
@@ -180,7 +180,7 @@ def _model_error(error: Exception, model_id: str) -> ModelError:
 
 
 def bedrock_scoring_model(env: Mapping[str, str]) -> LanguageModel:
-    """The scoring model (Haiku 4.5 for now, D38) on Bedrock, from the function's environment.
+    """The scoring model (Sonnet 4.6 for now, D38) on Bedrock, from the function's environment.
 
     - ``SCORING_MODEL_ID``: a ``global.`` or ``us.`` inference profile ID, or its ARN.
     - ``AWS_REGION``: set by Lambda; us-east-2 by default (D33).

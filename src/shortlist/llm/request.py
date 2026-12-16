@@ -21,7 +21,7 @@ class ModelSettings:
 
     model: str
     effort: Effort | None
-    """``None`` sends no effort: Haiku 4.5 rejects the parameter (D38)."""
+    """``None`` sends no effort. Haiku 4.5 rejects the parameter; scoring sends none (D38)."""
     max_tokens: int
     fallback: bool
     """Opt into the server-side retry of a declined request. Haiku has none (D35)."""
@@ -29,9 +29,10 @@ class ModelSettings:
 
 # Decision D2: Sonnet for tailoring; a larger model only if evals justify it.
 TAILORING = ModelSettings("claude-sonnet-5-5", effort="high", max_tokens=16000, fallback=True)
-# Decisions D2, D38: Haiku for scoring, Haiku 4.5 until AWS opens Haiku 5.5 to this account.
-# Haiku 4.5 takes no effort and is not asked to think, so a reply is a few hundred tokens.
-SCORING = ModelSettings("claude-haiku-4-5", effort=None, max_tokens=4000, fallback=False)
+# Decisions D2, D38: Haiku 5.5 was planned for scoring; Sonnet 4.6 scores until AWS opens the
+# 5.x models to this account. Sent with no effort and no thinking, as it was measured; a reply
+# is a few hundred tokens.
+SCORING = ModelSettings("claude-sonnet-4-6", effort=None, max_tokens=4000, fallback=False)
 
 
 def request_params(request: ModelRequest, settings: ModelSettings) -> dict[str, Any]:

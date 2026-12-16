@@ -92,16 +92,16 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **Ohio prices (B22):** every unit price in the estimate is the same in us-east-2 as in us-east-1, and AgentCore Identity is available there (`docs/architecture.md` §11).
 - **The daily run** (`src/shortlist/intake/`, D37): `run_daily` polls the due boards and queues each new or edited posting; the scoring Lambda screens and scores it. The deployed handlers use `data_api_store`, `bedrock_scoring_model` and `s3_scoring_inputs`.
 - **The scoring eval set** (`evals/scoring`): 16 fictional postings. The checks that need no model run in CI; `shortlist eval-scoring` runs the live set by hand. First run on Haiku 5.5, k = 3: pass^3 0.94, pass@1 0.98, $0.03. The score moved up to 15 points between runs (mean 5), and one borderline posting landed on both sides of 60. Recommended, not yet decided by the owner: rescore postings within 15 points of 60 twice more and use the median (`evals/README.md`). `--bedrock-model` runs the set through the deployed profile.
-- **Bedrock access (2026-12-16):** the use-case form is on file and the Anthropic agreements for Haiku 5.5 and Haiku 4.5 are accepted. AWS refused the Haiku 5.5 quota increase on account history; every Claude 5.x quota in the account is 0, in us-east-2 and us-east-1. Haiku 4.5 works (5 million tokens a minute). The profile and fact sheet are in the documents bucket.
-- **D38, proposed (this pull request):** the scorer moves to Haiku 4.5 (`global.anthropic.claude-haiku-4-5-20251001-v1:0`), with no effort parameter. Live eval: pass^3 **0.62**, pass@1 0.69, $0.16. It wrongly calls the must-have `customer-facing` missing in 12 of 48 runs, which held one 72 at 59. Model cost is ten times Haiku 5.5 and nothing caches: about $19 for the first backlog, about $5 a month after.
+- **Bedrock access (2026-12-16):** the use-case form is on file and the Anthropic agreements for Haiku 5.5, Haiku 4.5 and Sonnet 4.6 are accepted. AWS refused the Haiku 5.5 quota increase on account history; every Claude 5.x quota in the account is 0, in us-east-2 and us-east-1. Haiku 4.5 (5 million tokens a minute) and Sonnet 4.6 (6 million) work. The profile and fact sheet are in the documents bucket.
+- **D38, proposed (this pull request):** the scorer moves to Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6`), with no effort parameter. Live eval: pass^3 **1.00**, pass@1 1.00, largest spread 4 points, about $0.23. Haiku 4.5 was tried first and rejected: pass^3 0.62, and it wrongly called the must-have `customer-facing` missing, which held one 72 at 59. Sonnet 4.6 caches the prompt: about $28 for the first backlog, about $8 a month after.
 
 ### Next, in order
 
 1. **Turn on the daily run.** Every piece is built and wired: the Data API store, Claude Haiku on Bedrock, the profile and fact sheet from S3, and `IntakeStack` (D37). The schedule is off (`intakeScheduleEnabled: false` in `infra/lib/config.ts`). Before turning it on:
-   - **Owner:** decide D38. Fix the must-have mistake (a sharper instruction, re-run against both models, about $0.20), try Sonnet 4.6, use the Claude API, or accept 0.62. Then merge and deploy.
-   - One poll run by hand, watched. The first backlog costs about $19 to score on Haiku 4.5 (D38).
+   - **Owner:** review and merge D38 (Sonnet 4.6), then approve the deploy.
+   - One poll run by hand, watched. The first backlog costs about $28 to score on Sonnet 4.6 (D38).
    - Subscribe the owner's email to the `shortlist-alerts` topic, which has no subscriber.
-   - **Owner, later:** file the Haiku 5.5 quota request again; switching back is one config line and `effort="medium"` (D38).
+   - **Owner, later:** file the Haiku 5.5 quota request again; switching back is the profile in `infra/lib/config.ts`, `SCORING` and the eval prices (D38).
 
    That meets M2's "done when" in `docs/build-plan.md`.
 2. **Greenhouse job descriptions.** Greenhouse's board list carries no description, so 5 of the 15 boards are stored unscored until the per-job fetch is built.

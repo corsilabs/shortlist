@@ -311,7 +311,7 @@ def test_bedrock_model_scores_through_the_named_profile(
     monkeypatch.setattr(cli, "bedrock_model", bedrock)
     monkeypatch.setattr(cli, "scoring_model", lambda: pytest.fail("the Claude API was used"))
     monkeypatch.setattr(cli, "guardrail_screen", lambda gid, version: Screen())
-    profile = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+    profile = "global.anthropic.claude-sonnet-4-6"
 
     cli.main(
         [

@@ -24,7 +24,7 @@ from shortlist.llm.bedrock import (
 )
 from shortlist.llm.claude_api import SCORING, TAILORING, request_params
 
-PROFILE = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+PROFILE = "global.anthropic.claude-sonnet-4-6"
 REQUEST = ModelRequest(
     instructions="Score the posting.",
     context='{"skills":["Python"]}',
@@ -118,7 +118,7 @@ def test_the_body_keeps_the_cache_breakpoint_and_schema_and_sends_no_effort() ->
         {"type": "text", "text": REQUEST.context, "cache_control": {"type": "ephemeral"}},
     ]
     assert body["messages"] == [{"role": "user", "content": REQUEST.message}]
-    # D38: Haiku 4.5 rejects the effort parameter, so scoring sends none.
+    # D38: scoring sends no effort, as it was measured.
     assert body["output_config"] == {
         "format": {"type": "json_schema", "schema": dict(REQUEST.schema)},
     }

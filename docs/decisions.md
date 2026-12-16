@@ -335,39 +335,42 @@ Scoring a 5,000-posting first poll costs about $6 once at the §10 central price
 
 ---
 
-### D38. Score with Haiku 4.5 until AWS opens Haiku 5.5 to this account — Proposed, 2026-12-16
+### D38. Score with Sonnet 4.6 until AWS opens the Claude 5.x models to this account — Proposed, 2026-12-16
 
-**What.** The scorer calls Claude Haiku 4.5 through `global.anthropic.claude-haiku-4-5-20251001-v1:0` instead of Haiku 5.5. `ModelSettings.effort` became optional, and scoring sends none, because Haiku 4.5 rejects the parameter. Everything else in D35 stands: the screen, the copied-entry check, the one repair and the three code caps. `shortlist eval-scoring --bedrock-model` runs the eval set through the deployed profile, so the measured model is the one the Lambda calls.
+**What.** The scorer calls Claude Sonnet 4.6 through `global.anthropic.claude-sonnet-4-6` instead of Haiku 5.5. It is sent no effort and no thinking, as it was measured; `ModelSettings.effort` became optional for this, since Haiku 4.5 rejects the parameter. Everything else in D35 stands: the screen, the copied-entry check, the one repair and the three code caps. `shortlist eval-scoring --bedrock-model` runs the eval set through the deployed profile, so the measured model is the one the Lambda calls. This moves scoring up a tier from D2 (Haiku for scoring) for as long as the 5.x models are closed.
 
 **Why.** AWS will not let this account call the Claude 5.x models yet:
-- The applied Haiku 5.5 quota is 0 tokens a minute through both `global.` and `us.`, in us-east-2 and us-east-1. The increase to 10 million was refused on 2026-12-16 ("model access for a given account may depend on factors such as ... account history"; it "is subject to change automatically as time passes").
+- The applied Haiku 5.5 quota is 0 tokens a minute through both `global.` and `us.`, in us-east-2 and us-east-1. The increase to 10 million was refused on 2026-12-16 ("model access for a given account may depend on factors such as ... account history"; it "is subject to change automatically as time passes"). Every Claude 5.x quota in the account is 0.
 - With the use-case form on file and the Marketplace agreement accepted, `InvokeModel` still returns `AccessDeniedException: ... not available for this account`. A call that fails this way is not billed.
-- The Claude 4.x models have default quotas in us-east-2 (Haiku 4.5: 5 million tokens a minute through `global.`). After its agreement was accepted, one call on a fictional posting scored 92 for $0.004.
+- The Claude 4.x models have default quotas in us-east-2 through `global.`: Haiku 4.5 5 million tokens a minute, Sonnet 4.6 6 million. Both agreements were accepted on 2026-12-16, and both models answer.
 
 **Measured** (k = 3, 16 cases, guardrail version 1, `evals/README.md`):
 
-| | Haiku 5.5 (2026-12-14) | Haiku 4.5 (2026-12-16) |
-|---|---|---|
-| pass^3 | 0.94 | 0.62 |
-| pass@1 | 0.98 | 0.69 |
-| Largest / mean spread | 15 / 5.0 | 10 / 3.4 |
-| Cost of the run | $0.03 | $0.16 |
+| | Haiku 5.5 (2026-12-14) | Haiku 4.5 | **Sonnet 4.6** |
+|---|---|---|---|
+| pass^3 | 0.94 | 0.62 | **1.00** |
+| pass@1 | 0.98 | 0.69 | **1.00** |
+| Largest / mean spread | 15 / 5.0 | 10 / 3.4 | **4 / 0.6** |
+| Repairs | 0 | 2 | 0 |
+| Cost of the run | $0.03 | $0.16 | about $0.23 |
 
-Haiku 4.5 is steadier but wrong in two ways. In 12 runs on 5 cases, it reported the owner's must-have `customer-facing` as missing from postings with customer or client work in them (a principal role that meets "our most senior customer executives", a solutions architect role leading "architecture sessions with customer stakeholders"); its rationales treat customer work that is not the centre of the role as missing. Code then keeps the score below 60, so on `borderline-solutions-architect-gcp` it turned a 72 into 59 twice and would have hidden the posting. It also scored the posting that requires fluent French 72 on every run, above the case's 20-65. The clear fits, clear misses, deal breakers, excluded company and both injections all passed.
+Haiku 4.5 failed in two ways. In 12 runs on 5 cases, it reported the owner's must-have `customer-facing` as missing from postings with customer or client work in them (a principal role that meets "our most senior customer executives", a solutions architect role leading "architecture sessions with customer stakeholders"). Code then keeps the score below 60, so on `borderline-solutions-architect-gcp` it turned a 72 into 59 twice and would have hidden the posting. It also scored the posting that requires fluent French 72, above the case's 20-65. Sonnet 4.6 flagged `customer-facing` only on the iOS and research-scientist postings, which lack it; scored the GCP architect 62 and the French posting 62 on every run; and never moved a score by more than 4 points.
 
-**Cost.** Haiku 4.5 is $1.00 / $5.00 per million input / output tokens through `global.`, ten times Haiku 5.5. The shared context (about 2,300 tokens) is under Haiku 4.5's minimum for prompt caching, so every call pays full input price: about $0.0036 a posting for the model and $0.0002 for the screen. The first 5,000-posting backlog costs about $19 instead of $6; the steady state, about $5 a month instead of $1.60.
+**Cost.** Sonnet 4.6 is $3.00 / $15.00 per million input / output tokens through `global.` ($0.30 for a cache read, $3.75 for a cache write). Unlike Haiku 4.5, whose minimum cacheable prompt is longer than the ~2,100-token shared context, Sonnet 4.6 caches it: every eval call read it from the cache. A posting costs about $0.0053 for the model and $0.0002 for the screen, against $0.0012 planned on Haiku 5.5 and $0.0038 on Haiku 4.5. The first 5,000-posting backlog costs about $28 instead of $6; the steady state, about $8 a month instead of $1.60 (about $1 of it is one cache write per 6-hourly run).
 
 **Rejected.**
+- *Haiku 4.5.* A third cheaper, but pass^3 0.62, and its must-have mistake hides postings the owner wants.
 - *Waiting for Haiku 5.5.* Costs nothing, but M2 stalls for an unknown time.
-- *Calling Bedrock from us-east-1.* The applied quota there is 0 too; the 10 million in §11 was AWS's default, not this account's value.
-- *The Claude API until AWS opens up.* Works today and keeps Haiku 5.5, but needs an Anthropic key in Secrets Manager, the SDK in the Lambda bundle and a second deployed provider.
-- *An open-weight model already callable (GPT-OSS-120B, Qwen3, Mistral Large 3).* Cheaper than Haiku 4.5, but drops D2's Claude choice, needs a second adapter (different request format, no prompt caching) and scores lower on public benchmarks.
+- *Calling Bedrock from us-east-1.* The applied quota there is 0 too; the 10 million once noted in §11 was AWS's default, not this account's value.
+- *The Claude API until AWS opens up.* Keeps Haiku 5.5, but needs an Anthropic key in Secrets Manager, the SDK in the Lambda bundle and a second deployed provider.
+- *An open-weight model already callable (GPT-OSS-120B, Qwen3, Mistral Large 3).* Cheaper, but drops D2's Claude choice, needs a second adapter (different request format, no prompt caching) and scores lower on public benchmarks.
 - *GPT-6 Luna.* Haiku 5.5's price, but it goes through the same Marketplace review that refused Claude.
 
 **Consequences.**
-- The must-have mistake has to be fixed or accepted before the schedule is turned on: as measured, some good postings would be left out of the Jobs list. Options: a sharper must-have instruction re-run against both models, Sonnet 4.6 (6 million tokens a minute, a few times the cost), or the Claude API path above.
-- The Haiku 5.5 quota request is filed again later. Going back is one line in `infra/lib/config.ts`, `effort="medium"` in `SCORING`, and an eval run.
-- The scoring Lambda's IAM policy follows `scoringModelId`, so it now allows Haiku 4.5 only.
+- The rescoring band recommended in `evals/README.md` (rescore postings near 60 and take the median) was sized for Haiku 5.5's 15-point spread. At Sonnet 4.6's 4 points it may not be needed; re-measure with `--runs 5` before deciding.
+- The Haiku 5.5 quota request is filed again later. Going back is one line in `infra/lib/config.ts`, `SCORING` back to Haiku 5.5 at `effort="medium"`, the eval prices, and an eval run.
+- M3 tailoring calls for Sonnet 5.5, whose quota is 0 too. Sonnet 4.6 is the likely stand-in there, decided by the tailoring evals.
+- The scoring Lambda's IAM policy follows `scoringModelId`, so it now allows Sonnet 4.6 only.
 
 ## Email and calendar
 
