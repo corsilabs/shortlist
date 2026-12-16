@@ -9,7 +9,7 @@ import { App, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { config } from "../lib/config.js";
 import { DataStack } from "../lib/data-stack.js";
-import { DIFF_ROLE_NAME, DeployAccessStack } from "../lib/deploy-access-stack.js";
+import { BUDGET_NAME, DIFF_ROLE_NAME, DeployAccessStack } from "../lib/deploy-access-stack.js";
 import { GuardrailStack } from "../lib/guardrail-stack.js";
 import { IntakeStack } from "../lib/intake-stack.js";
 
@@ -57,6 +57,10 @@ new IntakeStack(app, "Intake", {
   guardrailVersion: guardrail.version,
   scoringModelId: config.scoringModelId,
   scheduleEnabled: config.intakeScheduleEnabled,
+  spendLimitUsd: config.scoringMonthlyLimitUsd,
+  budgetName: BUDGET_NAME,
+  shutoffUsd: config.budgetShutoffUsd,
+  monthlyBudgetUsd: config.monthlyBudgetUsd,
 });
 
 // cdk-nag checks every stack against the AWS Solutions rules; a finding fails synth.

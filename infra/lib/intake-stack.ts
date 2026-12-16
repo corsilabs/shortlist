@@ -7,6 +7,7 @@ import {
   Validations,
 } from "aws-cdk-lib";
 import { CfnGuardrail, CfnGuardrailVersion } from "aws-cdk-lib/aws-bedrock";
+import { CfnBudgetsAction } from "aws-cdk-lib/aws-budgets";
 import {
   Alarm,
   ComparisonOperator,
@@ -14,7 +15,13 @@ import {
   TreatMissingData,
 } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { PolicyStatement, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
+import {
+  Effect,
+  ManagedPolicy,
+  PolicyStatement,
+  Role,
+  ServicePrincipal,
+} from "aws-cdk-lib/aws-iam";
 import type { IKey } from "aws-cdk-lib/aws-kms";
 import {
   Architecture,
@@ -84,7 +91,23 @@ export interface IntakeStackProps extends StackProps {
   readonly scoringModelId: string;
   /** Whether the 6-hourly schedule fires. */
   readonly scheduleEnabled: boolean;
+  /** D39: the most screening and scoring may spend in a calendar month, in US dollars. */
+  readonly spendLimitUsd: number;
+  /** D39: the account budget the shutoff acts on. */
+  readonly budgetName: string;
+  /** D39: the month's actual spend, in US dollars, at which the shutoff fires. */
+  readonly shutoffUsd: number;
+  /** The account budget's monthly limit, in US dollars; the shutoff must fire below it. */
+  readonly monthlyBudgetUsd: number;
 }
+
+/** D39: what the shutoff denies the intake roles: every model call, screen and queue send. */
+export const SHUTOFF_ACTIONS = [
+  "bedrock:ApplyGuardrail",
+  "bedrock:InvokeModel",
+  "bedrock:InvokeModelWithResponseStream",
+  "sqs:SendMessage",
+] as const;
 
 /**
  * The scheduled intake run (D37): two Lambdas joined by an SQS queue.
@@ -97,6 +120,9 @@ export interface IntakeStackProps extends StackProps {
  *   message is retried; after the third receive it moves to the dead-letter queue.
  * - **Alarms.** Any message in the dead-letter queue, and any failed poll, notify the
  *   `shortlist-alerts` topic. The topic has no subscriber yet.
+ * - **Spend limit (D39).** Both Lambdas get `MONTHLY_SPEND_LIMIT_USD`: the scorer stops
+ *   scoring and the poll stops queueing once the month's counted spend reaches it. If AWS's
+ *   own bill reaches the shutoff anyway, AWS Budgets attaches a deny policy to both roles.
  *
  * Each Lambda has its own role, and every permission is written out here and pinned in
  * test/intake-stack.test.ts.
@@ -121,6 +147,17 @@ export class IntakeStack extends Stack {
         `scoringModelId must be a global. inference profile: ${props.scoringModelId}`,
       );
     }
+    if (
+      !(props.spendLimitUsd > 0) ||
+      !(props.spendLimitUsd < props.shutoffUsd) ||
+      !(props.shutoffUsd < props.monthlyBudgetUsd)
+    ) {
+      throw new Error(
+        "need 0 < spendLimitUsd < shutoffUsd < monthlyBudgetUsd (D39): " +
+          `${String(props.spendLimitUsd)}, ${String(props.shutoffUsd)}, ${String(props.monthlyBudgetUsd)}`,
+      );
+    }
+    const spendLimit = { MONTHLY_SPEND_LIMIT_USD: String(props.spendLimitUsd) };
 
     // --- Queues --------------------------------------------------------------------------
     // SQS-managed encryption: the messages are public postings, and a customer-managed key
@@ -152,7 +189,7 @@ export class IntakeStack extends Stack {
       handler: "shortlist.intake.handler.poll_handler",
       code,
       timeout: INTAKE.pollTimeout,
-      environment: { ...database, SCORING_QUEUE_URL: queue.queueUrl },
+      environment: { ...database, ...spendLimit, SCORING_QUEUE_URL: queue.queueUrl },
     });
     this.pollFunction = poll.fn;
     this.allowDatabase(poll.role, props);
@@ -175,6 +212,7 @@ export class IntakeStack extends Stack {
         GUARDRAIL_ID: props.guardrail.attrGuardrailId,
         GUARDRAIL_VERSION: props.guardrailVersion.attrVersion,
         SCORING_MODEL_ID: props.scoringModelId,
+        ...spendLimit,
       },
     });
     this.scoringFunction = scoring.fn;
@@ -296,6 +334,70 @@ export class IntakeStack extends Stack {
       evaluationPeriods: 1,
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(notify);
+
+    // --- Spend shutoff (D39) ---------------------------------------------------------------
+    // The backstop to the limit in code. AWS Budgets reads the bill, which runs hours behind,
+    // and at the shutoff attaches this policy to both roles: an explicit deny that no allow
+    // overrides. It stays attached until reversed by hand in the Budgets console.
+    const spendStop = new ManagedPolicy(this, "SpendStop", {
+      managedPolicyName: "shortlist-spend-stop",
+      description: "Attached by AWS Budgets at the spend shutoff: no model calls or queueing (D39)",
+      statements: [
+        new PolicyStatement({
+          sid: "StopSpending",
+          effect: Effect.DENY,
+          actions: [...SHUTOFF_ACTIONS],
+          resources: ["*"],
+        }),
+      ],
+    });
+    Validations.of(spendStop).acknowledge({
+      id: "AwsSolutions-IAM5",
+      reason: "A deny on every resource: it stops all model calls and sends, and grants nothing.",
+    });
+    const shutoffRole = new Role(this, "ShutoffRole", {
+      assumedBy: new ServicePrincipal("budgets.amazonaws.com", {
+        conditions: {
+          StringEquals: { "aws:SourceAccount": this.account },
+          ArnLike: { "aws:SourceArn": `arn:${this.partition}:budgets::${this.account}:budget/*` },
+        },
+      }),
+      description: "Lets AWS Budgets attach the spend-stop policy to the intake roles (D39)",
+    });
+    shutoffRole.addToPolicy(
+      new PolicyStatement({
+        sid: "AttachSpendStop",
+        actions: ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+        resources: [poll.role.roleArn, scoring.role.roleArn],
+        conditions: { ArnEquals: { "iam:PolicyARN": spendStop.managedPolicyArn } },
+      }),
+    );
+    alerts.addToResourcePolicy(
+      new PolicyStatement({
+        sid: "BudgetsPublish",
+        principals: [new ServicePrincipal("budgets.amazonaws.com")],
+        actions: ["sns:Publish"],
+        resources: [alerts.topicArn],
+        conditions: { StringEquals: { "aws:SourceAccount": this.account } },
+      }),
+    );
+    const shutoff = new CfnBudgetsAction(this, "SpendShutoff", {
+      budgetName: props.budgetName,
+      actionType: "APPLY_IAM_POLICY",
+      approvalModel: "AUTOMATIC",
+      notificationType: "ACTUAL",
+      actionThreshold: { type: "ABSOLUTE_VALUE", value: props.shutoffUsd },
+      definition: {
+        iamActionDefinition: {
+          policyArn: spendStop.managedPolicyArn,
+          roles: [poll.role.roleName, scoring.role.roleName],
+        },
+      },
+      executionRoleArn: shutoffRole.roleArn,
+      subscribers: [{ type: "SNS", address: alerts.topicArn }],
+    });
+    // The role's policy and the topic's policy must exist before Budgets checks them.
+    shutoff.node.addDependency(shutoffRole, alerts);
 
     new CfnOutput(this, "ScoringQueueUrl", { value: queue.queueUrl });
     new CfnOutput(this, "ScoringDeadLetterQueueUrl", { value: deadLetterQueue.queueUrl });

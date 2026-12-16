@@ -371,6 +371,38 @@ Haiku 4.5 failed in two ways. In 12 runs on 5 cases, it reported the owner's mus
 - The Haiku 5.5 quota request is filed again later. Going back is one line in `infra/lib/config.ts`, `SCORING` back to Haiku 5.5 at `effort="medium"`, the eval prices, and an eval run.
 - M3 tailoring calls for Sonnet 5.5, whose quota is 0 too. Sonnet 4.6 is the likely stand-in there, decided by the tailoring evals.
 - The scoring Lambda's IAM policy follows `scoringModelId`, so it now allows Sonnet 4.6 only.
+- **Measured live, 2026-12-16 (D39):** the first 92 real postings cost about $0.010 each for the model, twice the eval's figure: real postings are longer and the replies run about 400 output tokens. The backlog of 4,093 postings would cost about $45, not $28.
+
+### D39. A $50 monthly limit: a spend count in code, then an automatic shutoff — Proposed, 2026-12-16
+
+**What.** The owner asked for "a hard limit of 50 dollars usage per month. i dont want to go over that at all". AWS has no setting that stops a bill at a figure, so the limit is built in three lines, each one below the next:
+
+| Line | Where | What happens |
+|---|---|---|
+| $35 of screening and scoring in the month (UTC) | Code, `src/shortlist/intake/spend.py` | Before each posting, the scoring Lambda reads the month's total from `monthly_spend`. If the posting might not fit (a $0.25 reserve, the worst case of one posting), it is not screened or scored: its `dispatched_hash` is cleared, so it stays pending, and the message is deleted. After each posting, the cost of its calls, priced from the reply's token counts, is added in one statement. The poll reads the total once per run and queues nothing once it is spent. |
+| $45 of actual spend in the account | AWS Budgets action on `shortlist-monthly`, in `IntakeStack` | Budgets attaches `shortlist-spend-stop` to both intake roles: an explicit deny on every Bedrock call, every screen and every queue send. It notifies `shortlist-alerts`. It stays attached until reversed by hand in the Budgets console. |
+| $50 | The existing budget | Emails at 80% of actual spend and when the month is forecast to pass 100%. |
+
+Both Lambdas refuse to start without `MONTHLY_SPEND_LIMIT_USD`, and the scorer refuses a model it has no price for: a missing limit stops the work rather than lifting the limit. `IntakeStack` refuses limits out of order (0 < $35 < $45 < $50).
+
+**Why this shape.**
+- Only the code line acts at once. AWS bills Bedrock hours after the calls, so a budget reads spend late; at the measured rate (two scoring Lambdas, about $0.011 a posting) a lag of several hours could pass $50 before Budgets acts. The code counts the same tokens Bedrock bills, before the next call.
+- The Budgets action backs up the code. A bug in the count, a price that drifts or a cost outside scoring would otherwise go unchecked until the bill.
+- $15 is left between the code limit and $50: the rest of the account (about $3 a month: Aurora, KMS, Secrets Manager) and spend not yet billed. The ledger also misses the ~$1 the first live run spent before it existed.
+- Deferred postings are not lost and not failed: they stay pending, are not sent to the dead-letter queue, and the first poll of the next month queues them.
+
+**Rejected.**
+- *A budget alert alone.* It already existed; it emails and stops nothing.
+- *A Budgets action alone.* Hours late, for the reason above.
+- *Cutting Bedrock with a service control policy.* An SCP is attached from the organization's management account, which the pipeline does not deploy to; the IAM deny does the same for the two roles that spend.
+- *Counting with CloudWatch's Bedrock token metrics.* Minutes late and account-wide; the reply's own counts are exact and per posting.
+- *A cheaper model to fit the backlog under $50.* Haiku 4.5 failed the evals (D38). The limit spreads the backlog over two months instead.
+
+**Consequences.**
+- The 4,093-posting backlog takes about two months: about 3,100 postings in December, the rest in January, then about 1,300 new postings a month (about $14).
+- **M3 must join the same count.** Tailoring at §10's central estimate adds about $17 a month; with scoring at its measured cost the central total is about $44, and the high case passes $50. Tailoring's calls have to add to `monthly_spend` and check it too, and the split between scoring and tailoring is the owner's to choose.
+- A shutoff that fires needs a person: reverse the action in the Budgets console once the cause is understood.
+- Prices are in code (`PROFILE_PRICES`). A new model needs its price there first, or the scorer will not start.
 
 ## Email and calendar
 

@@ -6,7 +6,7 @@ SQLite and checks that every statement of an open transaction names it; nothing
 here reaches AWS. The companies and postings are fictional.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -117,7 +117,12 @@ def test_reads_and_single_writes_hold_no_transaction() -> None:
     store.board_postings(BOARD.id)
     store.get_posting(KEY)
     store.mark_dispatched(KEY, "h1")
-    assert fake.calls == ["execute_statement"] * 4
+    store.put_back(KEY, "h1")
+    store.month_spend(date(2026, 12, 1))
+    # One statement, so two scoring Lambdas adding at once cannot lose a sum (D39).
+    store.add_spend(date(2026, 12, 1), 5, NOW)
+    assert fake.calls == ["execute_statement"] * 7
+    assert fake.rows("select month, micros from monthly_spend") == [("2026-12-01", 5)]
 
 
 def test_every_statement_is_fixed_text_and_values_travel_as_parameters() -> None:
@@ -126,6 +131,9 @@ def test_every_statement_is_fixed_text_and_values_travel_as_parameters() -> None
     store.save_poll(poll(seen=("j1",), missed={}))
     store.save_poll(poll(missed={"j1": 2}))
     store.mark_dispatched(KEY, "h1")
+    store.put_back(KEY, "h1")
+    store.add_spend(date(2026, 12, 1), 5, NOW)
+    store.month_spend(date(2026, 12, 1))
     store.enabled_boards()
     store.board_postings(BOARD.id)
     store.get_posting(KEY)

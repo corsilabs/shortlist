@@ -89,7 +89,7 @@ What each service does in this system, how to configure it, and what goes wrong.
 - **CloudWatch, X-Ray/ADOT.** One trace per application, keyed by execution ARN.
 - **Bedrock invocation logging.** KMS-encrypted, with a retention period.
 - **KMS, Secrets Manager.** Customer-managed key for the token vault and buckets; SerpApi key and Google client secret in Secrets Manager.
-- **CloudTrail, Budgets.** Audit trail; an alarm at a monthly cost threshold.
+- **CloudTrail, Budgets.** Audit trail; the $50 `shortlist-monthly` budget emails at 80% and on a forecast overrun. Its action (D39) attaches `shortlist-spend-stop` to the intake roles at $45 actual. Budgets reads the bill hours late, so the first stop is the spend count in code. An action that has fired stays until reversed in the Budgets console.
 
 ### CDK, deployed by GitHub Actions (D32)
 - **Role.** All infrastructure as TypeScript, one stack per concern. GitHub Actions runs `cdk synth` and `cdk diff` on pull requests and `cdk deploy` on merges to `main`, with the eval suite between dev and prod.

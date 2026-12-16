@@ -34,7 +34,7 @@ import uuid
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 from shortlist.discovery.poll import CLOSE_AFTER_MISSES
@@ -262,6 +262,19 @@ where id = cast(:id as uuid) and content_hash = :assessed_hash"""
 _MARK_DISPATCHED = """update postings set dispatched_hash = :dispatched_hash
 where id = cast(:id as uuid) and content_hash = :assessed_hash"""
 
+_PUT_BACK = """update postings set dispatched_hash = null
+where id = cast(:id as uuid) and content_hash = :assessed_hash"""
+
+_MONTH_SPEND = "select micros from monthly_spend where month = cast(:month as date)"
+
+# One statement, so two scoring Lambdas adding at once cannot lose either sum.
+_ADD_SPEND = """insert into monthly_spend (month, micros, updated_at)
+values (cast(:month as date), :micros, cast(:at as timestamptz))
+on conflict (month) do update set
+  micros = monthly_spend.micros + excluded.micros,
+  updated_at = excluded.updated_at
+returning micros"""
+
 # Seeding writes only what the boards file owns. The poller's columns (etag,
 # last_polled_at, last_status, failures, next_poll_after) are never named here.
 _UPSERT_BOARD = """insert into company_boards
@@ -423,6 +436,23 @@ class DataApiPostingStore:
             "assessed_hash": content_hash,
         }
         return self.api.updated(_MARK_DISPATCHED, values) == 1
+
+    def put_back(self, posting_id: str, content_hash: str) -> bool:
+        if not _is_uuid(posting_id):
+            return False
+        values: dict[str, Value] = {"id": posting_id, "assessed_hash": content_hash}
+        return self.api.updated(_PUT_BACK, values) == 1
+
+    def month_spend(self, month: date) -> int:
+        rows = self.api.query(_MONTH_SPEND, {"month": month.isoformat()})
+        return int(rows[0][0]) if rows else 0
+
+    def add_spend(self, month: date, micros: int, at: datetime) -> int:
+        if micros < 0:
+            raise ValueError("spend cannot be negative")
+        values: dict[str, Value] = {"month": month.isoformat(), "micros": micros, "at": at}
+        [[total]] = self.api.query(_ADD_SPEND, values)
+        return int(total)
 
     def apply_board_plan(self, plan: SeedPlan) -> None:
         """Write a seeding plan in one transaction: all of it, or none."""

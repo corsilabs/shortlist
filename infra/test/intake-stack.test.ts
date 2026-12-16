@@ -18,7 +18,7 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { config } from "../lib/config.js";
 import { DataStack } from "../lib/data-stack.js";
-import { DIFF_ROLE_NAME } from "../lib/deploy-access-stack.js";
+import { BUDGET_NAME, DIFF_ROLE_NAME } from "../lib/deploy-access-stack.js";
 import { GuardrailStack } from "../lib/guardrail-stack.js";
 import {
   intakeCodeHash,
@@ -27,7 +27,7 @@ import {
   PYTHON_SOURCE,
   SCHEMA_SOURCE,
 } from "../lib/intake-code.js";
-import { DATA_API_ACTIONS, INTAKE, IntakeStack } from "../lib/intake-stack.js";
+import { DATA_API_ACTIONS, INTAKE, IntakeStack, SHUTOFF_ACTIONS } from "../lib/intake-stack.js";
 
 const ACCOUNT = "111111111111";
 const REGION = config.region;
@@ -68,6 +68,10 @@ function build(app: App, scheduleEnabled: boolean = config.intakeScheduleEnabled
     guardrailVersion: guardrail.version,
     scoringModelId: config.scoringModelId,
     scheduleEnabled,
+    spendLimitUsd: config.scoringMonthlyLimitUsd,
+    budgetName: BUDGET_NAME,
+    shutoffUsd: config.budgetShutoffUsd,
+    monthlyBudgetUsd: config.monthlyBudgetUsd,
   });
   return { guardrail, data, intake };
 }
@@ -147,30 +151,52 @@ const databaseStatements = (): Json[] => [
 const PROFILE_ARN = `arn:aws:bedrock:us-east-2:${ACCOUNT}:inference-profile/global.anthropic.claude-sonnet-4-6`;
 
 describe("config", () => {
-  test("the schedule ships disabled, and the scorer uses the global Haiku 5.5 profile", () => {
+  test("the schedule ships disabled, and the scorer uses the global Sonnet 4.6 profile", () => {
     assert.equal(config.intakeScheduleEnabled, false);
     assert.equal(config.scoringModelId, "global.anthropic.claude-sonnet-4-6");
   });
 
-  test("a model ID that is not a global. profile is refused", () => {
-    const other = new App({ context: CONTEXT });
-    const built = build(other);
-    assert.throws(
-      () =>
-        new IntakeStack(other, "Other", {
-          env: { account: ACCOUNT, region: REGION },
-          cluster: built.data.cluster,
-          secretArn: built.data.secretArn,
-          databaseName: config.data.databaseName,
-          dataKey: built.data.key,
-          documents: built.data.documents,
-          guardrail: built.guardrail.guardrail,
-          guardrailVersion: built.guardrail.version,
-          scoringModelId: "us.anthropic.claude-haiku-5-5",
-          scheduleEnabled: false,
-        }),
-      /global\./,
+  /** Another IntakeStack with some props changed, to check what the constructor refuses. */
+  function other(changes: Partial<ConstructorParameters<typeof IntakeStack>[2]>): () => void {
+    const app2 = new App({ context: CONTEXT });
+    const built = build(app2);
+    return () =>
+      new IntakeStack(app2, "Other", {
+        env: { account: ACCOUNT, region: REGION },
+        cluster: built.data.cluster,
+        secretArn: built.data.secretArn,
+        databaseName: config.data.databaseName,
+        dataKey: built.data.key,
+        documents: built.data.documents,
+        guardrail: built.guardrail.guardrail,
+        guardrailVersion: built.guardrail.version,
+        scoringModelId: config.scoringModelId,
+        scheduleEnabled: false,
+        spendLimitUsd: config.scoringMonthlyLimitUsd,
+        budgetName: BUDGET_NAME,
+        shutoffUsd: config.budgetShutoffUsd,
+        monthlyBudgetUsd: config.monthlyBudgetUsd,
+        ...changes,
+      });
+  }
+
+  test("the limits sit in order under the $50 budget (D39)", () => {
+    assert.deepEqual(
+      [config.scoringMonthlyLimitUsd, config.budgetShutoffUsd, config.monthlyBudgetUsd],
+      [35, 45, 50],
     );
+    for (const changes of [
+      { spendLimitUsd: 0 },
+      { spendLimitUsd: 45 },
+      { shutoffUsd: 50 },
+      { spendLimitUsd: Number.NaN },
+    ]) {
+      assert.throws(other(changes), /spendLimitUsd < shutoffUsd/, JSON.stringify(changes));
+    }
+  });
+
+  test("a model ID that is not a global. profile is refused", () => {
+    assert.throws(other({ scoringModelId: "us.anthropic.claude-haiku-5-5" }), /global\./);
   });
 });
 
@@ -320,6 +346,7 @@ describe("Lambdas", () => {
         DB_CLUSTER_ARN: ref(data.cluster.clusterArn),
         DB_SECRET_ARN: ref(data.secretArn),
         DB_NAME: "shortlist",
+        MONTHLY_SPEND_LIMIT_USD: "35",
         SCORING_QUEUE_URL: { Ref: queue.id },
       },
     });
@@ -335,19 +362,20 @@ describe("Lambdas", () => {
         GUARDRAIL_ID: ref(guardrail.guardrail.attrGuardrailId),
         GUARDRAIL_VERSION: ref(guardrail.version.attrVersion),
         SCORING_MODEL_ID: "global.anthropic.claude-sonnet-4-6",
+        MONTHLY_SPEND_LIMIT_USD: "35",
       },
     });
   });
 });
 
 describe("permissions", () => {
-  test("three roles, each with one inline policy and no managed policy", () => {
+  test("four roles, each with one inline policy and no managed policy", () => {
     const roles = Object.values(template.findResources("AWS::IAM::Role"));
-    assert.equal(roles.length, 3);
+    assert.equal(roles.length, 4);
     for (const role of roles) {
       assert.equal((role["Properties"] as Json)["ManagedPolicyArns"], undefined);
     }
-    template.resourceCountIs("AWS::IAM::Policy", 3);
+    template.resourceCountIs("AWS::IAM::Policy", 4);
   });
 
   test("the poll may use the database, decrypt its secret and send to the queue", () => {
@@ -444,7 +472,7 @@ describe("permissions", () => {
 describe("alarms", () => {
   const topic = only("AWS::SNS::Topic");
 
-  test("the alerts topic has no subscriber and refuses requests without TLS", () => {
+  test("the alerts topic has no subscriber, refuses requests without TLS, and takes budget alerts", () => {
     assert.equal(topic.props["TopicName"], "shortlist-alerts");
     template.resourceCountIs("AWS::SNS::Subscription", 0);
     template.hasResourceProperties("AWS::SNS::TopicPolicy", {
@@ -454,6 +482,14 @@ describe("alarms", () => {
             Effect: "Deny",
             Condition: { Bool: { "aws:SecureTransport": "false" } },
           }),
+          {
+            Sid: "BudgetsPublish",
+            Effect: "Allow",
+            Principal: { Service: "budgets.amazonaws.com" },
+            Action: "sns:Publish",
+            Resource: { Ref: topic.id },
+            Condition: { StringEquals: { "aws:SourceAccount": ACCOUNT } },
+          },
         ],
       },
     });
@@ -572,6 +608,91 @@ describe("Lambda bundle", () => {
 
   test("both Lambdas run the same asset", () => {
     assert.deepEqual(poll.props["Code"], scoring.props["Code"]);
+  });
+});
+
+describe("spend shutoff (D39)", () => {
+  const stop = only("AWS::IAM::ManagedPolicy");
+  const action = only("AWS::Budgets::BudgetsAction");
+  const shutoffRole = find("AWS::IAM::Role", {
+    AssumeRolePolicyDocument: Match.objectLike({
+      Statement: [Match.objectLike({ Principal: { Service: "budgets.amazonaws.com" } })],
+    }),
+  });
+
+  test("the stop policy denies every model call, screen and queue send, and grants nothing", () => {
+    assert.equal(stop.props["ManagedPolicyName"], "shortlist-spend-stop");
+    assert.deepEqual((stop.props["PolicyDocument"] as Json)["Statement"], [
+      { Sid: "StopSpending", Effect: "Deny", Action: [...SHUTOFF_ACTIONS], Resource: "*" },
+    ]);
+    assert.equal(stop.props["Roles"], undefined);
+  });
+
+  test("Budgets attaches it to both intake roles at $45 actual, without asking", () => {
+    assert.deepEqual(
+      {
+        BudgetName: action.props["BudgetName"],
+        ActionType: action.props["ActionType"],
+        ApprovalModel: action.props["ApprovalModel"],
+        NotificationType: action.props["NotificationType"],
+        ActionThreshold: action.props["ActionThreshold"],
+      },
+      {
+        BudgetName: "shortlist-monthly",
+        ActionType: "APPLY_IAM_POLICY",
+        ApprovalModel: "AUTOMATIC",
+        NotificationType: "ACTUAL",
+        ActionThreshold: { Type: "ABSOLUTE_VALUE", Value: 45 },
+      },
+    );
+    assert.deepEqual(action.props["Definition"], {
+      IamActionDefinition: {
+        PolicyArn: { Ref: stop.id },
+        Roles: [{ Ref: roleOf(poll) }, { Ref: roleOf(scoring) }],
+      },
+    });
+    assert.deepEqual(action.props["ExecutionRoleArn"], { "Fn::GetAtt": [shutoffRole.id, "Arn"] });
+    assert.deepEqual(action.props["Subscribers"], [
+      { Type: "SNS", Address: { Ref: only("AWS::SNS::Topic").id } },
+    ]);
+  });
+
+  test("its role trusts only this account's budgets and may attach only the stop policy", () => {
+    assert.deepEqual(
+      ((shutoffRole.props["AssumeRolePolicyDocument"] as Json)["Statement"] as Json[])[0],
+      {
+        Effect: "Allow",
+        Principal: { Service: "budgets.amazonaws.com" },
+        Action: "sts:AssumeRole",
+        Condition: {
+          StringEquals: { "aws:SourceAccount": ACCOUNT },
+          ArnLike: { "aws:SourceArn": `arn:aws:budgets::${ACCOUNT}:budget/*` },
+        },
+      },
+    );
+    assert.deepEqual(statements(shutoffRole.id), [
+      {
+        Sid: "AttachSpendStop",
+        Effect: "Allow",
+        Action: ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+        Resource: [
+          { "Fn::GetAtt": [roleOf(poll), "Arn"] },
+          { "Fn::GetAtt": [roleOf(scoring), "Arn"] },
+        ],
+        Condition: { ArnEquals: { "iam:PolicyARN": { Ref: stop.id } } },
+      },
+    ]);
+  });
+
+  test("the action waits for its role's policy and the topic's policy", () => {
+    const resources = template.toJSON()["Resources"] as Record<string, Json>;
+    const dependsOn = (resources[action.id] as Json)["DependsOn"] as string[];
+    const policy = Object.keys(template.findResources("AWS::IAM::Policy")).find((id) =>
+      id.startsWith("ShutoffRole"),
+    );
+    const topicPolicy = Object.keys(template.findResources("AWS::SNS::TopicPolicy"))[0];
+    assert.ok(policy && dependsOn.includes(policy), "role policy");
+    assert.ok(topicPolicy && dependsOn.includes(topicPolicy), "topic policy");
   });
 });
 
