@@ -20,7 +20,8 @@ class ModelSettings:
     """Which model a step uses and how hard it works. One value per step, below."""
 
     model: str
-    effort: Effort
+    effort: Effort | None
+    """``None`` sends no effort. Haiku 4.5 rejects the parameter; scoring sends none (D38)."""
     max_tokens: int
     fallback: bool
     """Opt into the server-side retry of a declined request. Haiku has none (D35)."""
@@ -28,8 +29,10 @@ class ModelSettings:
 
 # Decision D2: Sonnet for tailoring; a larger model only if evals justify it.
 TAILORING = ModelSettings("claude-sonnet-5-5", effort="high", max_tokens=16000, fallback=True)
-# Decision D2: Haiku for scoring. Its replies are short; the limit leaves room for thinking.
-SCORING = ModelSettings("claude-haiku-5-5", effort="medium", max_tokens=8000, fallback=False)
+# Decisions D2, D38: Haiku 5.5 was planned for scoring; Sonnet 4.6 scores until AWS opens the
+# 5.x models to this account. Sent with no effort and no thinking, as it was measured; a reply
+# is a few hundred tokens.
+SCORING = ModelSettings("claude-sonnet-4-6", effort=None, max_tokens=4000, fallback=False)
 
 
 def request_params(request: ModelRequest, settings: ModelSettings) -> dict[str, Any]:
@@ -49,10 +52,11 @@ def request_params(request: ModelRequest, settings: ModelSettings) -> dict[str, 
         ],
         "messages": [{"role": "user", "content": request.message}],
         "output_config": {
-            "effort": settings.effort,
             "format": {"type": "json_schema", "schema": dict(request.schema)},
         },
     }
+    if settings.effort is not None:
+        params["output_config"]["effort"] = settings.effort
     if settings.fallback:
         # If a safety classifier declines the request, the service retries it once on the
         # model it recommends for that case. ``ModelReply.model`` records which one answered.

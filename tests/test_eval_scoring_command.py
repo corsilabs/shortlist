@@ -170,11 +170,11 @@ def test_a_screen_that_gives_no_verdict_fails_the_run_and_calls_no_model() -> No
 def test_the_run_stops_before_the_budget_is_exceeded() -> None:
     model = Model()
 
-    result = run_live(SUITE, Screen(), model, k=3, budget_usd=0.012)
+    result = run_live(SUITE, Screen(), model, k=3, budget_usd=0.12)
 
     assert result.stopped is not None
     assert "budget" in result.stopped
-    assert result.cost_usd <= 0.012
+    assert result.cost_usd <= 0.12
     runs = sum(len(c.runs) for c in result.cases)
     assert 0 < runs < 3 * len(SUITE.cases)
     assert result.pass_k is not None
@@ -296,3 +296,38 @@ def test_a_suite_that_cannot_be_read_is_refused(
 
     assert code == 1
     assert model.requests == []
+
+
+def test_bedrock_model_scores_through_the_named_profile(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    profiles: list[str] = []
+    model = Model()
+
+    def bedrock(profile_id: str) -> Model:
+        profiles.append(profile_id)
+        return model
+
+    monkeypatch.setattr(cli, "bedrock_model", bedrock)
+    monkeypatch.setattr(cli, "scoring_model", lambda: pytest.fail("the Claude API was used"))
+    monkeypatch.setattr(cli, "guardrail_screen", lambda gid, version: Screen())
+    profile = "global.anthropic.claude-sonnet-4-6"
+
+    cli.main(
+        [
+            "eval-scoring",
+            "--guardrail-id",
+            "gr",
+            "--guardrail-version",
+            "1",
+            "--runs",
+            "1",
+            "--bedrock-model",
+            profile,
+            "--out",
+            str(tmp_path / "eval.json"),
+        ]
+    )
+
+    assert profiles == [profile]
+    assert model.requests

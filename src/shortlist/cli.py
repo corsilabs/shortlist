@@ -30,8 +30,11 @@ services: it needs AWS credentials (``aws sso login --profile shortlist``, then
 scored ``--runs`` times through the same screen and model as ``score``. It reports pass^k
 and the run-to-run spread of the scores, and stops before ``--budget-usd`` is passed. It
 needs the same sign-ins as ``score``. Run it by hand; CI checks the set without a model.
+``--bedrock-model`` scores through Bedrock with the deployed inference profile instead of
+the Claude API, so the run measures the model the Lambda calls.
 
-    shortlist eval-scoring --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json
+    shortlist eval-scoring --guardrail-id ID --guardrail-version 1 --out out/eval-scoring.json \
+        --bedrock-model global.anthropic.claude-sonnet-4-6
 
 ``seed-boards`` loads the boards file into ``company_boards`` through the Data API: new
 boards are added, a changed company name is updated, and a listed board that was disabled
@@ -166,7 +169,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     evals.add_argument("--guardrail-id", required=True)
     evals.add_argument("--guardrail-version", required=True)
     evals.add_argument("--runs", type=int, default=3, help="runs per case (the k of pass^k)")
-    evals.add_argument("--budget-usd", type=float, default=0.10, help="stop before spending more")
+    evals.add_argument("--budget-usd", type=float, default=0.50, help="stop before spending more")
+    evals.add_argument(
+        "--bedrock-model",
+        metavar="PROFILE_ID",
+        help="score through Bedrock with this inference profile, as deployed, "
+        "instead of the Claude API",
+    )
     evals.add_argument(
         "--case", action="append", default=[], help="run only this case; may be repeated"
     )
@@ -212,6 +221,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _eval_scoring(
             args.suite,
             lambda: guardrail_screen(args.guardrail_id, args.guardrail_version),
+            (lambda: bedrock_model(args.bedrock_model)) if args.bedrock_model else scoring_model,
             args.runs,
             args.budget_usd,
             args.case,
@@ -308,6 +318,13 @@ def scoring_model() -> LanguageModel:
     return ClaudeApiModel(SCORING)
 
 
+def bedrock_model(profile_id: str) -> LanguageModel:
+    """The scorer as deployed: ``profile_id`` on Bedrock in this Region (D33, D38)."""
+    from shortlist.llm.bedrock import bedrock_scoring_model
+
+    return bedrock_scoring_model({"SCORING_MODEL_ID": profile_id, "AWS_REGION": REGION})
+
+
 def guardrail_screen(guardrail_id: str, version: str) -> PromptScreen:
     """The injection screen the ``score`` command uses. Tests replace this with a fake.
 
@@ -391,6 +408,7 @@ def _score(
 def _eval_scoring(
     suite_dir: Path,
     screen: Callable[[], PromptScreen],
+    model: Callable[[], LanguageModel],
     runs: int,
     budget_usd: float,
     only: Sequence[str],
@@ -419,7 +437,7 @@ def _eval_scoring(
             print(f"        {failure}")
 
     result = run_live(
-        suite, screen(), scoring_model(), k=runs, budget_usd=budget_usd, only=only, on_run=show
+        suite, screen(), model(), k=runs, budget_usd=budget_usd, only=only, on_run=show
     )
     for line in summary_lines(result):
         print(line)

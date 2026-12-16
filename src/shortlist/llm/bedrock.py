@@ -2,13 +2,16 @@
 
 The request body is the Claude API request from ``claude_api.request_params``,
 with the model moved to ``modelId`` and Bedrock's ``anthropic_version`` added. So
-the instructions, the cache breakpoint after the context, the effort and the JSON
-Schema reach Bedrock exactly as they reach the Claude API, and an eval run on one
-holds for the other. Converse was not used: it has its own message shape, so this
-module would have to translate caching, effort and the output format into it.
+the instructions, the cache breakpoint after the context, the effort (when the
+step sets one) and the JSON Schema reach Bedrock exactly as they reach the Claude
+API, and an eval run on one holds for the other. Converse was not used: it has its
+own message shape, so this module would have to translate caching, effort and the
+output format into it.
 
 Claude 5.5 models have no in-Region option in us-east-2, so ``modelId`` is a
 cross-Region inference profile (``global.`` or ``us.``), never a bare model ID.
+Sonnet 4.6, the scorer until AWS opens the 5.x models to this account (D38),
+is called the same way: the global profile is its cheapest route.
 
 Throttling and server errors are retried here, a bounded number of times, and the
 AWS SDK's own retries are turned off so the two do not multiply. Every other
@@ -177,7 +180,7 @@ def _model_error(error: Exception, model_id: str) -> ModelError:
 
 
 def bedrock_scoring_model(env: Mapping[str, str]) -> LanguageModel:
-    """The scoring model (Haiku 5.5, D35) on Bedrock, from the function's environment.
+    """The scoring model (Sonnet 4.6 for now, D38) on Bedrock, from the function's environment.
 
     - ``SCORING_MODEL_ID``: a ``global.`` or ``us.`` inference profile ID, or its ARN.
     - ``AWS_REGION``: set by Lambda; us-east-2 by default (D33).
@@ -187,8 +190,8 @@ def bedrock_scoring_model(env: Mapping[str, str]) -> LanguageModel:
         raise ModelError(f"the environment variable {MODEL_ID_VARIABLE} is not set")
     if not model_id.startswith(_PROFILE_PREFIXES):
         raise ModelError(
-            f"{MODEL_ID_VARIABLE} must be a global. or us. inference profile, because Claude "
-            f"5.5 models have no in-Region option; got {model_id!r}"
+            f"{MODEL_ID_VARIABLE} must be a global. or us. inference profile, the only routes "
+            f"to the Claude models the scorer uses here; got {model_id!r}"
         )
     import boto3  # type: ignore[import-untyped]
     from botocore.config import Config  # type: ignore[import-untyped]

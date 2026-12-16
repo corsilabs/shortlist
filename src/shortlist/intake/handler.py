@@ -8,8 +8,8 @@
 
 The store, the scoring model and the scoring inputs (profile and fact sheet) are
 passed in as factories, so tests run on fakes. The deployed handlers at the end
-of this module use the AWS adapters: the Data API store (D36), Haiku 5.5 on
-Bedrock (D35, B5) and the profile and fact sheet from the documents bucket.
+of this module use the AWS adapters: the Data API store (D36), Claude on Bedrock
+(D35, D38) and the profile and fact sheet from the documents bucket.
 
 Environment (``IntakeStack`` sets each function's own subset):
 

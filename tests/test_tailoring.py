@@ -242,11 +242,12 @@ def test_tailoring_opts_into_the_refusal_fallback_and_scoring_does_not() -> None
 
     assert tailoring["fallbacks"] == "default"
     assert tailoring["output_config"]["effort"] == "high"
-    # Haiku has no server-side fallback, so the request must not ask for one.
-    assert scoring["model"] == "claude-haiku-5-5"
+    # Scoring runs on Bedrock, which has no server-side fallback, so it must not ask for one.
+    assert scoring["model"] == "claude-sonnet-4-6"
     assert "fallbacks" not in scoring
     assert "betas" not in scoring
-    assert scoring["output_config"]["effort"] == "medium"
+    # D38: scoring sends no effort, as it was measured.
+    assert "effort" not in scoring["output_config"]
 
 
 def test_model_flag_changes_only_the_model() -> None:

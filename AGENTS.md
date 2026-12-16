@@ -69,7 +69,7 @@ Three findings contradict common assumptions, so do not "correct" them back:
 
 ## 7. Where we are, and what to build next
 
-**As of 2026-12-14.** Every pull request updates this section, or says in its description why progress did not change (§6, Progress). It is what a fresh session reads to start in the right place.
+**As of 2026-12-16.** Every pull request updates this section, or says in its description why progress did not change (§6, Progress). It is what a fresh session reads to start in the right place.
 
 ### Done
 
@@ -82,7 +82,7 @@ Three findings contradict common assumptions, so do not "correct" them back:
   - `shortlist-deploy-access`: deploy roles and the budget alarm;
   - `shortlist-guardrail`: the prompt-attack screen. Read its ID and version from the stack outputs.
   - `shortlist-data` (D36, 2026-12-14): Aurora Serverless v2 PostgreSQL that pauses at 0 ACU, reached through the Data API; the documents bucket; a data key the read-only roles cannot use; versioned migrations. About $1.50 a month idle. The 15 boards are seeded (`shortlist seed-boards`).
-  - `shortlist-intake` (D37, merged 2026-12-14): the poll and scoring Lambdas, the scoring queue and its dead-letter queue, two alarms and the 6-hourly schedule, shipped off. About $0.60 a month.
+  - `shortlist-intake` (D37, deployed 2026-12-14): the poll and scoring Lambdas, the scoring queue and its dead-letter queue, two alarms and the 6-hourly schedule, shipped off. About $0.60 a month.
 - **M2 so far:**
   - pollers for Greenhouse, Lever and Ashby;
   - the injection screen;
@@ -91,15 +91,17 @@ Three findings contradict common assumptions, so do not "correct" them back:
 - **The owner's search preferences (A2)** are answered.
 - **Ohio prices (B22):** every unit price in the estimate is the same in us-east-2 as in us-east-1, and AgentCore Identity is available there (`docs/architecture.md` §11).
 - **The daily run** (`src/shortlist/intake/`, D37): `run_daily` polls the due boards and queues each new or edited posting; the scoring Lambda screens and scores it. The deployed handlers use `data_api_store`, `bedrock_scoring_model` and `s3_scoring_inputs`.
-- **The scoring eval set** (`evals/scoring`): 16 fictional postings. The checks that need no model run in CI; `shortlist eval-scoring` runs the live set by hand. First run, k = 3: pass^3 0.94, pass@1 0.98, $0.03. The score moved up to 15 points between runs (mean 5), and one borderline posting landed on both sides of 60. Recommended, not yet decided by the owner: rescore postings within 15 points of 60 twice more and use the median (`evals/README.md`).
+- **The scoring eval set** (`evals/scoring`): 16 fictional postings. The checks that need no model run in CI; `shortlist eval-scoring` runs the live set by hand. First run on Haiku 5.5, k = 3: pass^3 0.94, pass@1 0.98, $0.03. The score moved up to 15 points between runs (mean 5), and one borderline posting landed on both sides of 60. Recommended, not yet decided by the owner: rescore postings within 15 points of 60 twice more and use the median (`evals/README.md`). `--bedrock-model` runs the set through the deployed profile.
+- **Bedrock access (2026-12-16):** the use-case form is on file and the Anthropic agreements for Haiku 5.5, Haiku 4.5 and Sonnet 4.6 are accepted. AWS refused the Haiku 5.5 quota increase on account history; every Claude 5.x quota in the account is 0, in us-east-2 and us-east-1. Haiku 4.5 (5 million tokens a minute) and Sonnet 4.6 (6 million) work. The profile and fact sheet are in the documents bucket.
+- **D38, proposed (this pull request):** the scorer moves to Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6`), with no effort parameter. Live eval: pass^3 **1.00**, pass@1 1.00, largest spread 4 points, about $0.23. Haiku 4.5 was tried first and rejected: pass^3 0.62, and it wrongly called the must-have `customer-facing` missing, which held one 72 at 59. Sonnet 4.6 caches the prompt: about $28 for the first backlog, about $8 a month after.
 
 ### Next, in order
 
-1. **Turn on the daily run.** Every piece is built and wired: the Data API store, Haiku 5.5 on Bedrock (`global.anthropic.claude-haiku-5-5`, B5), the profile and fact sheet from S3, and `IntakeStack` (D37). The schedule is off (`intakeScheduleEnabled: false` in `infra/lib/config.ts`). Before turning it on:
-   - **Owner:** enable Anthropic model access in Bedrock (the one-time use-case form) and raise the Haiku 5.5 tokens-per-minute quota in us-east-2 above its applied 0.
-   - **With the owner's yes:** upload `profile.yaml` and the fact sheet to the documents bucket (`profile/profile.yaml`, `fact-sheet/fact_sheet.yaml`).
-   - One Bedrock call on a fictional posting (under $0.01), then one poll run by hand, watched. The first backlog costs about $6 to score (D37).
+1. **Turn on the daily run.** Every piece is built and wired: the Data API store, Claude Haiku on Bedrock, the profile and fact sheet from S3, and `IntakeStack` (D37). The schedule is off (`intakeScheduleEnabled: false` in `infra/lib/config.ts`). Before turning it on:
+   - **Owner:** review and merge D38 (Sonnet 4.6), then approve the deploy.
+   - One poll run by hand, watched. The first backlog costs about $28 to score on Sonnet 4.6 (D38).
    - Subscribe the owner's email to the `shortlist-alerts` topic, which has no subscriber.
+   - **Owner, later:** file the Haiku 5.5 quota request again; switching back is the profile in `infra/lib/config.ts`, `SCORING` and the eval prices (D38).
 
    That meets M2's "done when" in `docs/build-plan.md`.
 2. **Greenhouse job descriptions.** Greenhouse's board list carries no description, so 5 of the 15 boards are stored unscored until the per-job fetch is built.

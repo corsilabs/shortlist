@@ -24,7 +24,7 @@ from shortlist.llm.bedrock import (
 )
 from shortlist.llm.claude_api import SCORING, TAILORING, request_params
 
-PROFILE = "global.anthropic.claude-haiku-5-5"
+PROFILE = "global.anthropic.claude-sonnet-4-6"
 REQUEST = ModelRequest(
     instructions="Score the posting.",
     context='{"skills":["Python"]}',
@@ -111,15 +111,15 @@ def test_the_body_is_the_claude_api_request_without_the_model_and_with_bedrocks_
     assert ANTHROPIC_VERSION == "bedrock-2023-05-31"
 
 
-def test_the_body_keeps_the_cache_breakpoint_effort_and_schema() -> None:
+def test_the_body_keeps_the_cache_breakpoint_and_schema_and_sends_no_effort() -> None:
     body = invoke_body(REQUEST, SCORING)
     assert body["system"] == [
         {"type": "text", "text": REQUEST.instructions},
         {"type": "text", "text": REQUEST.context, "cache_control": {"type": "ephemeral"}},
     ]
     assert body["messages"] == [{"role": "user", "content": REQUEST.message}]
+    # D38: scoring sends no effort, as it was measured.
     assert body["output_config"] == {
-        "effort": "medium",
         "format": {"type": "json_schema", "schema": dict(REQUEST.schema)},
     }
     assert body["max_tokens"] == SCORING.max_tokens
