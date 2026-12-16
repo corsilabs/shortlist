@@ -295,7 +295,7 @@ An unconfirmed proposal, such as "are any of these times good?", becomes a Needs
 | D34 | Dependabot dev-tool minor and patch updates auto-merge; monthly, with a 7-day cooldown | **New** |
 | D35 | Screen the exact text the scorer reads, then score; code can only lower the model's score | **New** |
 | D36 | DataStack: versioned SQL migrations applied by a custom resource through the Data API; one documents bucket; a data key the read-only roles cannot use | **New** |
-| D37 | Postings reach the scorer through an SQS queue and a scoring Lambda; the poll Lambda calls no model. Built as `IntakeStack`, schedule off until wired (2026-12-14) | **New** (resolves B16) |
+| D37 | Postings reach the scorer through an SQS queue and a scoring Lambda; the poll Lambda calls no model. Built as `IntakeStack` (2026-12-14); schedule on since 2026-12-16 | **New** (resolves B16) |
 | D38 | Score with Sonnet 4.6 until AWS opens the Claude 5.x models to the account (quota 0, increase refused). Eval pass^3 1.00 (Haiku 5.5 0.94, Haiku 4.5 0.62). Measured live: about $0.011 a posting, about $14 a month | **New** |
 | D39 | A $50 monthly limit: code stops scoring at $35 of counted spend; AWS Budgets denies Bedrock and queueing at $45 actual; the budget emails at $40 and on a forecast over $50 | **New** |
 | D29 | M1 calls the Claude API directly behind a `DraftingModel` interface; Bedrock through AgentCore remains the deployed path | **New** |

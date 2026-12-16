@@ -51,11 +51,11 @@ export const config = {
     maxCapacityAcu: 2,
   },
   /**
-   * D37: whether the 6-hourly intake schedule fires. Off until the handlers' adapters (the
-   * Data API store, the Bedrock model, the S3 loader) are wired: until then the deployed
-   * handlers refuse to run, and every run would only raise the error alarm.
+   * D37: whether the 6-hourly intake schedule fires. On since 2026-12-16, once the adapters
+   * were wired, a watched run by hand had passed, and the spend limit (D39) was live. Off
+   * stops new polls only; postings already queued are still scored.
    */
-  intakeScheduleEnabled: false,
+  intakeScheduleEnabled: true,
   /**
    * D2, D35, D38: the Bedrock model ID the scorer calls, a `global.` inference profile
    * (about 9% cheaper than `us.`). Sonnet 4.6 until AWS opens the 5.x models to this
