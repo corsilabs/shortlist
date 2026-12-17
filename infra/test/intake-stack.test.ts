@@ -151,8 +151,8 @@ const databaseStatements = (): Json[] => [
 const PROFILE_ARN = `arn:aws:bedrock:us-east-2:${ACCOUNT}:inference-profile/global.anthropic.claude-sonnet-4-6`;
 
 describe("config", () => {
-  test("the schedule ships disabled, and the scorer uses the global Sonnet 4.6 profile", () => {
-    assert.equal(config.intakeScheduleEnabled, false);
+  test("the schedule is on, and the scorer uses the global Sonnet 4.6 profile", () => {
+    assert.equal(config.intakeScheduleEnabled, true);
     assert.equal(config.scoringModelId, "global.anthropic.claude-sonnet-4-6");
   });
 
@@ -203,18 +203,18 @@ describe("config", () => {
 describe("schedule", () => {
   const schedule = only("AWS::Scheduler::Schedule");
 
-  test("polls every 6 hours within a 30-minute window, and is off by default", () => {
+  test("polls every 6 hours within a 30-minute window, and is on", () => {
     assert.equal(schedule.props["ScheduleExpression"], "rate(6 hours)");
     assert.deepEqual(schedule.props["FlexibleTimeWindow"], {
       Mode: "FLEXIBLE",
       MaximumWindowInMinutes: 30,
     });
-    assert.equal(schedule.props["State"], "DISABLED");
+    assert.equal(schedule.props["State"], "ENABLED");
   });
 
-  test("turns on from config", () => {
-    const enabled = Template.fromStack(build(new App({ context: CONTEXT }), true).intake);
-    enabled.hasResourceProperties("AWS::Scheduler::Schedule", { State: "ENABLED" });
+  test("turns off from config", () => {
+    const disabled = Template.fromStack(build(new App({ context: CONTEXT }), false).intake);
+    disabled.hasResourceProperties("AWS::Scheduler::Schedule", { State: "DISABLED" });
   });
 
   test("targets the poll Lambda with a retry policy and its own role", () => {
